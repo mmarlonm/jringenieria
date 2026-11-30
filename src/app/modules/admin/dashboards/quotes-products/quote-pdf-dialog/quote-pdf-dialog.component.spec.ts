@@ -175,6 +175,55 @@ describe('QuotePdfDialogComponent', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('.contacto')?.textContent).not.toContain('Asesor:');
     });
 
+    it('Una_cotizacion_de_CONTPAQ_usa_su_folio_sin_franja_de_borrador_ni_secciones_del_SGC', async () => {
+      await createComponent({
+        ...mockFullData,
+        cotizacion: { ...mockFullData.cotizacion, folio: null, folioContpaq: '4428' },
+        sgc: { ...mockFullData.sgc, folio: null, etapa: 'Borrador' },
+      });
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect(component.folioOId).toBe('4428');
+      expect(el.querySelector('.franja-borrador')).toBeNull();
+      expect(el.querySelector('.seccion-condiciones')).toBeNull();
+      expect(el.querySelector('.seccion-alcance')).toBeNull();
+    });
+
+    it('La_unidad_en_codigo_de_CONTPAQ_no_se_imprime_y_sin_unidad_queda_PZA', async () => {
+      await createComponent(mockFullData);
+      expect(component.unidadDe({ unidad: '0' })).toBe('');
+      expect(component.unidadDe({ unidad: 'PIEZA' })).toBe('PIEZA');
+      expect(component.unidadDe({})).toBe('PZA');
+    });
+
+    it('El_total_en_pesos_lleva_signo_de_pesos_y_no_MX', async () => {
+      await createComponent(mockFullData);
+      const texto = (fixture.nativeElement as HTMLElement).textContent || '';
+      expect(texto).toContain('$278,400.00');
+      expect(texto).not.toContain('MX$');
+    });
+
+    it('El_boton_Descargar_PDF_esta_arriba_y_descarga', async () => {
+      await createComponent(mockFullData);
+      const espia = spyOn(component, 'exportarPDF');
+      const boton = (fixture.nativeElement as HTMLElement).parentElement?.querySelector('[data-testid="btn-descargar-pdf"]') as HTMLButtonElement
+        || (fixture.nativeElement as HTMLElement).querySelector('[data-testid="btn-descargar-pdf"]') as HTMLButtonElement;
+      expect(boton).toBeTruthy();
+      boton.click();
+      expect(espia).toHaveBeenCalled();
+    });
+
+    it('Los_renglones_del_cliente_son_los_del_formato_aunque_esten_vacios', async () => {
+      await createComponent(mockFullData);
+      const bloque = (fixture.nativeElement as HTMLElement).querySelector('.datos-cliente')?.textContent || '';
+      ['Cliente:', 'RFC:', 'Domicilio:', 'Colonia:', 'CP:', 'Régimen Fiscal'].forEach((t) => expect(bloque).withContext(t).toContain(t));
+    });
+
+    it('El_asesor_viene_de_la_pantalla_si_la_cotizacion_no_lo_trae', async () => {
+      await createComponent({ ...mockFullData, asesor: 'ANGEL SALINAS' });
+      expect((fixture.nativeElement as HTMLElement).querySelector('.contacto')?.textContent).toContain('ANGEL SALINAS');
+    });
+
     it('No_imprime_costos_ni_margen_en_el_nuevo_formato', async () => {
       await createComponent(mockFullData);
       const texto = (fixture.nativeElement as HTMLElement).textContent || '';

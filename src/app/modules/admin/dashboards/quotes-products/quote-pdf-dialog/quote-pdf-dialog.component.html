@@ -1,3 +1,14 @@
+<div class="flex items-center justify-between gap-2 px-4 py-2 border-b bg-white">
+  <div class="text-sm font-semibold text-gray-700">Vista previa · {{ folioConVersion }}</div>
+  <div class="flex items-center gap-2">
+    <button mat-flat-button color="primary" (click)="exportarPDF()" data-testid="btn-descargar-pdf">
+      <mat-icon class="mr-1">download</mat-icon>
+      Descargar PDF
+    </button>
+    <button mat-button mat-dialog-close>Cerrar</button>
+  </div>
+</div>
+
 <mat-dialog-content class="p-0">
   <div
     id="pdf-content"
@@ -42,20 +53,22 @@
           <div class="font-bold">Cliente:</div>
           <div class="font-medium">{{ cotizacion?.nombreCliente }}</div>
 
-          <ng-container *ngIf="cotizacion?.nombreEmpresa">
+          <ng-container *ngIf="cotizacion?.nombreEmpresa && cotizacion?.nombreEmpresa !== cotizacion?.nombreCliente">
             <div class="font-bold">Razón social:</div>
             <div>{{ cotizacion?.nombreEmpresa }}</div>
           </ng-container>
 
-          <ng-container *ngIf="cotizacion?.rfc">
-            <div class="font-bold">RFC:</div>
-            <div>{{ cotizacion?.rfc }}</div>
-          </ng-container>
+          <div class="font-bold">RFC:</div>
+          <div>{{ cotizacion?.rfc }}</div>
 
-          <ng-container *ngIf="cotizacion?.direccionCompleta">
-            <div class="font-bold">Domicilio:</div>
-            <div>{{ cotizacion?.direccionCompleta }}</div>
-          </ng-container>
+          <div class="font-bold">Domicilio:</div>
+          <div>{{ cotizacion?.direccionCompleta }}</div>
+
+          <div class="font-bold">Colonia:</div>
+          <div class="flex"><span class="flex-1">{{ cotizacion?.colonia }}</span><span class="w-48">CP: {{ cotizacion?.codigoPostal }}</span></div>
+
+          <div class="font-bold">Régimen Fiscal</div>
+          <div>{{ cotizacion?.regimenFiscal }}</div>
 
           <ng-container *ngIf="cotizacion?.correo">
             <div class="font-bold">Correo:</div>
@@ -98,12 +111,12 @@
           <tbody>
             <tr *ngFor="let p of partidas">
               <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.cantidad }}</td>
-              <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.unidad || p.unidadMedida || 'PZA' }}</td>
+              <td class="border border-black px-1 py-0.5 text-center align-top">{{ unidadDe(p) }}</td>
               <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.codigoProducto || p.codigo || '' }}</td>
-              <td class="border border-black px-1 py-0.5 align-top">
+              <td class="border border-black px-1 py-0.5 text-center align-top">
                 <div class="font-medium">{{ p.materialServicio || p.producto?.nombreProducto || p.nombreProducto }}</div>
                 <div *ngIf="p.descripcion" class="text-gray-600 text-[11px]">{{ p.descripcion }}</div>
-                <div *ngIf="p.descuento > 0" class="text-gray-600 text-[11px]">Descuento: {{ p.descuento | currency:moneda:'symbol':'1.2-2' }}</div>
+                <div *ngIf="p.descuento > 0" class="text-gray-600 text-[11px]">Descuento: {{ p.descuento | currency:moneda:formatoSimbolo:'1.2-2' }}</div>
               </td>
               <td class="border border-black px-1 py-0.5 text-center align-top">
                 {{ p.tiempoEntregaDias ? (p.tiempoEntregaDias + ' d') : (p.tiempoEntrega ? (p.tiempoEntrega + ' d') : '') }}
@@ -133,7 +146,7 @@
             </div>
             <div class="flex justify-between py-1 mt-2 border-t border-black font-bold">
               <span>Total</span>
-              <span>{{ totales.total | currency:moneda:'symbol':'1.2-2' }}</span>
+              <span>{{ totales.total | currency:moneda:formatoSimbolo:'1.2-2' }}</span>
             </div>
           </div>
         </div>
@@ -180,7 +193,7 @@
         </div>
 
         <!-- Condiciones comerciales (si existen datos SGC) -->
-        <div *ngIf="sgc" class="seccion-condiciones mt-6 border-t pt-4 text-xs">
+        <div *ngIf="sgc && !esContpaq" class="seccion-condiciones mt-6 border-t pt-4 text-xs">
           <h4 class="font-bold text-gray-800 text-sm mb-2">Condiciones Comerciales</h4>
           <div class="grid grid-cols-2 gap-x-6 gap-y-2">
             <div *ngIf="sgc.vigenciaDias">
@@ -211,7 +224,7 @@
         </div>
 
         <!-- Sección Alcance técnico (solo CT o CE) -->
-        <div *ngIf="esTipoConAlcance" class="seccion-alcance mt-6 border-t pt-4 text-xs">
+        <div *ngIf="esTipoConAlcance && !esContpaq" class="seccion-alcance mt-6 border-t pt-4 text-xs">
           <h4 class="font-bold text-gray-800 text-sm mb-2">Alcance Técnico y Entregables</h4>
           <div class="space-y-2">
             <div *ngIf="sgc?.alcanceTecnico">
@@ -261,7 +274,3 @@
   </div>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end" class="px-4 py-2 border-t">
-  <button mat-stroked-button color="primary" (click)="exportarPDF()">Descargar PDF</button>
-  <button mat-button mat-dialog-close>Cerrar</button>
-</mat-dialog-actions>

@@ -1077,12 +1077,23 @@ export class QuoteDetailsComponent implements OnInit {
     this.total = tot.total;
   }
 
+  private nombreUsuarioActual(): string | null {
+    try {
+      const nombre = JSON.parse(this.quotesService.userInformation)?.usuario?.nombreUsuario;
+      // Un correo no es un nombre para imprimir como asesor.
+      return nombre && !String(nombre).includes('@') ? nombre : null;
+    } catch {
+      return null;
+    }
+  }
+
   openCotizacionPreview(): void {
     // Lo que se ve en el formulario (aunque aun no se guarde); una cotizacion nueva no tiene datos cargados
     const cotizacion = {
       ...(this.cotizacion ?? {}),
       ...this.quotesForm.value,
       cotizacionProductosId: this.quotesId ?? this.quotesForm.value.cotizacionProductosId ?? null,
+      folioContpaq: this.folioContpaq,
       subtotal: this.subtotal,
       iva: this.iva,
       total: this.total,
@@ -1104,6 +1115,8 @@ export class QuoteDetailsComponent implements OnInit {
         },
         partidas: partidasList,
         totales: this.totales,
+        // Si la cotización no tiene quien la elaboró en el SGC (p. ej. viene de CONTPAQ), quien la descarga es el asesor.
+        asesor: this.sgcVista?.creadoPorNombre || this.nombreUsuarioActual(),
       },
       width: "820px", // un poco más que 794px para márgenes
       panelClass: "dialog-a4",

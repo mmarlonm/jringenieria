@@ -96,6 +96,9 @@ export class QuotePdfDialogComponent implements OnInit {
     if (this.cotizacion?.folio) {
       return this.cotizacion.folio;
     }
+    if (this.cotizacion?.folioContpaq) {
+      return String(this.cotizacion.folioContpaq);
+    }
     return `#${this.cotizacion?.cotizacionProductosId || ''}`;
   }
 
@@ -104,8 +107,25 @@ export class QuotePdfDialogComponent implements OnInit {
     return this.version > 1 ? `${fol} v${this.version}` : fol;
   }
 
+  /** Cotización que viene de CONTPAQi y no se ha trabajado en el SGC: ya es un documento oficial allá. */
+  get esContpaq(): boolean {
+    return !!this.cotizacion?.folioContpaq && !(this.sgc as any)?.folio;
+  }
+
+  /** «$» para pesos (como CONTPAQi); en dólares se deja «US$» para no confundir. */
+  get formatoSimbolo(): string {
+    return this.moneda === 'USD' ? 'symbol' : 'symbol-narrow';
+  }
+
+  /** CONTPAQi sincroniza la unidad como código («0»); un código no es un nombre de unidad y no se imprime. */
+  unidadDe(p: any): string {
+    const u = String(p?.unidad || p?.unidadMedida || '').trim();
+    if (!u) return 'PZA';
+    return /^\d+$/.test(u) ? '' : u;
+  }
+
   get esBorrador(): boolean {
-    if (this.esInstantanea) return false;
+    if (this.esInstantanea || this.esContpaq) return false;
     return ETAPAS_BORRADOR.includes(this.etapa);
   }
 
@@ -127,7 +147,7 @@ export class QuotePdfDialogComponent implements OnInit {
 
   /** Quien elaboró la cotización; sale en el bloque Contacto. */
   get asesor(): string {
-    return (this.sgc as any)?.creadoPorNombre || '';
+    return (this.sgc as any)?.creadoPorNombre || this.data?.asesor || '';
   }
 
   /** La cuenta capturada en la cotización manda sobre la de la configuración de la empresa. */
@@ -148,7 +168,13 @@ export class QuotePdfDialogComponent implements OnInit {
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
-    html2canvas(element, { scale: 2, backgroundColor: '#ffffff' }).then((canvas) => {
+    // Todo el contenido aunque el diálogo esté desplazado.
+    html2canvas(element, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      windowWidth: element.scrollWidth,
+      windowHeight: element.scrollHeight,
+    }).then((canvas) => {
       const pdf = new jsPDF('p', 'pt', 'a4');
       const anchoPagina = pdf.internal.pageSize.getWidth();
       const altoPagina = pdf.internal.pageSize.getHeight();
