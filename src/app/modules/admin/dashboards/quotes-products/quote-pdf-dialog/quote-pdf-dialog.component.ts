@@ -7,6 +7,7 @@ import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { EMPRESA_COTIZACION } from '../sgc/empresa-cotizacion';
 import { CotizacionSgcDatos } from '../quotes-products.types';
+import { importeConLetra } from '../../../../../shared/utils/importe-con-letra';
 
 // Mientras la cotización esté en alguna de estas etapas aún no se ha enviado al cliente
 const ETAPAS_BORRADOR = ['Borrador', 'EnRevision', 'Aprobada'];
@@ -52,7 +53,13 @@ export class QuotePdfDialogComponent implements OnInit {
         folio: snap.folio,
         createdDate: this.fechaEmisionInstantanea,
       };
-      this.sgc = { ...(snap.sgc || {}), folio: snap.folio, version: this.version } as any;
+      // Quien emitió la versión es el asesor que sale en el bloque Contacto.
+      this.sgc = {
+        ...(snap.sgc || {}),
+        folio: snap.folio,
+        version: this.version,
+        creadoPorNombre: (snap.sgc || {}).creadoPorNombre || detalle.emitidaPorNombre || null,
+      } as any;
       this.partidas = snap.partidas || [];
       this.totales = snap.totales || { subtotal: 0, iva: 0, total: detalle.total || 0 };
     } else if (this.data?.cotizacion) {
@@ -113,6 +120,26 @@ export class QuotePdfDialogComponent implements OnInit {
     return this.sgc?.moneda || 'MXN';
   }
 
+  /** Importe con letra del total, como lo imprime CONTPAQi («… Pesos 80/100 M.N.»). */
+  get importeLetra(): string {
+    return importeConLetra(Number(this.totales?.total) || 0, this.moneda);
+  }
+
+  /** Quien elaboró la cotización; sale en el bloque Contacto. */
+  get asesor(): string {
+    return (this.sgc as any)?.creadoPorNombre || '';
+  }
+
+  /** La cuenta capturada en la cotización manda sobre la de la configuración de la empresa. */
+  get cuentaDepositoCotizacion(): string {
+    return (this.sgc?.cuentaDeposito || '').trim();
+  }
+
+  get mostrarDatosBancarios(): boolean {
+    const b = this.empresa.datosBancarios;
+    return !!this.cuentaDepositoCotizacion || !!b.cuenta || !!b.clabe;
+  }
+
   get esTipoConAlcance(): boolean {
     return this.sgc?.tipo === 'CT' || this.sgc?.tipo === 'CE';
   }
@@ -121,13 +148,23 @@ export class QuotePdfDialogComponent implements OnInit {
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
-    html2canvas(element).then((canvas) => {
-      const imgData = canvas.toDataURL('image/png');
+    html2canvas(element, { scale: 2, backgroundColor: '#ffffff' }).then((canvas) => {
       const pdf = new jsPDF('p', 'pt', 'a4');
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      const anchoPagina = pdf.internal.pageSize.getWidth();
+      const altoPagina = pdf.internal.pageSize.getHeight();
+      // Alto de una hoja A4 expresado en píxeles de la captura; si el contenido es más largo, sigue en la hoja siguiente.
+      const pxPorHoja = Math.floor((canvas.width * altoPagina) / anchoPagina);
+
+      for (let desde = 0, hoja = 0; desde < canvas.height; desde += pxPorHoja, hoja++) {
+        const alto = Math.min(pxPorHoja, canvas.height - desde);
+        const trozo = document.createElement('canvas');
+        trozo.width = canvas.width;
+        trozo.height = alto;
+        trozo.getContext('2d')!.drawImage(canvas, 0, desde, canvas.width, alto, 0, 0, canvas.width, alto);
+        if (hoja > 0) pdf.addPage();
+        pdf.addImage(trozo.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, anchoPagina, (alto * anchoPagina) / canvas.width);
+      }
+
       const filename = this.folioOId.startsWith('#')
         ? `cotizacion-${this.cotizacion?.cotizacionProductosId || 'preview'}.pdf`
         : `cotizacion-${this.folioOId}.pdf`;
