@@ -162,18 +162,16 @@
               </ng-container>
               <ng-template #bloqueBanco>
                 <div class="font-bold">Nombre:</div>
-                <div class="font-bold">{{ empresa.datosBancarios.titular }}</div>
-                <ng-container *ngIf="empresa.datosBancarios.cuenta">
-                  <div class="font-bold">Cuenta:</div>
-                  <div class="font-bold">{{ empresa.datosBancarios.cuenta }}</div>
-                </ng-container>
-                <ng-container *ngIf="empresa.datosBancarios.clabe">
-                  <div class="font-bold">Clabe:</div>
-                  <div class="font-bold">{{ empresa.datosBancarios.clabe }}</div>
-                </ng-container>
+                <div class="font-bold">{{ cuentaBancaria?.titular }}</div>
+                <div class="font-bold">Banco:</div>
+                <div class="font-bold">{{ cuentaBancaria?.banco }}<span *ngIf="moneda === 'USD'"> · {{ cuentaBancaria?.moneda }}</span></div>
+                <div class="font-bold">Cuenta:</div>
+                <div class="font-bold">{{ cuentaBancaria?.cuenta }}</div>
+                <div class="font-bold">Clabe:</div>
+                <div class="font-bold">{{ cuentaBancaria?.clabe }}</div>
               </ng-template>
             </div>
-            <img *ngIf="empresa.datosBancarios.logoUrl" class="h-12 w-auto" [src]="empresa.datosBancarios.logoUrl" alt="Banco" />
+            <img *ngIf="empresa.logoBancoUrl" class="h-12 w-auto" [src]="empresa.logoBancoUrl" alt="Banco" />
           </div>
         </div>
 

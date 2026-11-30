@@ -1,6 +1,6 @@
 // Datos que se imprimen en el encabezado, los datos bancarios y el contacto de la cotización (formato de CONTPAQi).
-// Cuenta y CLABE se dejan vacías a propósito: este archivo se publica con el front. Mientras estén vacías, la cotización
-// imprime la «Cuenta de depósito» que se captura en cada cotización; si las llenas aquí, salen como bloque «Datos bancarios».
+// Las cuentas bancarias NO van aquí: se toman de las del Estado de cuenta (reports/report-customers-segmentation/emisores.ts).
+// Si una cotización trae su propia «Cuenta de depósito», esa se imprime en su lugar.
 export const EMPRESA_COTIZACION = {
   nombre: 'JR INGENIERÍA ELÉCTRICA',
   razonSocial: 'JESUS RICARDO MENDEZ ARRILLAGA',
@@ -12,12 +12,8 @@ export const EMPRESA_COTIZACION = {
   logoUrl: 'images/logo/JR-PNG-SIN-FONDO.png',
   /** Logo del distribuidor autorizado (esquina derecha del encabezado). Opcional: ruta bajo /images/logo. */
   logoDistribuidorUrl: '',
-  datosBancarios: {
-    titular: 'JESUS RICARDO MENDEZ ARRILLAGA',
-    banco: 'BBVA',
-    cuenta: '',
-    clabe: '',
-    /** Logo del banco (junto al bloque). Opcional. */
-    logoUrl: '',
-  },
+  /** Emisor de las cotizaciones (clave de EMISORES del Estado de cuenta): 1 = Jesús Ricardo Méndez, 2 = JR Ingeniería Eléctrica. */
+  tipoEmpresa: 1 as 1 | 2,
+  /** Logo del banco (junto al bloque de datos bancarios). Opcional. */
+  logoBancoUrl: '',
 };

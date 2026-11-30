@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { QuotePdfDialogComponent } from './quote-pdf-dialog.component';
+import { EMISORES } from '../../../../reports/report-customers-segmentation/emisores';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 
@@ -149,20 +150,23 @@ describe('QuotePdfDialogComponent', () => {
       expect(bloque?.textContent).toContain('BBVA Cuenta 0123456789');
     });
 
-    it('Sin_cuenta_en_la_cotizacion_ni_en_la_configuracion_no_se_imprime_el_bloque_bancario', async () => {
+    it('Sin_cuenta_en_la_cotizacion_imprime_la_cuenta_del_Estado_de_cuenta', async () => {
       await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null } });
-      expect((fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios')).toBeNull();
+      const esperada = EMISORES[1].cuentas.find((c) => c.moneda === 'MXN')!;
+      const bloque = (fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios')?.textContent || '';
+      expect(bloque).toContain('Nombre:');
+      expect(bloque).toContain(esperada.titular);
+      expect(bloque).toContain('Cuenta:');
+      expect(bloque).toContain(esperada.cuenta);
+      expect(bloque).toContain('Clabe:');
+      expect(bloque).toContain(esperada.clabe);
     });
 
-    it('La_cuenta_de_la_configuracion_se_imprime_como_Cuenta_y_Clabe_si_la_cotizacion_no_trae', async () => {
-      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null } });
-      component.empresa = { ...component.empresa, datosBancarios: { ...component.empresa.datosBancarios, cuenta: '111', clabe: '222' } };
-      fixture.detectChanges();
-      const bloque = (fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios');
-      expect(bloque?.textContent).toContain('Cuenta:');
-      expect(bloque?.textContent).toContain('111');
-      expect(bloque?.textContent).toContain('Clabe:');
-      expect(bloque?.textContent).toContain('222');
+    it('En_dolares_usa_la_cuenta_en_USD_del_emisor_o_la_primera_si_no_tiene', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null, moneda: 'USD', tipoCambio: 19.85 } });
+      const cuentas = EMISORES[component.empresa.tipoEmpresa].cuentas;
+      const esperada = cuentas.find((c) => c.moneda === 'USD') || cuentas[0];
+      expect(component.cuentaBancaria).toEqual(esperada);
     });
 
     it('El_bloque_Contacto_muestra_al_asesor_solo_si_se_conoce', async () => {

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -13,6 +13,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { saveAs } from 'file-saver';
+import { MatDialog } from '@angular/material/dialog';
+import { abrirVisorArchivo } from '../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 import Swal from 'sweetalert2';
 import { PedidosService } from '../pedidos.service';
 import {
@@ -518,6 +520,23 @@ export class PedidoDetalleComponent implements OnInit {
                     this._cdr.markForCheck();
                 }
             });
+    }
+
+    private readonly _dialog = inject(MatDialog);
+
+    /** Vista previa (ojito): se descarga con la sesión y se muestra sin salir del pedido. */
+    verArchivo(archivo: PedidoArchivoItem): void {
+        this._pedidosService.descargarArchivo(this.pedidoId, archivo.id).subscribe({
+            next: (blob) => abrirVisorArchivo(this._dialog, archivo.nombreOriginal, blob, () => saveAs(blob, archivo.nombreOriginal)),
+            error: (err) => Swal.fire({ icon: 'error', title: 'No se pudo abrir', text: err?.error?.mensaje || 'No se pudo abrir el archivo.' })
+        });
+    }
+
+    verCotizacionArchivo(archivo: CotizacionArchivoItem): void {
+        this._pedidosService.descargarCotizacionArchivo(this.pedidoId, archivo.id).subscribe({
+            next: (blob) => abrirVisorArchivo(this._dialog, archivo.nombreOriginal, blob, () => saveAs(blob, archivo.nombreOriginal)),
+            error: (err) => Swal.fire({ icon: 'error', title: 'No se pudo abrir', text: err?.error?.mensaje || 'No se pudo abrir el archivo de cotización.' })
+        });
     }
 
     descargarArchivo(archivo: PedidoArchivoItem): void {

@@ -8,6 +8,7 @@ import html2canvas from 'html2canvas';
 import { EMPRESA_COTIZACION } from '../sgc/empresa-cotizacion';
 import { CotizacionSgcDatos } from '../quotes-products.types';
 import { importeConLetra } from '../../../../../shared/utils/importe-con-letra';
+import { CuentaBancaria, EMISORES } from '../../../../reports/report-customers-segmentation/emisores';
 
 // Mientras la cotización esté en alguna de estas etapas aún no se ha enviado al cliente
 const ETAPAS_BORRADOR = ['Borrador', 'EnRevision', 'Aprobada'];
@@ -155,9 +156,14 @@ export class QuotePdfDialogComponent implements OnInit {
     return (this.sgc?.cuentaDeposito || '').trim();
   }
 
+  /** Cuenta del emisor en la moneda de la cotización (la misma del Estado de cuenta); si no tiene en esa moneda, la primera. */
+  get cuentaBancaria(): CuentaBancaria | null {
+    const cuentas = EMISORES[this.empresa.tipoEmpresa]?.cuentas || [];
+    return cuentas.find((c) => c.moneda === this.moneda) || cuentas[0] || null;
+  }
+
   get mostrarDatosBancarios(): boolean {
-    const b = this.empresa.datosBancarios;
-    return !!this.cuentaDepositoCotizacion || !!b.cuenta || !!b.clabe;
+    return !!this.cuentaDepositoCotizacion || !!this.cuentaBancaria;
   }
 
   get esTipoConAlcance(): boolean {

@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
+import { abrirVisorArchivo } from '../../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 import Swal from 'sweetalert2';
 import { QuotesService } from '../../quotes-products.service';
 import { AccionesSgc, VersionSgcItem, CotizacionArchivoDto } from '../../quotes-products.types';
@@ -158,6 +159,16 @@ export class VersionesSgcComponent implements OnInit, OnChanges {
           text: err?.error?.mensaje || 'No se pudo subir el archivo corregido.',
         });
       },
+    });
+  }
+
+  /** Vista previa (ojito) del archivo de la cotización. */
+  ver(archivo: CotizacionArchivoDto): void {
+    if (!this.cotizacionId || !archivo?.id) return;
+    this.quotesService.descargarArchivo(this.cotizacionId, archivo.id).subscribe({
+      next: (blob) => abrirVisorArchivo(this.dialog, archivo.nombreOriginal, blob),
+      error: (err) =>
+        Swal.fire({ icon: 'error', title: 'No se pudo abrir', text: err?.error?.mensaje || 'No se pudo abrir el archivo.' }),
     });
   }
 

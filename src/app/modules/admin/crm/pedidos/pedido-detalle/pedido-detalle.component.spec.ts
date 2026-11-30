@@ -7,6 +7,8 @@ import Swal from 'sweetalert2';
 import { PedidoDetalleComponent } from './pedido-detalle.component';
 import { PedidosService } from '../pedidos.service';
 import { PedidoDetalle } from '../pedidos.types';
+import { MatDialog } from '@angular/material/dialog';
+import { VisorArchivoDialogComponent } from '../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 
 describe('PedidoDetalleComponent (F3)', () => {
     let component: PedidoDetalleComponent;
@@ -429,6 +431,25 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(component.comentarioArchivo).toBe('');
         expect(component.pedido?.archivos?.length).toBe(1);
         expect(component.pedido?.archivos?.[0].id).toBe(88);
+    }));
+
+    it('Ojito_abre_el_visor_con_el_archivo_descargado_con_sesion', fakeAsync(() => {
+        component.ngOnInit();
+        tick();
+        flush();
+        const blob = new Blob(['%PDF'], { type: 'application/pdf' });
+        pedidosServiceSpy.descargarArchivo.and.returnValue(of(blob));
+        pedidosServiceSpy.descargarCotizacionArchivo.and.returnValue(of(blob));
+        const abrir = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({} as any);
+
+        component.verArchivo({ id: 5, nombreOriginal: 'oc.pdf' } as any);
+        component.verCotizacionArchivo({ id: 9, nombreOriginal: 'cot.pdf' } as any);
+
+        expect(pedidosServiceSpy.descargarArchivo).toHaveBeenCalledWith(10, 5);
+        expect(pedidosServiceSpy.descargarCotizacionArchivo).toHaveBeenCalledWith(10, 9);
+        expect(abrir).toHaveBeenCalledTimes(2);
+        expect(abrir.calls.first().args[0]).toBe(VisorArchivoDialogComponent);
+        expect((abrir.calls.first().args[1] as any).data.nombre).toBe('oc.pdf');
     }));
 
     it('Descarga_por_blob', fakeAsync(() => {

@@ -1,10 +1,12 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog as MatDialogVisor } from '@angular/material/dialog';
+import { abrirVisorArchivo } from '../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 import Swal from 'sweetalert2';
 import { QuotesService } from '../quotes-products.service';
 import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
@@ -128,6 +130,17 @@ export class CotizacionDetalleDialogComponent implements OnInit {
         error: () => {}
       });
     }
+  }
+
+  private readonly _dialogVisor = inject(MatDialogVisor);
+
+  /** Vista previa (ojito) del archivo de Ingeniería. */
+  verArchivoIngenieria(archivo: CotizacionIngenieriaArchivoDto): void {
+    if (!this.casoIngenieria) return;
+    this.quotesService.descargarArchivoIngenieria(this.casoIngenieria.idSeguimiento, archivo.id).subscribe({
+      next: (blob) => abrirVisorArchivo(this._dialogVisor, archivo.nombreArchivo, blob),
+      error: () => Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo abrir el archivo de ingeniería.' }),
+    });
   }
 
   descargarArchivoIngenieria(archivo: CotizacionIngenieriaArchivoDto): void {
