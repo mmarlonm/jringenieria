@@ -4,128 +4,178 @@
     class="p-6 inset-0 min-w-0 overflow-auto text-left print:overflow-visible bg-white text-gray-800"
     cdkScrollable
   >
-    <div class="inline-block p-6 text-left sm:p-1 print:p-0 w-full">
+    <div class="inline-block text-left w-full">
       <div class="bg-white w-full">
         <!-- Franja borrador si aplica -->
         <div *ngIf="esBorrador" class="franja-borrador w-full bg-red-600 text-white font-bold text-center py-2 px-4 mb-4 tracking-wider uppercase text-xs sm:text-sm shadow">
           BORRADOR — no válida como cotización emitida
         </div>
 
-        <!-- Header Info -->
-        <div class="flex items-start justify-between">
-          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
-            <div class="text-secondary text-3xl font-bold tracking-tight">COTIZACIÓN</div>
-            <div class="text-3xl font-bold">{{ folioConVersion }}</div>
-
-            <div class="text-secondary font-medium tracking-tight">FECHA</div>
-            <div class="font-medium fecha-documento">{{ fechaDocumento | date:'mediumDate' }}</div>
-
-            <div class="text-secondary font-medium tracking-tight">CLIENTE</div>
-            <div class="font-medium">{{ cotizacion?.nombreCliente }}</div>
-
-            <div *ngIf="cotizacion?.nombreEmpresa" class="text-secondary font-medium tracking-tight">RAZÓN SOCIAL</div>
-            <div *ngIf="cotizacion?.nombreEmpresa" class="font-medium">{{ cotizacion?.nombreEmpresa }}</div>
-
-            <div class="text-secondary font-medium tracking-tight">MONEDA</div>
-            <div class="font-medium">{{ moneda }}</div>
-
-            <div *ngIf="moneda === 'USD' && sgc?.tipoCambio" class="text-secondary font-medium tracking-tight">TIPO DE CAMBIO</div>
-            <div *ngIf="moneda === 'USD' && sgc?.tipoCambio" class="font-medium">{{ sgc?.tipoCambio | number:'1.2-4' }} USD</div>
-
-            <div class="text-secondary font-medium tracking-tight">TOTAL</div>
-            <div class="font-medium">{{ totales.total | currency:moneda:'symbol':'1.2-2' }}</div>
-          </div>
-
-          <div class="dark -mr-8 grid auto-cols-max grid-flow-col gap-x-6 rounded-l-2xl bg-accent px-6 py-4">
-            <div class="w-20 place-self-center">
-              <img class="w-20" [src]="empresa.logoUrl" alt="Logo" />
-            </div>
-            <div class="border-l pl-6 text-xs text-gray-200">
-              <div class="font-bold text-white text-sm">{{ empresa.nombre }}</div>
-              <div>{{ empresa.direccion }}</div>
-              <div>{{ empresa.ciudadEstado }}</div>
-              <div>{{ empresa.telefono }}</div>
-              <div>{{ empresa.correo }}</div>
-              <div>{{ empresa.sitioWeb }}</div>
-            </div>
+        <!-- Encabezado: logo, nombre de la empresa y logo del distribuidor -->
+        <div class="flex items-center justify-between gap-4 pb-1">
+          <img class="h-20 w-auto" [src]="empresa.logoUrl" alt="Logo" />
+          <div class="flex-1 text-center text-2xl font-bold tracking-tight text-[#1b6591]">{{ empresa.nombre }}</div>
+          <div class="h-20 w-24 flex items-center justify-end">
+            <img *ngIf="empresa.logoDistribuidorUrl" class="max-h-20 w-auto" [src]="empresa.logoDistribuidorUrl" alt="Distribuidor autorizado" />
           </div>
         </div>
+        <div class="bg-[#1b6591] text-white font-bold text-center text-sm py-0.5">Cotización</div>
 
-        <!-- Datos del cliente y contacto -->
-        <div class="text-xs mt-6 border p-3 rounded bg-gray-50 grid grid-cols-2 gap-2">
+        <!-- Emisor, folio y fecha -->
+        <div class="flex items-start justify-between pt-3 pb-3 text-sm">
           <div>
-            <div class="font-bold text-sm text-gray-900">{{ cotizacion?.nombreCliente }}</div>
-            <div *ngIf="cotizacion?.direccionCompleta">{{ cotizacion?.direccionCompleta }}</div>
-            <div *ngIf="cotizacion?.correo">{{ cotizacion?.correo }}</div>
-            <div *ngIf="cotizacion?.telefono">{{ cotizacion?.telefono }}</div>
+            <div class="text-base">{{ empresa.razonSocial }}</div>
+            <div class="text-xs">{{ empresa.rfc }}</div>
+            <div class="text-xs mt-1">{{ empresa.ciudad }}<span class="ml-6">{{ empresa.direccion }}</span></div>
           </div>
-          <div *ngIf="sgc?.contactoNombre || sgc?.contactoCorreo || sgc?.contactoTelefono">
-            <div class="font-bold text-xs text-gray-700 uppercase">Contacto Responsable:</div>
-            <div class="font-medium">{{ sgc?.contactoNombre }}</div>
-            <div *ngIf="sgc?.contactoCorreo">{{ sgc?.contactoCorreo }}</div>
-            <div *ngIf="sgc?.contactoTelefono">{{ sgc?.contactoTelefono }}</div>
+          <div class="grid grid-cols-[auto_auto] gap-x-6 gap-y-1 text-xs">
+            <div>Folio:</div>
+            <div class="text-sm font-bold italic">{{ folioConVersion }}</div>
+            <div>Fecha:</div>
+            <div class="fecha-documento">{{ fechaDocumento | date:'dd/MMM/yyyy':'-0600' }}</div>
           </div>
         </div>
+        <div class="bg-[#1b6591] h-3"></div>
 
-        <!-- Tabla de partidas -->
-        <div class="mt-6 overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-gray-100 border-b font-semibold text-gray-700">
-              <tr>
-                <th class="p-2 w-8 text-center">#</th>
-                <th class="p-2">Material / Servicio y Descripción</th>
-                <th class="p-2 w-16 text-center">Unidad</th>
-                <th class="p-2 w-16 text-right">Cant.</th>
-                <th class="p-2 w-24 text-right">P. Unitario</th>
-                <th class="p-2 w-20 text-right">Descuento</th>
-                <th class="p-2 w-20 text-center">T. Entrega</th>
-                <th class="p-2 w-24 text-right">Importe</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y text-xs">
-              <tr *ngFor="let p of partidas; let i = index">
-                <td class="p-2 text-center text-gray-500">{{ p.partida || (i + 1) }}</td>
-                <td class="p-2">
-                  <div class="font-bold text-gray-800">
-                    {{ p.materialServicio || p.producto?.nombreProducto || p.nombreProducto }}
-                  </div>
-                  <div *ngIf="p.descripcion" class="text-gray-500 text-[11px]">
-                    {{ p.descripcion }}
-                  </div>
-                </td>
-                <td class="p-2 text-center">{{ p.unidad || p.unidadMedida || 'PZA' }}</td>
-                <td class="p-2 text-right">{{ p.cantidad }}</td>
-                <td class="p-2 text-right">{{ (p.precioUnitario || 0) | currency:moneda:'symbol':'1.2-2' }}</td>
-                <td class="p-2 text-right">{{ (p.descuento || 0) | currency:moneda:'symbol':'1.2-2' }}</td>
-                <td class="p-2 text-center">
-                  {{ p.tiempoEntregaDias ? (p.tiempoEntregaDias + ' d') : (p.tiempoEntrega ? (p.tiempoEntrega + ' d') : '-') }}
-                </td>
-                <td class="p-2 text-right font-medium">
-                  {{ ((p.cantidad * (p.precioUnitario || 0)) - (p.descuento || 0)) | currency:moneda:'symbol':'1.2-2' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Datos del cliente -->
+        <div class="datos-cliente grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs py-3">
+          <div class="font-bold">Cliente:</div>
+          <div class="font-medium">{{ cotizacion?.nombreCliente }}</div>
+
+          <ng-container *ngIf="cotizacion?.nombreEmpresa">
+            <div class="font-bold">Razón social:</div>
+            <div>{{ cotizacion?.nombreEmpresa }}</div>
+          </ng-container>
+
+          <ng-container *ngIf="cotizacion?.rfc">
+            <div class="font-bold">RFC:</div>
+            <div>{{ cotizacion?.rfc }}</div>
+          </ng-container>
+
+          <ng-container *ngIf="cotizacion?.direccionCompleta">
+            <div class="font-bold">Domicilio:</div>
+            <div>{{ cotizacion?.direccionCompleta }}</div>
+          </ng-container>
+
+          <ng-container *ngIf="cotizacion?.correo">
+            <div class="font-bold">Correo:</div>
+            <div>{{ cotizacion?.correo }}</div>
+          </ng-container>
+
+          <ng-container *ngIf="cotizacion?.telefono">
+            <div class="font-bold">Teléfono:</div>
+            <div>{{ cotizacion?.telefono }}</div>
+          </ng-container>
+
+          <ng-container *ngIf="sgc?.contactoNombre || sgc?.contactoCorreo || sgc?.contactoTelefono">
+            <div class="font-bold">Atención:</div>
+            <div>
+              <span class="font-medium">{{ sgc?.contactoNombre }}</span>
+              <span *ngIf="sgc?.contactoCorreo"> · {{ sgc?.contactoCorreo }}</span>
+              <span *ngIf="sgc?.contactoTelefono"> · {{ sgc?.contactoTelefono }}</span>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="moneda === 'USD'">
+            <div class="font-bold">Moneda:</div>
+            <div>USD<span *ngIf="sgc?.tipoCambio"> · Tipo de cambio: {{ sgc?.tipoCambio | number:'1.2-4' }} USD</span></div>
+          </ng-container>
         </div>
 
-        <!-- Totales -->
-        <div class="mt-4 flex justify-end">
-          <div class="w-72 bg-gray-50 p-3 rounded border text-xs">
+        <!-- Partidas -->
+        <table class="w-full border-collapse text-xs mt-1">
+          <thead>
+            <tr class="bg-[#1b6591] text-white">
+              <th class="border border-black px-1 py-0.5 w-16 text-center">Cantidad</th>
+              <th class="border border-black px-1 py-0.5 w-16 text-center">Unidad</th>
+              <th class="border border-black px-1 py-0.5 w-20 text-center">Código</th>
+              <th class="border border-black px-1 py-0.5 text-center">Descripción</th>
+              <th class="border border-black px-1 py-0.5 w-14 text-center">T.E.</th>
+              <th class="border border-black px-1 py-0.5 w-24 text-center">Valor unit.</th>
+              <th class="border border-black px-1 py-0.5 w-24 text-center">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of partidas">
+              <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.cantidad }}</td>
+              <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.unidad || p.unidadMedida || 'PZA' }}</td>
+              <td class="border border-black px-1 py-0.5 text-center align-top">{{ p.codigoProducto || p.codigo || '' }}</td>
+              <td class="border border-black px-1 py-0.5 align-top">
+                <div class="font-medium">{{ p.materialServicio || p.producto?.nombreProducto || p.nombreProducto }}</div>
+                <div *ngIf="p.descripcion" class="text-gray-600 text-[11px]">{{ p.descripcion }}</div>
+                <div *ngIf="p.descuento > 0" class="text-gray-600 text-[11px]">Descuento: {{ p.descuento | currency:moneda:'symbol':'1.2-2' }}</div>
+              </td>
+              <td class="border border-black px-1 py-0.5 text-center align-top">
+                {{ p.tiempoEntregaDias ? (p.tiempoEntregaDias + ' d') : (p.tiempoEntrega ? (p.tiempoEntrega + ' d') : '') }}
+              </td>
+              <td class="border border-black px-1 py-0.5 text-right align-top">{{ (p.precioUnitario || 0) | number:'1.2-2' }}</td>
+              <td class="border border-black px-1 py-0.5 text-right align-top">
+                {{ ((p.cantidad * (p.precioUnitario || 0)) - (p.descuento || 0)) | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Importe con letra y totales -->
+        <div class="flex items-start justify-between gap-8 mt-5">
+          <div class="flex-1">
+            <div class="bg-[#1b6591] text-white font-bold text-center text-xs py-0.5">Importe con letra</div>
+            <div class="importe-con-letra text-center text-xs pt-1">{{ importeLetra }}</div>
+          </div>
+          <div class="w-60 text-sm">
             <div class="flex justify-between py-1">
-              <span class="text-gray-600 font-medium">SUBTOTAL</span>
-              <span class="font-bold">{{ totales.subtotal | currency:moneda:'symbol':'1.2-2' }}</span>
+              <span class="font-bold">Subtotal</span>
+              <span>{{ totales.subtotal | number:'1.2-2' }}</span>
             </div>
-            <div class="flex justify-between py-1 border-t">
-              <span class="text-gray-600 font-medium">IVA (16%)</span>
-              <span class="font-bold">{{ totales.iva | currency:moneda:'symbol':'1.2-2' }}</span>
+            <div class="flex justify-between py-1">
+              <span class="font-bold">I.V.A.</span>
+              <span>{{ totales.iva | number:'1.2-2' }}</span>
             </div>
-            <div class="flex justify-between py-1 border-t text-sm font-bold text-gray-900 mt-1 pt-1">
-              <span>TOTAL</span>
+            <div class="flex justify-between py-1 mt-2 border-t border-black font-bold">
+              <span>Total</span>
               <span>{{ totales.total | currency:moneda:'symbol':'1.2-2' }}</span>
             </div>
-            <div *ngIf="moneda === 'USD' && sgc?.tipoCambio" class="text-[11px] text-gray-500 mt-1 pt-1 border-t text-right">
-              Tipo de cambio: {{ sgc?.tipoCambio | number:'1.2-4' }}
+          </div>
+        </div>
+
+        <!-- Datos bancarios -->
+        <div *ngIf="mostrarDatosBancarios" class="datos-bancarios mt-5 w-[62%] text-xs">
+          <div class="bg-[#1b6591] text-white font-bold text-center py-0.5">Datos bancarios</div>
+          <div class="flex items-center justify-between gap-3 border border-[#1b6591] border-t-0 px-2 py-1.5">
+            <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+              <ng-container *ngIf="cuentaDepositoCotizacion; else bloqueBanco">
+                <div class="font-bold">Cuenta de depósito:</div>
+                <div class="font-bold">{{ cuentaDepositoCotizacion }}</div>
+              </ng-container>
+              <ng-template #bloqueBanco>
+                <div class="font-bold">Nombre:</div>
+                <div class="font-bold">{{ empresa.datosBancarios.titular }}</div>
+                <ng-container *ngIf="empresa.datosBancarios.cuenta">
+                  <div class="font-bold">Cuenta:</div>
+                  <div class="font-bold">{{ empresa.datosBancarios.cuenta }}</div>
+                </ng-container>
+                <ng-container *ngIf="empresa.datosBancarios.clabe">
+                  <div class="font-bold">Clabe:</div>
+                  <div class="font-bold">{{ empresa.datosBancarios.clabe }}</div>
+                </ng-container>
+              </ng-template>
             </div>
+            <img *ngIf="empresa.datosBancarios.logoUrl" class="h-12 w-auto" [src]="empresa.datosBancarios.logoUrl" alt="Banco" />
+          </div>
+        </div>
+
+        <!-- Contacto -->
+        <div class="contacto mt-3 w-[62%] text-xs">
+          <div class="bg-[#1b6591] text-white font-bold text-center py-0.5">Contacto</div>
+          <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 border border-[#1b6591] border-t-0 px-2 py-1.5">
+            <ng-container *ngIf="asesor">
+              <div class="font-bold">Asesor:</div>
+              <div>{{ asesor }}</div>
+            </ng-container>
+            <div class="font-bold">Teléfono:</div>
+            <div>{{ empresa.telefono }}</div>
+            <div class="font-bold">Página Web:</div>
+            <div>{{ empresa.sitioWeb }}</div>
           </div>
         </div>
 
@@ -147,9 +197,6 @@
             </div>
             <div *ngIf="sgc.condicionesEntrega">
               <span class="font-semibold text-gray-600">Condiciones de entrega:</span> {{ sgc.condicionesEntrega }}
-            </div>
-            <div *ngIf="sgc.cuentaDeposito" class="col-span-2">
-              <span class="font-semibold text-gray-600">Cuenta de depósito:</span> {{ sgc.cuentaDeposito }}
             </div>
             <div *ngIf="sgc.exclusiones" class="col-span-2">
               <span class="font-semibold text-gray-600">Exclusiones:</span> {{ sgc.exclusiones }}

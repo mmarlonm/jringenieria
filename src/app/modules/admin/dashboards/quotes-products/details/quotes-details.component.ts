@@ -1095,7 +1095,13 @@ export class QuoteDetailsComponent implements OnInit {
     this.dialog.open(QuotePdfDialogComponent, {
       data: {
         cotizacion,
-        sgc: { ...this.sgcForm?.value, folio: this.folio, version: this.version, etapa: this.etapa },
+        sgc: {
+          ...this.sgcForm?.value,
+          folio: this.folio,
+          version: this.version,
+          etapa: this.etapa,
+          creadoPorNombre: this.sgcVista?.creadoPorNombre ?? null,
+        },
         partidas: partidasList,
         totales: this.totales,
       },
