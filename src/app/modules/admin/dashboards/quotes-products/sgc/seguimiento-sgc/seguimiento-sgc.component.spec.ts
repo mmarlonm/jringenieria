@@ -206,7 +206,8 @@ describe('SeguimientoSgcComponent', () => {
       tipo: 'Ajuste',
       notas: 'Captura importante que no debe borrarse',
       proximaAccion: 'Ajustar precios',
-      fechaProximaAccion: '2026-11-28',
+      // Siempre futura: el formulario rechaza fechas pasadas y una fecha fija vence con el calendario.
+      fechaProximaAccion: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10),
       probabilidadPorcentaje: 50,
     });
 

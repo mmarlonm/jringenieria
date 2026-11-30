@@ -92,7 +92,7 @@ describe('QuotePdfDialogComponent', () => {
     await createComponent(mockFullData);
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.textContent).toContain('COTIZACIÓN');
+    expect(compiled.textContent).toContain('Cotización');
     expect(compiled.textContent).toContain('COT-2026-0101');
     expect(compiled.textContent).toContain('Empresa Cliente SA');
     expect(compiled.textContent).toContain('Ing. Carlos Mendoza');
@@ -100,6 +100,86 @@ describe('QuotePdfDialogComponent', () => {
     expect(compiled.textContent).toContain('50% anticipo, 50% contra entrega');
     expect(compiled.textContent).toContain('Planta Querétaro');
     expect(compiled.textContent).toContain('BBVA Cuenta 0123456789');
+  });
+
+  describe('Formato de la cotización (como la de CONTPAQi)', () => {
+    it('Lleva_las_columnas_del_formato_y_el_encabezado_de_la_empresa', async () => {
+      await createComponent(mockFullData);
+      const texto = (fixture.nativeElement as HTMLElement).textContent || '';
+
+      ['Cantidad', 'Unidad', 'Código', 'Descripción', 'T.E.', 'Valor unit.', 'Importe', 'Subtotal', 'I.V.A.', 'Total'].forEach((t) =>
+        expect(texto).withContext(t).toContain(t)
+      );
+      expect(texto).toContain('JR INGENIERÍA ELÉCTRICA');
+      expect(texto).toContain('MEAJ730516T86');
+      expect(texto).toContain('Importe con letra');
+    });
+
+    it('El_importe_con_letra_sale_del_total', async () => {
+      await createComponent(mockFullData);
+      const el = (fixture.nativeElement as HTMLElement).querySelector('.importe-con-letra');
+      expect(el?.textContent?.trim()).toBe('doscientos setenta y ocho mil cuatrocientos Pesos 00/100 M.N.');
+    });
+
+    it('El_importe_con_letra_de_una_cotizacion_en_dolares_usa_USD', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, moneda: 'USD', tipoCambio: 19.85 } });
+      const el = (fixture.nativeElement as HTMLElement).querySelector('.importe-con-letra');
+      expect(el?.textContent).toContain('Dólares 00/100 USD');
+    });
+
+    it('Muestra_el_codigo_el_RFC_y_el_domicilio_del_cliente', async () => {
+      const data = {
+        ...mockFullData,
+        cotizacion: { ...mockFullData.cotizacion, rfc: 'XAXX010101000' },
+        partidas: [{ ...mockFullData.partidas[0], codigoProducto: 'VAE116' }],
+      };
+      await createComponent(data);
+      const texto = (fixture.nativeElement as HTMLElement).textContent || '';
+
+      expect(texto).toContain('VAE116');
+      expect(texto).toContain('XAXX010101000');
+      expect(texto).toContain('Av. Industria 123');
+    });
+
+    it('Los_datos_bancarios_usan_la_cuenta_de_la_cotizacion', async () => {
+      await createComponent(mockFullData);
+      const bloque = (fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios');
+      expect(bloque).toBeTruthy();
+      expect(bloque?.textContent).toContain('Cuenta de depósito');
+      expect(bloque?.textContent).toContain('BBVA Cuenta 0123456789');
+    });
+
+    it('Sin_cuenta_en_la_cotizacion_ni_en_la_configuracion_no_se_imprime_el_bloque_bancario', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null } });
+      expect((fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios')).toBeNull();
+    });
+
+    it('La_cuenta_de_la_configuracion_se_imprime_como_Cuenta_y_Clabe_si_la_cotizacion_no_trae', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null } });
+      component.empresa = { ...component.empresa, datosBancarios: { ...component.empresa.datosBancarios, cuenta: '111', clabe: '222' } };
+      fixture.detectChanges();
+      const bloque = (fixture.nativeElement as HTMLElement).querySelector('.datos-bancarios');
+      expect(bloque?.textContent).toContain('Cuenta:');
+      expect(bloque?.textContent).toContain('111');
+      expect(bloque?.textContent).toContain('Clabe:');
+      expect(bloque?.textContent).toContain('222');
+    });
+
+    it('El_bloque_Contacto_muestra_al_asesor_solo_si_se_conoce', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, creadoPorNombre: 'ANGEL SALINAS' } });
+      expect((fixture.nativeElement as HTMLElement).querySelector('.contacto')?.textContent).toContain('ANGEL SALINAS');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      await createComponent(mockFullData);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.contacto')?.textContent).not.toContain('Asesor:');
+    });
+
+    it('No_imprime_costos_ni_margen_en_el_nuevo_formato', async () => {
+      await createComponent(mockFullData);
+      const texto = (fixture.nativeElement as HTMLElement).textContent || '';
+      ['180,000', 'Costo directo', 'Utilidad', 'Margen', '22.92%'].forEach((t) => expect(texto).withContext(t).not.toContain(t));
+    });
   });
 
   it('El_PDF_de_CT_incluye_el_alcance_y_los_entregables', async () => {
