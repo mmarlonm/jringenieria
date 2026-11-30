@@ -87,15 +87,21 @@ export class PedidoDetalleComponent implements OnInit {
     nuevaFacturacionConcepto = '';
     nuevaFacturacionFecha = '';
     nuevaFacturacionMonto: number | null = null;
+    /** Folio de la factura en CONTPAQi: opcional. */
+    nuevaFacturacionFolioContpaq = '';
     programandoFactura = false;
+    /** Id de la fila a la que se está subiendo un comprobante (una a la vez). */
+    subiendoComprobanteId: number | null = null;
     columnasFacturacion: string[] = [
         'concepto',
         'fechaProgramada',
         'monto',
         'estatus',
         'folioFactura',
+        'folioContpaq',
         'fechaFactura',
         'fechaCobro',
+        'comprobantes',
         'acciones'
     ];
 
@@ -772,7 +778,8 @@ export class PedidoDetalleComponent implements OnInit {
             .programarFacturacion(this.pedidoId, {
                 concepto: this.nuevaFacturacionConcepto,
                 fechaProgramada: this.nuevaFacturacionFecha,
-                monto
+                monto,
+                folioContpaq: this.nuevaFacturacionFolioContpaq.trim() || null
             })
             .subscribe({
                 next: (resumen) => {
@@ -780,6 +787,7 @@ export class PedidoDetalleComponent implements OnInit {
                     this.nuevaFacturacionConcepto = '';
                     this.nuevaFacturacionFecha = '';
                     this.nuevaFacturacionMonto = null;
+                    this.nuevaFacturacionFolioContpaq = '';
                     // El API devuelve el resumen completo (totales y filas): se reemplaza, no se mezcla.
                     if (this.pedido) {
                         this.pedido.facturacion = resumen;
@@ -799,6 +807,7 @@ export class PedidoDetalleComponent implements OnInit {
     async marcarFacturada(fila: FacturacionFila, folioDirecto?: string, fechaDirecta?: string): Promise<void> {
         let folio = folioDirecto;
         let fecha = fechaDirecta;
+        let folioContpaq: string | undefined;
 
         if (!folio || !fecha) {
             const { value: formValues } = await Swal.fire({
@@ -809,9 +818,16 @@ export class PedidoDetalleComponent implements OnInit {
                         <input id="swal-folio-factura" class="swal2-input !m-0 !w-full" placeholder="F-12345" />
                         <label class="text-xs font-semibold mt-2">Fecha de Emisión (requerida)</label>
                         <input id="swal-fecha-factura" type="date" class="swal2-input !m-0 !w-full" />
+                        <label class="text-xs font-semibold mt-2">Folio en CONTPAQi (opcional)</label>
+                        <input id="swal-folio-contpaq" maxlength="50" class="swal2-input !m-0 !w-full" />
                     </div>
                 `,
                 focusConfirm: false,
+                didOpen: () => {
+                    // Se asigna por código (no dentro del HTML) para no inyectar texto del usuario en el cuadro.
+                    const c = document.getElementById('swal-folio-contpaq') as HTMLInputElement | null;
+                    if (c) c.value = fila.folioContpaq || '';
+                },
                 showCancelButton: true,
                 confirmButtonText: 'Guardar Factura',
                 cancelButtonText: 'Cancelar',
@@ -822,13 +838,16 @@ export class PedidoDetalleComponent implements OnInit {
                         Swal.showValidationMessage('Debes proporcionar el folio y la fecha de factura.');
                         return null;
                     }
-                    return { folio: f, fecha: d };
+                    const c = (document.getElementById('swal-folio-contpaq') as HTMLInputElement)?.value;
+                    return { folio: f, fecha: d, contpaq: c };
                 }
             });
 
             if (!formValues) return;
             folio = formValues.folio;
             fecha = formValues.fecha;
+            // Sin texto no se manda: así no se borra uno que ya estuviera capturado.
+            folioContpaq = formValues.contpaq?.trim() || undefined;
         }
 
         this._pedidosService
@@ -838,7 +857,8 @@ export class PedidoDetalleComponent implements OnInit {
                 monto: fila.monto,
                 estatus: 'Facturada',
                 folioFactura: folio,
-                fechaFactura: fecha
+                fechaFactura: fecha,
+                folioContpaq
             })
             .subscribe({
                 next: (resumen) => {
@@ -907,6 +927,88 @@ export class PedidoDetalleComponent implements OnInit {
                     Swal.fire({ icon: 'error', title: 'Error', text: msg });
                 }
             });
+    }
+
+    /** Cambia solo el folio de CONTPAQi de una factura (en cualquier estatus menos Cancelada); vacío lo borra. */
+    async editarFolioContpaq(fila: FacturacionFila): Promise<void> {
+        const { value, isConfirmed } = await Swal.fire({
+            title: `Folio en CONTPAQi · «${fila.concepto}»`,
+            input: 'text',
+            inputValue: fila.folioContpaq || '',
+            inputLabel: 'Opcional. Déjalo vacío para quitarlo.',
+            inputAttributes: { maxlength: '50' },
+            showCancelButton: true,
+            confirmButtonText: 'Guardar',
+            cancelButtonText: 'Cancelar'
+        });
+        if (!isConfirmed) return;
+
+        this._pedidosService
+            .actualizarFacturacionFila(this.pedidoId, fila.id, {
+                concepto: fila.concepto,
+                fechaProgramada: fila.fechaProgramada,
+                monto: fila.monto,
+                estatus: fila.estatus,
+                folioFactura: fila.folioFactura,
+                fechaFactura: fila.fechaFactura,
+                fechaCobro: fila.fechaCobro,
+                folioContpaq: (value ?? '').trim()
+            })
+            .subscribe({
+                next: (resumen) => {
+                    if (this.pedido) {
+                        this.pedido.facturacion = resumen;
+                    }
+                    Swal.fire({ icon: 'success', title: 'Folio de CONTPAQi guardado', timer: 1500, showConfirmButton: false });
+                    this._cdr.markForCheck();
+                },
+                error: (err) => {
+                    const msg = err?.error?.mensaje || 'No se pudo guardar el folio de CONTPAQi.';
+                    Swal.fire({ icon: 'error', title: 'Error', text: msg });
+                }
+            });
+    }
+
+    get pedidoAbierto(): boolean {
+        return !!this.pedido && this.pedido.estatus !== 'Cerrado' && this.pedido.estatus !== 'Cancelado';
+    }
+
+    subirComprobante(event: Event, fila: FacturacionFila): void {
+        const input = event.target as HTMLInputElement;
+        const archivo = input?.files?.[0];
+        if (!archivo || this.subiendoComprobanteId !== null) return;
+
+        this.subiendoComprobanteId = fila.id;
+        this._pedidosService.subirComprobantePago(this.pedidoId, fila.id, archivo).subscribe({
+            next: (nuevo) => {
+                this.subiendoComprobanteId = null;
+                input.value = '';
+                fila.comprobantesPago = [...(fila.comprobantesPago || []), nuevo];
+                // También es un archivo del expediente: se ve en esa pestaña sin recargar.
+                if (this.pedido) {
+                    this.pedido.archivos = [...(this.pedido.archivos || []), nuevo];
+                }
+                Swal.fire({ icon: 'success', title: 'Comprobante adjuntado', timer: 1500, showConfirmButton: false });
+                this._cdr.markForCheck();
+            },
+            error: (err) => {
+                this.subiendoComprobanteId = null;
+                input.value = '';
+                const msg = err?.error?.mensaje || 'No se pudo adjuntar el comprobante.';
+                Swal.fire({ icon: 'error', title: 'Error al adjuntar', text: msg });
+                this._cdr.markForCheck();
+            }
+        });
+    }
+
+    async quitarComprobante(fila: FacturacionFila, comprobante: PedidoArchivoItem): Promise<void> {
+        await this.darDeBajaArchivo(comprobante);
+        if (comprobante.activo !== false) return; // canceló o falló: no se toca nada
+
+        fila.comprobantesPago = (fila.comprobantesPago || []).filter((c) => c.id !== comprobante.id);
+        const delExpediente = (this.pedido?.archivos || []).find((a) => a.id === comprobante.id);
+        if (delExpediente) delExpediente.activo = false;
+        this._cdr.markForCheck();
     }
 
     async cancelarFacturaFila(fila: FacturacionFila): Promise<void> {

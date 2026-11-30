@@ -734,7 +734,12 @@
                             <input matInput type="number" [(ngModel)]="nuevaFacturacionMonto" placeholder="0.00" data-testid="input-factura-monto" />
                         </mat-form-field>
 
-                        <div class="md:col-span-4 flex justify-end">
+                        <mat-form-field appearance="outline" class="w-full md:col-span-2">
+                            <mat-label>Folio en CONTPAQi (opcional)</mat-label>
+                            <input matInput maxlength="50" [(ngModel)]="nuevaFacturacionFolioContpaq" placeholder="Si ya la capturaste en CONTPAQi" data-testid="input-factura-folio-contpaq" />
+                        </mat-form-field>
+
+                        <div class="md:col-span-2 flex justify-end">
                             <button mat-flat-button
                                     color="primary"
                                     (click)="programarFactura()"
@@ -748,7 +753,7 @@
                 </div>
 
                 <!-- Tabla de Filas de Facturación -->
-                <div class="rounded-xl border overflow-hidden">
+                <div class="rounded-xl border overflow-x-auto">
                     <div class="p-4 bg-gray-100 dark:bg-gray-800 font-bold border-b">
                         Hitos de Facturación ({{ pedido.facturacion?.filas?.length || 0 }})
                     </div>
@@ -792,6 +797,11 @@
                             <td mat-cell *matCellDef="let f" class="font-mono text-xs">{{ f.folioFactura || '—' }}</td>
                         </ng-container>
 
+                        <ng-container matColumnDef="folioContpaq">
+                            <th mat-header-cell *matHeaderCellDef>Folio CONTPAQi</th>
+                            <td mat-cell *matCellDef="let f" class="font-mono text-xs" data-testid="celda-folio-contpaq">{{ f.folioContpaq || '—' }}</td>
+                        </ng-container>
+
                         <ng-container matColumnDef="fechaFactura">
                             <th mat-header-cell *matHeaderCellDef>F. Factura</th>
                             <td mat-cell *matCellDef="let f" class="text-xs">
@@ -803,6 +813,38 @@
                             <th mat-header-cell *matHeaderCellDef>F. Cobro</th>
                             <td mat-cell *matCellDef="let f" class="text-xs">
                                 {{ f.fechaCobro ? (f.fechaCobro | date:'dd/MM/yyyy':'UTC') : '—' }}
+                            </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="comprobantes">
+                            <th mat-header-cell *matHeaderCellDef>Comprobante de pago</th>
+                            <td mat-cell *matCellDef="let f" class="text-xs" data-testid="celda-comprobantes">
+                                <div *ngFor="let c of f.comprobantesPago" class="flex items-center gap-1">
+                                    <button type="button" class="text-primary underline text-left break-all" (click)="descargarArchivo(c)" data-testid="btn-descargar-comprobante">
+                                        {{ c.nombreOriginal }}
+                                    </button>
+                                    <button *ngIf="pedido.permisos?.puedeFacturar && pedidoAbierto"
+                                            type="button" mat-icon-button class="!w-6 !h-6 !leading-6"
+                                            matTooltip="Quitar comprobante"
+                                            (click)="quitarComprobante(f, c)"
+                                            data-testid="btn-quitar-comprobante">
+                                        <mat-icon class="icon-size-4">close</mat-icon>
+                                    </button>
+                                </div>
+                                <span *ngIf="!f.comprobantesPago?.length" class="text-gray-400">—</span>
+                                <ng-container *ngIf="pedido.permisos?.puedeFacturar && pedidoAbierto && f.estatus !== 'Cancelada'">
+                                    <input #archivoComprobante type="file" class="hidden"
+                                           accept=".pdf,.jpg,.jpeg,.png,.xml"
+                                           (change)="subirComprobante($event, f)"
+                                           data-testid="input-comprobante" />
+                                    <button type="button" mat-stroked-button class="text-xs h-7 px-2 mt-1"
+                                            [disabled]="subiendoComprobanteId !== null"
+                                            (click)="archivoComprobante.click()"
+                                            data-testid="btn-adjuntar-comprobante">
+                                        <mat-icon class="icon-size-4 mr-1">attach_file</mat-icon>
+                                        {{ subiendoComprobanteId === f.id ? 'Subiendo…' : 'Adjuntar' }}
+                                    </button>
+                                </ng-container>
                             </td>
                         </ng-container>
 
@@ -824,6 +866,13 @@
                                             (click)="marcarCobrada(f)"
                                             data-testid="btn-marcar-cobrada">
                                         Cobrar
+                                    </button>
+                                    <button *ngIf="f.estatus !== 'Cancelada'"
+                                            mat-icon-button
+                                            matTooltip="Folio en CONTPAQi"
+                                            (click)="editarFolioContpaq(f)"
+                                            data-testid="btn-editar-folio-contpaq">
+                                        <mat-icon class="icon-size-4">edit_note</mat-icon>
                                     </button>
                                     <button *ngIf="f.estatus === 'Programada'"
                                             mat-icon-button

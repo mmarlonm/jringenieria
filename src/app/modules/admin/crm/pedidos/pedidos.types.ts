@@ -134,6 +134,8 @@ export interface PedidoArchivoItem {
     fechaSubida: string;
     activo: boolean;
     modificacionId?: number | null;
+    /** Si es el comprobante de pago de una factura programada, a cuál. */
+    facturacionId?: number | null;
 }
 
 export interface FacturacionFila {
@@ -143,8 +145,12 @@ export interface FacturacionFila {
     monto: number;
     estatus: string;
     folioFactura?: string | null;
+    /** Folio de la factura en CONTPAQi (opcional). */
+    folioContpaq?: string | null;
     fechaFactura?: string | null;
     fechaCobro?: string | null;
+    /** Comprobantes de pago vigentes de esta factura. */
+    comprobantesPago?: PedidoArchivoItem[];
 }
 
 export interface PedidoFacturacionResumen {
@@ -287,6 +293,8 @@ export interface GuardarFacturacionFilaDto {
     monto: number;
     estatus?: string;
     folioFactura?: string | null;
+    /** Opcional (máx. 50). Sin enviar = no cambia; texto vacío = lo borra. */
+    folioContpaq?: string | null;
     fechaFactura?: string | null;
     fechaCobro?: string | null;
 }

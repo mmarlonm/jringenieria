@@ -110,6 +110,7 @@ describe('PedidoDetalleComponent (F3)', () => {
             'enviarValidacion',
             'validarArea',
             'subirArchivo',
+            'subirComprobantePago',
             'descargarArchivo',
             'descargarCotizacionArchivo',
             'eliminarArchivo',
@@ -796,6 +797,193 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(component.facturacionPendientePorProgramar).toBe(300);
         expect(component.nuevaFacturacionConcepto).toBe('');
     }));
+
+    describe('Folio de CONTPAQi y comprobante de pago de la factura', () => {
+        const fila = (extra: any = {}): any => ({
+            id: 1, concepto: 'Anticipo', fechaProgramada: '2026-12-01', monto: 400, estatus: 'Programada', ...extra
+        });
+        const comprobante = (extra: any = {}): any => ({
+            id: 77, tipo: 'ComprobantePago', tipoNombre: 'Comprobante de pago o anticipo', nombreOriginal: 'spei.pdf',
+            tamanoBytes: 1024, contentType: 'application/pdf', subidoPorNombre: 'Ana', fechaSubida: '2026-12-02T10:00:00Z',
+            activo: true, facturacionId: 1, ...extra
+        });
+
+        it('Programar_manda_el_folio_de_contpaq_recortado_o_null_si_va_vacio', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            component.pedido!.permisos.puedeFacturar = true;
+            component.pedido!.montoPedido = 1000;
+            component.pedido!.facturacion = { programado: 0, facturado: 0, cobrado: 0, pendientePorProgramar: 1000, filas: [] } as any;
+            pedidosServiceSpy.programarFacturacion.and.returnValue(of({ programado: 100, facturado: 0, cobrado: 0, pendientePorProgramar: 900, filas: [] } as any));
+
+            component.nuevaFacturacionConcepto = 'Con folio';
+            component.nuevaFacturacionFecha = '2026-12-15';
+            component.nuevaFacturacionMonto = 100;
+            component.nuevaFacturacionFolioContpaq = '  CP-9  ';
+            component.programarFactura();
+            tick();
+            flush();
+            expect(pedidosServiceSpy.programarFacturacion.calls.mostRecent().args[1].folioContpaq).toBe('CP-9');
+            expect(component.nuevaFacturacionFolioContpaq).toBe('');
+
+            component.nuevaFacturacionConcepto = 'Sin folio';
+            component.nuevaFacturacionFecha = '2026-12-16';
+            component.nuevaFacturacionMonto = 100;
+            component.programarFactura();
+            tick();
+            flush();
+            expect(pedidosServiceSpy.programarFacturacion.calls.mostRecent().args[1].folioContpaq).toBeNull();
+        }));
+
+        it('Facturar_no_exige_folio_de_contpaq_y_no_borra_el_que_ya_habia', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = fila({ folioContpaq: 'CP-1' });
+            component.pedido!.facturacion = { programado: 400, facturado: 0, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            pedidosServiceSpy.actualizarFacturacionFila.and.returnValue(of({ programado: 0, facturado: 400, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any));
+
+            component.marcarFacturada(f, 'FAC-1', '2026-12-02');
+            tick();
+            flush();
+
+            const dto = pedidosServiceSpy.actualizarFacturacionFila.calls.mostRecent().args[2];
+            expect(dto.estatus).toBe('Facturada');
+            expect(dto.folioContpaq).toBeUndefined(); // sin enviar = el API lo deja como estaba
+        }));
+
+        it('Editar_folio_de_contpaq_conserva_estatus_y_fechas_y_manda_el_texto_recortado', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = fila({ estatus: 'Facturada', folioFactura: 'FAC-1', fechaFactura: '2026-12-02' });
+            component.pedido!.facturacion = { programado: 0, facturado: 400, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true, value: '  CP-5 ' } as any));
+            pedidosServiceSpy.actualizarFacturacionFila.and.returnValue(
+                of({ programado: 0, facturado: 400, cobrado: 0, pendientePorProgramar: 600, filas: [{ ...f, folioContpaq: 'CP-5' }] } as any)
+            );
+
+            component.editarFolioContpaq(f);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.actualizarFacturacionFila).toHaveBeenCalledWith(10, 1, jasmine.objectContaining({
+                estatus: 'Facturada', folioFactura: 'FAC-1', fechaFactura: '2026-12-02', monto: 400, folioContpaq: 'CP-5'
+            }));
+            expect(component.pedido!.facturacion.filas[0].folioContpaq).toBe('CP-5');
+        }));
+
+        it('Editar_folio_de_contpaq_con_texto_vacio_lo_borra_y_cancelar_no_manda_nada', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = fila({ folioContpaq: 'CP-1' });
+            component.pedido!.facturacion = { programado: 400, facturado: 0, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            pedidosServiceSpy.actualizarFacturacionFila.and.returnValue(of({ programado: 400, facturado: 0, cobrado: 0, pendientePorProgramar: 600, filas: [fila()] } as any));
+
+            const fire = spyOn(Swal, 'fire');
+            fire.and.returnValue(Promise.resolve({ isConfirmed: false } as any));
+            component.editarFolioContpaq(f);
+            tick();
+            flush();
+            expect(pedidosServiceSpy.actualizarFacturacionFila).not.toHaveBeenCalled();
+
+            fire.and.returnValue(Promise.resolve({ isConfirmed: true, value: '' } as any));
+            component.editarFolioContpaq(f);
+            tick();
+            flush();
+            expect(pedidosServiceSpy.actualizarFacturacionFila.calls.mostRecent().args[2].folioContpaq).toBe('');
+        }));
+
+        it('Adjuntar_comprobante_lo_pone_en_la_fila_y_en_el_expediente', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = fila({ estatus: 'Facturada' });
+            component.pedido!.facturacion = { programado: 0, facturado: 400, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            component.pedido!.archivos = [];
+            const archivo = new File(['x'], 'spei.pdf', { type: 'application/pdf' });
+            const input = { files: [archivo], value: 'C:\\fakepath\\spei.pdf' } as any;
+            pedidosServiceSpy.subirComprobantePago.and.returnValue(of(comprobante()));
+
+            component.subirComprobante({ target: input } as any, f);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.subirComprobantePago).toHaveBeenCalledWith(10, 1, archivo);
+            expect(f.comprobantesPago.length).toBe(1);
+            expect(component.pedido!.archivos!.some((a) => a.id === 77)).toBeTrue();
+            expect(component.subiendoComprobanteId).toBeNull();
+            expect(input.value).toBe('');
+        }));
+
+        it('Adjuntar_comprobante_con_error_del_API_muestra_el_mensaje_y_libera_el_boton', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = fila();
+            component.pedido!.facturacion = { programado: 400, facturado: 0, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+            pedidosServiceSpy.subirComprobantePago.and.returnValue(throwError(() => ({ error: { mensaje: 'No se puede adjuntar un comprobante a una factura cancelada.' } })));
+
+            component.subirComprobante({ target: { files: [new File(['x'], 'a.pdf')], value: 'a' } } as any, f);
+            tick();
+            flush();
+
+            expect(fire).toHaveBeenCalledWith(jasmine.objectContaining({ icon: 'error', text: 'No se puede adjuntar un comprobante a una factura cancelada.' }));
+            expect(component.subiendoComprobanteId).toBeNull();
+            expect(f.comprobantesPago).toBeUndefined();
+        }));
+
+        it('Quitar_comprobante_pide_motivo_y_lo_saca_de_la_fila_y_del_expediente', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const c = comprobante();
+            const f = fila({ estatus: 'Facturada', comprobantesPago: [c] });
+            component.pedido!.facturacion = { programado: 0, facturado: 400, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            component.pedido!.archivos = [comprobante()];
+            spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: 'Subí el archivo equivocado' } as any));
+            pedidosServiceSpy.eliminarArchivo.and.returnValue(of({}));
+
+            component.quitarComprobante(f, c);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.eliminarArchivo).toHaveBeenCalledWith(10, 77, 'Subí el archivo equivocado');
+            expect(f.comprobantesPago.length).toBe(0);
+            expect(component.pedido!.archivos![0].activo).toBeFalse();
+        }));
+
+        it('Quitar_comprobante_cancelado_no_toca_nada', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const c = comprobante();
+            const f = fila({ comprobantesPago: [c] });
+            component.pedido!.facturacion = { programado: 400, facturado: 0, cobrado: 0, pendientePorProgramar: 600, filas: [f] } as any;
+            spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: undefined } as any));
+
+            component.quitarComprobante(f, c);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.eliminarArchivo).not.toHaveBeenCalled();
+            expect(f.comprobantesPago.length).toBe(1);
+        }));
+
+        it('Pedido_cerrado_o_cancelado_no_ofrece_adjuntar', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            expect(component.pedidoAbierto).toBeTrue();
+            component.pedido!.estatus = 'Cerrado';
+            expect(component.pedidoAbierto).toBeFalse();
+            component.pedido!.estatus = 'Cancelado';
+            expect(component.pedidoAbierto).toBeFalse();
+        }));
+    });
 
     it('Bitacora_pagina_y_agrega_observacion', fakeAsync(() => {
         component.ngOnInit();

@@ -118,14 +118,20 @@ export class PedidosService {
         return this._http.get<PedidoArchivoItem[]>(`${this.baseUrl}/${id}/archivos`);
     }
 
-    subirArchivo(id: number, archivo: File, tipo: string, comentario?: string, modificacionId?: number): Observable<PedidoArchivoItem> {
+    subirArchivo(id: number, archivo: File, tipo: string, comentario?: string, modificacionId?: number, facturacionId?: number): Observable<PedidoArchivoItem> {
         const formData = new FormData();
         formData.append('archivo', archivo, archivo.name);
         formData.append('tipo', tipo);
         if (comentario) formData.append('comentario', comentario);
         if (modificacionId !== undefined && modificacionId !== null) formData.append('modificacionId', modificacionId.toString());
+        if (facturacionId !== undefined && facturacionId !== null) formData.append('facturacionId', facturacionId.toString());
 
         return this._http.post<PedidoArchivoItem>(`${this.baseUrl}/${id}/archivos`, formData);
+    }
+
+    /** Comprobante de pago de una factura programada (archivo del expediente ligado a la fila). */
+    subirComprobantePago(id: number, facturacionId: number, archivo: File, comentario?: string): Observable<PedidoArchivoItem> {
+        return this.subirArchivo(id, archivo, 'ComprobantePago', comentario, undefined, facturacionId);
     }
 
     descargarArchivo(id: number, archivoId: number): Observable<Blob> {
