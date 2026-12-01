@@ -276,7 +276,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                            Progreso Meta Anual - {{ sucursal }} <app-etiqueta-iva modo="sin"></app-etiqueta-iva>
+                            Progreso Meta Anual - {{ sucursal }} <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                         </h3>
                         <div class="flex items-baseline gap-2">
                             <span class="text-2xl font-black text-gray-800 dark:text-white">{{ modoConcurso ? getPorcentaje(ventasAnual) : (ventasAnual | currency)

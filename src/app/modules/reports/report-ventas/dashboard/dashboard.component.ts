@@ -212,6 +212,69 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
         this.graficarComparativaFisicaVsMoral();
     }
 
+    /**
+     * «Progreso Meta Anual» de una sucursal. La meta es SIN IVA: el porcentaje y el ancho de las barras se calculan siempre
+     * sin IVA (exacto, con UtilidadBruta); en «Con IVA» las cantidades (venta, meta y vendedores) se muestran en esa base,
+     * con la meta escalada por el IVA real del periodo, para que venta y meta estén en la misma base.
+     */
+    private calcularProgresoMeta(resp: any): void {
+        if (!resp) return;
+        const f = this.factorIva;
+        const k = this.modoIva === 'con' ? f : 1;
+
+        const metaSin = resp.metaAnual || 0;
+        let ventaSin = resp.ventasAnual || resp.kpis?.totalVentas || 0;
+        if (this.sucursal && this.sucursal !== 'TODAS') {
+            // la venta sin IVA exacta del procedimiento (UtilidadBruta = CNETO)
+            ventaSin = resp.kpis?.utilidadBruta ?? ventaSin / f;
+        }
+
+        this.metaAnual = metaSin * k;
+        this.ventasAnual = ventaSin * k;
+        this.porcentajeMetaAnual = metaSin > 0 ? (ventaSin / metaSin) * 100 : 0;
+
+        this.segmentosAgentes = [];
+        if (!Array.isArray(resp.topVendedores)) return;
+
+        const coloresAgentes = [
+            'bg-blue-500', 'bg-indigo-500', 'bg-purple-500', 'bg-pink-500',
+            'bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-yellow-500',
+            'bg-lime-500', 'bg-green-500', 'bg-emerald-500', 'bg-teal-500'
+        ];
+        const mesesNombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+        resp.topVendedores.forEach((vendedor: any, index: number) => {
+            if (!(vendedor.totalVendido > 0)) return;
+            // topVendedores viene CON IVA → sin IVA con el IVA real del periodo
+            const totalSin = (vendedor.totalVendido || 0) / f;
+            const partes = vendedor.vendedor.trim().split(/\s+/);
+            const nombreCorto = partes.length > 1 ? `${partes[0]} ${partes[1]}` : partes[0];
+
+            const ventasMensualesMap = new Map<number, number>();
+            if (Array.isArray(resp.detalle)) {
+                resp.detalle.forEach((d: any) => {
+                    if (d.vendedor === vendedor.vendedor) {
+                        const mesIndex = new Date(d.fecha).getMonth();
+                        // netoMovimiento ya viene sin IVA (CNETO)
+                        ventasMensualesMap.set(mesIndex, (ventasMensualesMap.get(mesIndex) || 0) + (d.netoMovimiento || 0));
+                    }
+                });
+            }
+
+            this.segmentosAgentes.push({
+                nombreCorto,
+                nombreCompleto: vendedor.vendedor,
+                totalVendido: totalSin * k,
+                anchoPorcentaje: metaSin > 0 ? (totalSin / metaSin) * 100 : 0,
+                porcentajeParticipacion: ventaSin > 0 ? (totalSin / ventaSin) * 100 : 0,
+                colorClass: coloresAgentes[index % coloresAgentes.length],
+                ventasMensuales: Array.from(ventasMensualesMap.entries())
+                    .map(([mesIndex, total]) => ({ mesNombre: mesesNombres[mesIndex], mesNumero: mesIndex, total: (total || 0) * k }))
+                    .sort((a, b) => a.mesNumero - b.mesNumero)
+            });
+        });
+    }
+
     cambiarModoIva(modo: ModoIva): void {
         this.modoIva = modo;
         if (!this.lastResponse) return;
@@ -224,6 +287,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
             this.graficaTopClientesMonto();
             this.aplicarConsolidado();
         }, 50);
+        this.calcularProgresoMeta(this.lastResponse);
     }
 
     toggleModoConcurso(): void {
@@ -447,74 +511,8 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         }));
                     }
 
-                    // 2. Lógica de Metas
-                    this.metaAnual = resp.metaAnual || 0;
-                    this.ventasAnual = resp.ventasAnual || resp.kpis?.totalVentas || 0;
-
-                    if (this.sucursal && this.sucursal !== 'TODAS') {
-                        // meta sin IVA: la venta sin IVA exacta del procedimiento (UtilidadBruta = CNETO)
-                        this.ventasAnual = resp.kpis?.utilidadBruta ?? this.ventasAnual / this.factorIva;
-                    }
-
-                    this.porcentajeMetaAnual = this.metaAnual > 0 ? (this.ventasAnual / this.metaAnual) * 100 : 0;
-
-                    // 3. Procesamiento de Vendedores (Barras)
-                    this.segmentosAgentes = [];
-                    if (Array.isArray(resp.topVendedores)) {
-                        const coloresAgentes = [
-                            'bg-blue-500', 'bg-indigo-500', 'bg-purple-500', 'bg-pink-500',
-                            'bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-yellow-500',
-                            'bg-lime-500', 'bg-green-500', 'bg-emerald-500', 'bg-teal-500'
-                        ];
-                        const mesesNombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-
-                        resp.topVendedores.forEach((vendedor: any, index: number) => {
-                            let totalVendidoAgente = vendedor.totalVendido || 0;
-                            if (this.sucursal && this.sucursal !== 'TODAS') {
-                                totalVendidoAgente = totalVendidoAgente / this.factorIva; // con IVA → sin IVA con el IVA real del periodo
-                            }
-
-                            const widthBarra = this.metaAnual > 0 ? (totalVendidoAgente / this.metaAnual) * 100 : 0;
-                            const participacionSucursal = this.ventasAnual > 0 ? (totalVendidoAgente / this.ventasAnual) * 100 : 0;
-
-                            if (vendedor.totalVendido > 0) {
-                                const partes = vendedor.vendedor.trim().split(/\s+/);
-                                const nombreCorto = partes.length > 1 ? `${partes[0]} ${partes[1]}` : partes[0];
-
-                                const ventasMensualesMap = new Map<number, number>();
-                                if (Array.isArray(resp.detalle)) {
-                                    resp.detalle.forEach((d: any) => {
-                                        if (d.vendedor === vendedor.vendedor) {
-                                            const fechaObj = new Date(d.fecha);
-                                            const mesIndex = fechaObj.getMonth();
-                                            ventasMensualesMap.set(mesIndex, (ventasMensualesMap.get(mesIndex) || 0) + (d.netoMovimiento || 0));
-                                        }
-                                    });
-                                }
-
-                                const ventasMensuales = Array.from(ventasMensualesMap.entries())
-                                    .map(([mesIndex, total]) => {
-                                        // netoMovimiento ya viene sin IVA (CNETO): no se divide otra vez entre 1.16
-                                        const totalMes = total || 0;
-                                        return {
-                                            mesNombre: mesesNombres[mesIndex],
-                                            mesNumero: mesIndex,
-                                            total: totalMes
-                                        };
-                                    }).sort((a, b) => a.mesNumero - b.mesNumero);
-
-                                this.segmentosAgentes.push({
-                                    nombreCorto: nombreCorto,
-                                    nombreCompleto: vendedor.vendedor,
-                                    totalVendido: totalVendidoAgente,
-                                    anchoPorcentaje: widthBarra,
-                                    porcentajeParticipacion: participacionSucursal,
-                                    colorClass: coloresAgentes[index % coloresAgentes.length],
-                                    ventasMensuales: ventasMensuales
-                                });
-                            }
-                        });
-                    }
+                    // 2 y 3. Progreso de la meta anual y barras por vendedor (en la base de IVA elegida)
+                    this.calcularProgresoMeta(resp);
 
                     // 🎯 SOLUCIÓN AL ERROR #13: 
                     // Obligamos a Angular a esperar 200ms a que pinte los <div id="..."> antes de mandar a llamar a Highcharts

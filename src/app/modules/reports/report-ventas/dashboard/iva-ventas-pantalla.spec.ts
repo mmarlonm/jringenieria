@@ -123,4 +123,42 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
         flush(2000);
         discardPeriodicTasks();
     }));
+
+    it('Progreso_Meta_Anual_de_una_sucursal_cambia_con_el_selector_y_el_avance_no', fakeAsync(() => {
+        const una = {
+            ...respuesta,
+            kpis: { totalVentas: 2320, utilidadBruta: 2000, totalFacturas: 2, totalClientes: 1, ventaPromedio: 1160 },
+            metaAnual: 4000,
+            topVendedores: [{ vendedor: 'Ana Pérez', totalVendido: 2320 }],
+            detalle: [
+                { documentoId: 1, fecha: '2026-01-10T00:00:00', sucursal: 'Factura Pachuca (ALMACEN PACHUCA)', folio: '1', totalDocumento: 2320, netoDocumento: 2000, cliente: 'Alfa', vendedor: 'Ana Pérez', producto: 'Cable', cantidad: 1, precio: 2000, netoMovimiento: 2000, esMoral: false }
+            ]
+        };
+        (TestBed.inject(ReportVentasService) as any).getDashboardVentas.and.returnValue(of(una));
+        c.sucursal = 'PACHUCA';
+        fixture.detectChanges();
+        tick(400);
+        fixture.detectChanges();
+
+        // Con IVA: venta, meta y vendedor en esa base; el avance sale igual
+        expect(c.ventasAnual).toBeCloseTo(2320, 2);
+        expect(c.metaAnual).toBeCloseTo(4640, 2);
+        expect(c.porcentajeMetaAnual).toBeCloseTo(50, 2);
+        expect(c.segmentosAgentes[0].totalVendido).toBeCloseTo(2320, 2);
+        expect(c.segmentosAgentes[0].ventasMensuales[0].total).toBeCloseTo(2320, 2);
+
+        (el().querySelector('[data-testid="iva-sin"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        tick(100);
+        fixture.detectChanges();
+
+        expect(c.ventasAnual).toBeCloseTo(2000, 2);
+        expect(c.metaAnual).toBeCloseTo(4000, 2);
+        expect(c.porcentajeMetaAnual).toBeCloseTo(50, 2);
+        expect(c.segmentosAgentes[0].totalVendido).toBeCloseTo(2000, 2);
+        expect(c.segmentosAgentes[0].anchoPorcentaje).toBeCloseTo(50, 2);
+        expect(c.segmentosAgentes[0].ventasMensuales[0].total).toBeCloseTo(2000, 2);
+        flush(2000);
+        discardPeriodicTasks();
+    }));
 });
