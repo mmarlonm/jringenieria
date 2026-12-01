@@ -73,4 +73,44 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
         flush(2000);
         discardPeriodicTasks();
     }));
+
+    it('Todas_las_sucursales_consolidado_cuadra_con_las_tarjetas_en_ambos_modos', fakeAsync(() => {
+        const consolidado = {
+            ...respuesta,
+            kpis: { totalVentas: 2320, utilidadBruta: 2000, totalFacturas: 3, totalClientes: 2, ventaPromedio: 773.33 },
+            // el API mandaba otro desglose (total de factura, sin CIAT): ya no se usa para los importes, solo para las metas
+            desglosePorSucursal: [
+                { sucursal: 'Pachuca', ventaFisica: 999, ventaMoral: 1, metaAnualSucursal: 1500 },
+                { sucursal: 'Puebla', ventaFisica: 1, ventaMoral: 1, metaAnualSucursal: 500 }
+            ],
+            detalle: [
+                { documentoId: 1, fecha: '2026-01-10T00:00:00', sucursal: 'Factura Pachuca (ALMACEN PACHUCA)', folio: '1', totalDocumento: 1160, netoDocumento: 1000, cliente: 'Alfa', vendedor: 'Ana Pérez', producto: 'Cable', cantidad: 1, precio: 1000, netoMovimiento: 1000, esMoral: false },
+                { documentoId: 2, fecha: '2026-01-11T00:00:00', sucursal: 'Factura Tableros (CIAT)', folio: '2', totalDocumento: 696, netoDocumento: 600, cliente: 'Beta', vendedor: 'Ana Pérez', producto: 'Tablero', cantidad: 1, precio: 600, netoMovimiento: 600, esMoral: true },
+                { documentoId: 3, fecha: '2026-01-12T00:00:00', sucursal: 'Factura Puebla (ALMACEN PUEBLA)', folio: '3', totalDocumento: 464, netoDocumento: 400, cliente: 'Beta', vendedor: 'Ana Pérez', producto: 'Cable', cantidad: 1, precio: 400, netoMovimiento: 400, esMoral: false }
+            ]
+        };
+        (TestBed.inject(ReportVentasService) as any).getDashboardVentas.and.returnValue(of(consolidado));
+        c.esMoral = '3';
+        c.sucursal = 'TODAS';
+        fixture.detectChanges();
+        tick(400);
+        fixture.detectChanges();
+
+        // avance contra meta: sin IVA exacto = UtilidadBruta
+        expect(c.totalVentasGlobal).toBeCloseTo(2000, 2);
+        expect(c.totalMetaGlobal).toBe(2000);
+        // Market Share en «con IVA» suma igual que «Ventas Totales» con IVA
+        expect(c.totalVentasFisica + c.totalVentasMoral).toBeCloseTo(2320, 2);
+        expect(c.totalVentasMoral).toBeCloseTo(696, 2); // CIAT cuenta en Pachuca y es moral
+
+        (el().querySelector('[data-testid="iva-sin"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        tick(100);
+        fixture.detectChanges();
+
+        expect(c.totalVentasFisica + c.totalVentasMoral).toBeCloseTo(2000, 2);
+        expect(c.totalVentasGlobal).toBeCloseTo(2000, 2); // la meta no cambia con el selector
+        flush(2000);
+        discardPeriodicTasks();
+    }));
 });

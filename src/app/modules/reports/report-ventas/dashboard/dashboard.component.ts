@@ -1,3 +1,4 @@
+import { desgloseVentasPorSucursal } from './desglose-sucursal';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
@@ -132,6 +133,74 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
         return seriesVentasEnModo(resp, this.modoIva, this.factorIva);
     }
 
+    /**
+     * «Todas las sucursales» + consolidado: desglose por sucursal y empresa armado con el detalle de partidas, para que
+     * cuadre con las tarjetas (el del API sumaba el total de cada factura y dejaba fuera CIAT/Tablero).
+     * El avance contra meta va SIEMPRE sin IVA (las metas son sin IVA); el Market Share sigue al selector de IVA.
+     */
+    private aplicarConsolidado(): void {
+        const resp = this.lastResponse;
+        if (!resp || this.esMoral !== '3' || this.sucursal !== 'TODAS') return;
+        const filas = desgloseVentasPorSucursal(resp.detalle);
+        if (!filas.length) return;
+
+        const f = this.factorIva;
+        const enModo = (sin: number) => (this.modoIva === 'con' ? sin * f : sin);
+        const metas = new Map<string, number>((resp.desglosePorSucursal || []).map((d: any) => [d.sucursal, d.metaAnualSucursal || 0]));
+
+        this.desglosePorSucursal = filas.map((r) => ({
+            sucursal: r.sucursal,
+            ventaFisica: enModo(r.fisicaSin),
+            ventaMoral: enModo(r.moralSin),
+            totalVenta: enModo(r.fisicaSin + r.moralSin),
+            totalVentaSinIva: r.fisicaSin + r.moralSin,
+            metaAnualSucursal: metas.get(r.sucursal) || 0
+        }));
+
+        // 📊 Avance contra la meta global (sin IVA, exacto)
+        this.totalMetaGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.metaAnualSucursal || 0), 0);
+        this.totalVentasGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.totalVentaSinIva || 0), 0);
+        this.porcentajeMetaGlobal = this.totalMetaGlobal > 0 ? (this.totalVentasGlobal / this.totalMetaGlobal) * 100 : 0;
+
+        const paletaColores = [
+            { class: 'bg-blue-600', hex: '#2563eb' },
+            { class: 'bg-emerald-600', hex: '#10b981' },
+            { class: 'bg-amber-600', hex: '#f59e0b' },
+            { class: 'bg-rose-600', hex: '#e11d48' },
+            { class: 'bg-violet-600', hex: '#7c3aed' },
+            { class: 'bg-cyan-600', hex: '#0891b2' },
+            { class: 'bg-orange-600', hex: '#ea580c' },
+            { class: 'bg-pink-600', hex: '#db2777' }
+        ];
+
+        this.segmentosSucursales = this.desglosePorSucursal
+            .filter((s) => s.totalVentaSinIva > 0)
+            .map((s, idx) => {
+                const colorInfo = paletaColores[idx % paletaColores.length];
+                const totalVendidoSucursal = s.totalVentaSinIva;
+                return {
+                    nombre: s.sucursal,
+                    totalVendido: totalVendidoSucursal,
+                    metaAnualSucursal: s.metaAnualSucursal,
+                    anchoPorcentaje: this.totalMetaGlobal > 0 ? (totalVendidoSucursal / this.totalMetaGlobal) * 100 : 0,
+                    participacion: this.totalVentasGlobal > 0 ? (totalVendidoSucursal / this.totalVentasGlobal) * 100 : 0,
+                    colorClass: colorInfo.class,
+                    hexColor: colorInfo.hex
+                };
+            });
+
+        this.graficarDesgloseConsolidado(this.segmentosSucursales);
+
+        // 📊 Market Share física vs moral, en la base del selector (suma = «Ventas Totales» de ese modo)
+        this.totalVentasFisica = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.ventaFisica || 0), 0);
+        this.totalVentasMoral = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.ventaMoral || 0), 0);
+        const granTotalVentas = this.totalVentasFisica + this.totalVentasMoral;
+        this.porcentajeFisica = granTotalVentas > 0 ? (this.totalVentasFisica / granTotalVentas) * 100 : 0;
+        this.porcentajeMoral = granTotalVentas > 0 ? (this.totalVentasMoral / granTotalVentas) * 100 : 0;
+
+        this.graficarComparativaFisicaVsMoral();
+    }
+
     cambiarModoIva(modo: ModoIva): void {
         this.modoIva = modo;
         if (!this.lastResponse) return;
@@ -142,13 +211,13 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
             this.generarGraficaMarcas();
             this.generarGraficaLineas(this.marcaSeleccionada || undefined);
             this.graficaTopClientesMonto();
+            this.aplicarConsolidado();
         }, 50);
     }
 
     toggleModoConcurso(): void {
         if (this.lastResponse) {
             this.mapearKPIs(this.lastResponse);
-            this.desglosePorSucursal = [...this.lastResponse.desglosePorSucursal || []];
             
             setTimeout(() => {
                 this.mapearGraficas(this.paraGraficas(this.lastResponse));
@@ -156,10 +225,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 this.generarGraficaLineas(this.marcaSeleccionada || undefined);
                 this.graficaTopClientesMonto();
 
-                if (this.esMoral === '3' && this.sucursal === 'TODAS' && (this.desglosePorSucursal.length > 0 || this.detalleVentas.length > 0)) {
-                    this.graficarDesgloseConsolidado(this.segmentosSucursales);
-                    this.graficarComparativaFisicaVsMoral();
-                }
+                this.aplicarConsolidado();
             }, 50);
         }
     }
@@ -375,7 +441,8 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                     this.ventasAnual = resp.ventasAnual || resp.kpis?.totalVentas || 0;
 
                     if (this.sucursal && this.sucursal !== 'TODAS') {
-                        this.ventasAnual = this.ventasAnual / 1.16;
+                        // meta sin IVA: la venta sin IVA exacta del procedimiento (UtilidadBruta = CNETO)
+                        this.ventasAnual = resp.kpis?.utilidadBruta ?? this.ventasAnual / this.factorIva;
                     }
 
                     this.porcentajeMetaAnual = this.metaAnual > 0 ? (this.ventasAnual / this.metaAnual) * 100 : 0;
@@ -393,7 +460,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         resp.topVendedores.forEach((vendedor: any, index: number) => {
                             let totalVendidoAgente = vendedor.totalVendido || 0;
                             if (this.sucursal && this.sucursal !== 'TODAS') {
-                                totalVendidoAgente = totalVendidoAgente / 1.16;
+                                totalVendidoAgente = totalVendidoAgente / this.factorIva; // con IVA → sin IVA con el IVA real del periodo
                             }
 
                             const widthBarra = this.metaAnual > 0 ? (totalVendidoAgente / this.metaAnual) * 100 : 0;
@@ -450,51 +517,8 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         this.graficaTopClientesMonto();
 
 
-                        if (this.esMoral === '3' && this.sucursal === 'TODAS' && (this.desglosePorSucursal.length > 0 || this.detalleVentas.length > 0)) {
-                            // 📊 Calcular Totales Globales para la Barra de Progreso
-                            this.totalMetaGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.metaAnualSucursal || 0), 0);
-                            this.totalVentasGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.totalVenta || 0), 0) / 1.16;
-                            this.porcentajeMetaGlobal = this.totalMetaGlobal > 0 ? (this.totalVentasGlobal / this.totalMetaGlobal) * 100 : 0;
+                        this.aplicarConsolidado();
 
-                            const paletaColores = [
-                                { class: 'bg-blue-600', hex: '#2563eb' },
-                                { class: 'bg-emerald-600', hex: '#10b981' },
-                                { class: 'bg-amber-600', hex: '#f59e0b' },
-                                { class: 'bg-rose-600', hex: '#e11d48' },
-                                { class: 'bg-violet-600', hex: '#7c3aed' },
-                                { class: 'bg-cyan-600', hex: '#0891b2' },
-                                { class: 'bg-orange-600', hex: '#ea580c' },
-                                { class: 'bg-pink-600', hex: '#db2777' }
-                            ];
-
-                            this.segmentosSucursales = this.desglosePorSucursal
-                                .filter(s => s.totalVenta > 0)
-                                .map((s, idx) => {
-                                    const colorInfo = paletaColores[idx % paletaColores.length];
-                                    const totalVendidoSucursal = s.totalVenta / 1.16;
-                                    return {
-                                        nombre: s.sucursal,
-                                        totalVendido: totalVendidoSucursal,
-                                        metaAnualSucursal: s.metaAnualSucursal, // 👈 Mantener para la gráfica de barras
-                                        anchoPorcentaje: this.totalMetaGlobal > 0 ? (totalVendidoSucursal / this.totalMetaGlobal) * 100 : 0,
-                                        participacion: this.totalVentasGlobal > 0 ? (totalVendidoSucursal / this.totalVentasGlobal) * 100 : 0,
-                                        colorClass: colorInfo.class,
-                                        hexColor: colorInfo.hex
-                                    };
-                                });
-
-                            this.graficarDesgloseConsolidado(this.segmentosSucursales);
-
-                            // 📊 Calcular Totales para Comparativa Física vs Moral
-                            this.totalVentasFisica = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.ventaFisica || 0), 0);
-                            this.totalVentasMoral = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.ventaMoral || 0), 0);
-                            
-                            const granTotalVentas = this.totalVentasFisica + this.totalVentasMoral;
-                            this.porcentajeFisica = granTotalVentas > 0 ? (this.totalVentasFisica / granTotalVentas) * 100 : 0;
-                            this.porcentajeMoral = granTotalVentas > 0 ? (this.totalVentasMoral / granTotalVentas) * 100 : 0;
-                            
-                            this.graficarComparativaFisicaVsMoral();
-                        }
                     }, 200);
 
                     // Registrar contexto para Rayito IA
