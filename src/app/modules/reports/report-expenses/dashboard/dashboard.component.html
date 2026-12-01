@@ -11,6 +11,7 @@
         </button>
     </div>
 
+    <app-filtros-colapsables clave="reporte-gastos">
     <div
         class="w-full bg-white rounded-xl shadow p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4 items-center">
 
@@ -90,6 +91,7 @@
         </div>
 
     </div>
+    </app-filtros-colapsables>
 
     <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-10">
         <mat-spinner diameter="40"></mat-spinner>

@@ -26,17 +26,11 @@
                 </div>
             </div>
 
-            <!-- Header Actions -->
-            <div class="flex items-center gap-2">
-                <button mat-flat-button class="rounded-lg px-4 bg-gray-100" (click)="toggleFilters()">
-                    <mat-icon [svgIcon]="'heroicons_outline:funnel'" class="mr-2"></mat-icon>
-                    <span>{{ showFilters ? 'OCULTAR FILTROS' : 'MOSTRAR FILTROS' }}</span>
-                </button>
-            </div>
         </div>
 
-        <!-- Filters Row -->
-        <div *ngIf="showFilters" class="mt-4 pt-1 animate-in fade-in slide-in-from-top-2 duration-300">
+        <!-- Filters Row: se sube y baja con la pestañita -->
+        <app-filtros-colapsables class="mt-4" [(abierto)]="showFilters" clave="control-ejecucion" [activos]="filtrosActivos">
+        <div class="pt-1">
             <!-- Fila 1: Buscador + Columna -->
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end mb-3">
                 <!-- Search -->
@@ -125,6 +119,7 @@
                 </div>
             </div>
         </div>
+        </app-filtros-colapsables>
     </div>
 
     <!-- Main Content Table -->

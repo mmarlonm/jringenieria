@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,7 +39,8 @@ import Swal from 'sweetalert2';
         MatDatepickerModule,
         MatNativeDateModule,
         MatPaginatorModule,
-        MatSelectModule
+        MatSelectModule,
+        FiltrosColapsablesComponent
     ]
 })
 export class ControlEjecucionComponent implements OnInit, AfterViewInit {
@@ -212,6 +214,11 @@ export class ControlEjecucionComponent implements OnInit, AfterViewInit {
 
     toggleFilters(): void {
         this.showFilters = !this.showFilters;
+    }
+
+    /** Filtros aplicados (se muestra en la pestaña cuando el panel está subido). */
+    get filtrosActivos(): number {
+        return [this.filtroSearch, this.filterColumn, this.filterEmpresa, this.filterTipo].filter((f) => !!f).length;
     }
 
     applyFilter(event: Event): void {

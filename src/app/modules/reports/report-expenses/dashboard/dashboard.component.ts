@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -73,7 +74,8 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatDatepickerModule,
         MatNativeDateModule,
         MatButtonModule,
-        MatProgressSpinnerModule
+        MatProgressSpinnerModule,
+        FiltrosColapsablesComponent
     ]
 })
 export class ReportExpensesDashboardComponent implements OnInit {

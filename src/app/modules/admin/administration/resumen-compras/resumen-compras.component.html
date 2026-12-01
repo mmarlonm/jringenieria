@@ -19,15 +19,12 @@
                 <mat-icon class="mr-2 icon-size-5">refresh</mat-icon>
                 Actualizar Datos
             </button>
-            <button mat-flat-button class="rounded-xl px-5 bg-white border border-gray-200 text-gray-600 shadow-sm hover:bg-gray-50 transition-all" (click)="toggleFilters()">
-                <mat-icon [svgIcon]="'heroicons_outline:funnel'" class="mr-2"></mat-icon>
-                <span class="font-bold text-xs tracking-widest">{{ showFilters ? 'OCULTAR FILTROS' : 'FILTRAR' }}</span>
-            </button>
         </div>
     </div>
     
     <!-- Filters Section -->
-    <div *ngIf="showFilters" class="mx-2 bg-white rounded-3xl shadow-xl shadow-gray-200/50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-center animate-in fade-in slide-in-from-top-4 duration-500">
+    <app-filtros-colapsables [(abierto)]="showFilters" clave="resumen-compras">
+    <div class="mx-2 bg-white rounded-3xl shadow-xl shadow-gray-200/50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-center">
         <mat-form-field appearance="outline" class="w-full fuse-mat-no-subscript">
             <mat-label>Fecha Inicio</mat-label>
             <input matInput [matDatepicker]="pickerInicio" [(ngModel)]="fechaInicio">
@@ -49,6 +46,7 @@
             </button>
         </div>
     </div>
+    </app-filtros-colapsables>
 
     <!-- Loading State -->
     <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-32">

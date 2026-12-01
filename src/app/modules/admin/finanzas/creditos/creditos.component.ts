@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -30,7 +31,8 @@ import { BalanceCreditosComponent } from './balance/balance.component';
         MatIconModule,
         MatProgressSpinnerModule,
         MatSelectModule,
-        BalanceCreditosComponent
+        BalanceCreditosComponent,
+        FiltrosColapsablesComponent
     ],
     changeDetection: ChangeDetectionStrategy.OnPush
 })

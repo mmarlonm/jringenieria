@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +57,8 @@ Highcharts.setOptions({
         MatInputModule,
         MatProgressSpinnerModule,
         MatSelectModule,
-        MatLuxonDateModule
+        MatLuxonDateModule,
+        FiltrosColapsablesComponent
     ]
 })
 export class ResumenComprasComponent implements OnInit, OnDestroy {

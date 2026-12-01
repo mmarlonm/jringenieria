@@ -63,6 +63,7 @@
     <div class="space-y-6 px-2">
 
       <!-- Filtros -->
+      <app-filtros-colapsables clave="finanzas-conciliacion">
       <div class="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-6 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-center">
           <!-- Cuenta -->
@@ -151,6 +152,7 @@
           }
         </div>
       </div>
+      </app-filtros-colapsables>
 
       <!-- Avisos -->
       @if (mensajeExito(); as exito) {

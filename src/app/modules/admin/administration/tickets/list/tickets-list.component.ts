@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, FormsModule } from '@angular/forms';
@@ -29,7 +30,8 @@ import { TicketsService } from '../tickets.service';
     MatTableModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    FiltrosColapsablesComponent
   ],
   templateUrl: './tickets-list.component.html',
   styleUrls: ['./tickets-list.component.css']

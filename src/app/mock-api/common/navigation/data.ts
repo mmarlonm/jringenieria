@@ -199,6 +199,7 @@ export const defaultNavigation: FuseNavigationItem[] = [
             { id: 'ingenieria.propuesta-tecnico-comercial', title: 'Cotización técnico-comercial', type: 'basic', icon: 'heroicons_outline:presentation-chart-line', link: '/engineering/propuesta-tecnico-comercial' },
             { id: 'ingenieria.control-ejecucion', title: 'Seguimiento de Proyectos', type: 'basic', icon: 'heroicons_outline:wrench-screwdriver', link: '/engineering/control-ejecucion' },
             { id: 'ingenieria.gantt-general', title: 'Gantt General', type: 'basic', icon: 'heroicons_outline:chart-bar', link: '/engineering/gantt-general' },
+            { id: 'reports.dashboard-proyectos', title: 'Dashboard de Proyectos', type: 'basic', icon: 'heroicons_outline:presentation-chart-bar', link: '/reports/dashboard-proyectos' },
             { id: 'ingenieria.seguimiento-tareas', title: 'Seguimiento de Tareas', type: 'basic', icon: 'heroicons_outline:clipboard-document-check', link: '/engineering/seguimiento-tareas' },
             { id: 'ingenieria.aliados', title: 'Aliados', type: 'basic', icon: 'heroicons_outline:user-group', link: '/engineering/aliados' },
             { id: 'ingenieria.tickets', title: 'Tickets', type: 'basic', icon: 'heroicons_outline:ticket', link: '/engineering/tickets' },
@@ -220,18 +221,6 @@ export const defaultNavigation: FuseNavigationItem[] = [
                 ]
             },
 
-            // Subgrupo: PROYECTOS
-            {
-                id: 'ingenieria.proyectos',
-                title: 'PROYECTOS',
-                type: 'collapsable',
-                icon: 'heroicons_outline:clipboard-document-check',
-                children: [
-                    { id: 'dashboards.project', title: 'Proyectos', type: 'basic', icon: 'heroicons_outline:folder-open', link: '/dashboards/project' }, // Conservado
-                    { id: 'reports.project-progress', title: '*Diagrama de Gant por proyecto', type: 'basic', icon: 'heroicons_outline:chart-bar', link: '/reports/project-progress' }
-                ]
-            },
-
             // Subgrupo: INVENTARIO
             {
                 id: 'ingenieria.inventario',
@@ -244,18 +233,6 @@ export const defaultNavigation: FuseNavigationItem[] = [
                     { id: 'reports.inventory.kardex', title: 'Kardex de Producto', type: 'basic', icon: 'heroicons_outline:clock', link: '/reports/inventory/kardex' }
                 ]
             },
-
-            // Subgrupo: REPORTES
-            {
-                id: 'ingenieria.reportes',
-                title: 'REPORTES',
-                type: 'collapsable',
-                icon: 'heroicons_outline:chart-pie',
-                children: [
-                    { id: 'reports.report-expenses', title: 'Reporte de gastos', type: 'basic', icon: 'heroicons_outline:document-text', link: '/reports/report-expenses' },
-                    { id: 'reports.dashboard-proyectos', title: 'Dashboard de Proyectos', type: 'basic', icon: 'heroicons_outline:presentation-chart-bar', link: '/reports/dashboard-proyectos' }
-                ]
-            }
         ]
     },
 

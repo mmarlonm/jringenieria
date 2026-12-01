@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +34,8 @@ import { DashboardDetalleDialogComponent } from './dialogs/dashboard-detalle-dia
         MatNativeDateModule,
         MatTooltipModule,
         MatDialogModule,
-        HighchartsChartModule
+        HighchartsChartModule,
+        FiltrosColapsablesComponent
     ],
     templateUrl: './dashboard-proyectos.component.html'
 })

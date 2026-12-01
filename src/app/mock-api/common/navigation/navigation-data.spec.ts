@@ -139,4 +139,53 @@ describe('Navigation Data (mock-api)', () => {
 
         expect(ids(menu)).toContain('dashboards.quote-products');
     });
+
+    describe('Menú de Ingeniería (1-dic)', () => {
+        const ids = (items: FuseNavigationItem[] | undefined): string[] =>
+            (items ?? []).flatMap((i) => [i.id as string, ...ids(i.children)]);
+        const ingenieria = () => defaultNavigation.find((i) => i.id === 'ingenieria')!;
+
+        it('Ya_no_tiene_el_submenu_PROYECTOS_ni_sus_entradas', () => {
+            const todos = ids(ingenieria().children);
+            expect(todos).not.toContain('ingenieria.proyectos');
+            expect(todos).not.toContain('dashboards.project');
+            expect(todos).not.toContain('reports.project-progress');
+        });
+
+        it('Ya_no_tiene_el_submenu_REPORTES', () => {
+            const todos = ids(ingenieria().children);
+            expect(todos).not.toContain('ingenieria.reportes');
+            expect(todos).not.toContain('reports.report-expenses');
+        });
+
+        it('Dashboard_de_Proyectos_va_entre_Gantt_General_y_Seguimiento_de_Tareas', () => {
+            const hijos = ingenieria().children!.map((h) => h.id);
+            const gantt = hijos.indexOf('ingenieria.gantt-general');
+            const dashboard = hijos.indexOf('reports.dashboard-proyectos');
+            const tareas = hijos.indexOf('ingenieria.seguimiento-tareas');
+
+            expect(dashboard).toBeGreaterThan(-1);
+            expect(dashboard).toBe(gantt + 1);
+            expect(tareas).toBe(dashboard + 1);
+            const item = ingenieria().children![dashboard];
+            expect(item.title).toBe('Dashboard de Proyectos');
+            expect(item.link).toBe('/reports/dashboard-proyectos');
+            expect(item.type).toBe('basic');
+        });
+
+        it('Dashboard_de_Proyectos_aparece_una_sola_vez_en_el_menu', () => {
+            expect(ids(defaultNavigation).filter((i) => i === 'reports.dashboard-proyectos').length).toBe(1);
+        });
+
+        it('El_Reporte_de_gastos_sigue_en_Comercializacion', () => {
+            const comercial = defaultNavigation.find((i) => i.id === 'comercializacion')!;
+            expect(ids(comercial.children)).toContain('reports.report-expenses');
+        });
+
+        it('Quien_tiene_la_vista_del_Dashboard_de_Proyectos_la_ve_dentro_de_Ingenieria', () => {
+            const menu = filtrarMenuPorVistas(defaultNavigation, ['reports.dashboard-proyectos']);
+            const ing = menu.find((i) => i.id === 'ingenieria');
+            expect(ing?.children?.map((h) => h.id)).toEqual(['reports.dashboard-proyectos']);
+        });
+    });
 });

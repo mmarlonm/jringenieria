@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -52,7 +53,8 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatInputModule,
         MatProgressSpinnerModule,
         MatSelectModule,
-        MatNativeDateModule
+        MatNativeDateModule,
+        FiltrosColapsablesComponent
     ]
 })
 export class ReporteDetalleComprasComponent implements OnInit, OnDestroy {

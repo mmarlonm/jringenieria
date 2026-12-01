@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,7 +31,8 @@ import { SeguimientoDialogComponent } from './seguimiento-dialog/seguimiento-dia
         MatInputModule,
         MatProgressSpinnerModule,
         MatSelectModule,
-        PaginadorComponent
+        PaginadorComponent,
+        FiltrosColapsablesComponent
     ],
     changeDetection: ChangeDetectionStrategy.OnPush
 })

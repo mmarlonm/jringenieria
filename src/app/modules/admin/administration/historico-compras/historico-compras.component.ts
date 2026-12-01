@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,7 +46,8 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         RouterLink,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatSelectModule
+        MatSelectModule,
+        FiltrosColapsablesComponent
     ]
 })
 export class HistoricoComprasComponent implements OnInit, OnDestroy

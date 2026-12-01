@@ -1,3 +1,4 @@
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import '../finanzas.locale';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,7 +70,8 @@ const FORMATOS_FECHA_CORTA: MatDateFormats = {
         MatSelectModule,
         MatDatepickerModule,
         PaginadorComponent,
-        MovimientoTarjetaComponent
+        MovimientoTarjetaComponent,
+        FiltrosColapsablesComponent
     ],
     providers: [
         provideLuxonDateAdapter(FORMATOS_FECHA_CORTA)
