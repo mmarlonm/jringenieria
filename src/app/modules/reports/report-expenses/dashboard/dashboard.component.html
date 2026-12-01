@@ -99,29 +99,30 @@
 
     <div *ngIf="!isLoading" id="pdf-content" class="w-full space-y-6">
 
+        <div class="w-full flex items-center justify-end gap-2 text-xs text-gray-500 -mb-2">
+            <span>Importes de tarjetas y gráficas:</span>
+            <app-selector-iva [modo]="modoIva" (modoChange)="cambiarModoIva($event)" clave="reporte-gastos"></app-selector-iva>
+        </div>
+
         <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-500">
                 <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Ingresos</p>
-                <p class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">
-                    {{ totalIngresos | currency:'MXN' }}
-                </p>
+                <app-monto-iva class="block mt-1" [sinIva]="ingresosPar.sin" [conIva]="ingresosPar.con" [principal]="modoIva"
+                    clasePrincipal="text-xl sm:text-2xl font-bold text-emerald-700"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-rose-500">
                 <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Egresos</p>
-                <p class="text-xl sm:text-2xl font-bold text-rose-700 mt-1">
-                    {{ totalEgresos | currency:'MXN' }}
-                </p>
+                <app-monto-iva class="block mt-1" [sinIva]="egresosPar.sin" [conIva]="egresosPar.con" [principal]="modoIva"
+                    clasePrincipal="text-xl sm:text-2xl font-bold text-rose-700"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4"
                 [ngClass]="balance >= 0 ? 'border-blue-500' : 'border-amber-500'">
                 <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Balance Neto</p>
-                <p class="text-xl sm:text-2xl font-bold mt-1"
-                    [ngClass]="balance >= 0 ? 'text-blue-700' : 'text-amber-700'">
-                    {{ balance | currency:'MXN' }}
-                </p>
+                <app-monto-iva class="block mt-1" [sinIva]="balancePar.sin" [conIva]="balancePar.con" [principal]="modoIva"
+                    [clasePrincipal]="'text-xl sm:text-2xl font-bold ' + (balance >= 0 ? 'text-blue-700' : 'text-amber-700')"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-slate-400">
@@ -141,17 +142,16 @@
                     <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <span class="text-gray-500">Ingresos:</span>
-                            <span class="font-bold text-emerald-600">{{ kpi.ingresos | currency:'MXN' }}</span>
+                            <app-monto-iva class="text-right" [sinIva]="kpi.ingresosPar.sin" [conIva]="kpi.ingresosPar.con" [principal]="modoIva" clasePrincipal="font-bold text-emerald-600"></app-monto-iva>
                         </div>
                         <div class="flex justify-between text-xs">
                             <span class="text-gray-500">Egresos:</span>
-                            <span class="font-bold text-rose-600">{{ kpi.egresos | currency:'MXN' }}</span>
+                            <app-monto-iva class="text-right" [sinIva]="kpi.egresosPar.sin" [conIva]="kpi.egresosPar.con" [principal]="modoIva" clasePrincipal="font-bold text-rose-600"></app-monto-iva>
                         </div>
                         <div class="flex justify-between text-xs pt-1 border-t border-gray-200">
                             <span class="text-gray-500 font-bold">Balance:</span>
-                            <span class="font-bold" [ngClass]="kpi.balance >= 0 ? 'text-blue-600' : 'text-amber-600'">
-                                {{ kpi.balance | currency:'MXN' }}
-                            </span>
+                            <app-monto-iva class="text-right" [sinIva]="kpi.balancePar.sin" [conIva]="kpi.balancePar.con" [principal]="modoIva"
+                                [clasePrincipal]="'font-bold ' + (kpi.balance >= 0 ? 'text-blue-600' : 'text-amber-600')"></app-monto-iva>
                         </div>
                     </div>
                 </div>
@@ -265,8 +265,9 @@
                             <th class="px-6 py-3 font-bold border-b whitespace-nowrap bg-gray-50">Tipo Comprobante</th>
                             <th class="px-6 py-3 font-bold border-b whitespace-nowrap bg-gray-50">Movimiento</th>
                             <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-center bg-gray-50">Moneda</th>
-                            <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-right bg-gray-50">Importe</th>
+                            <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-right bg-gray-50">Importe sin IVA</th>
                             <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-right bg-gray-50">Impuestos</th>
+                            <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-right bg-gray-50">Importe con IVA</th>
                             <th class="px-6 py-3 font-bold border-b whitespace-nowrap text-center bg-gray-50">Unidad</th>
                         </tr>
                     </thead>
@@ -304,6 +305,9 @@
                             </td>
                             <td class="px-6 py-4 text-right font-mono text-gray-500 whitespace-nowrap">
                                 {{ (exp.impuestos || 0) | currency: (exp.moneda || 'MXN') }}
+                            </td>
+                            <td class="px-6 py-4 text-right font-mono font-semibold whitespace-nowrap text-gray-700">
+                                {{ ((exp.cantidad || 0) + (exp.impuestos || 0)) | currency: (exp.moneda || 'MXN') }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-center">
                                 <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-semibold">

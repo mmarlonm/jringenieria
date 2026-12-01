@@ -92,12 +92,17 @@
             <p class="text-xl font-bold text-gray-900">{{ kpis.totalClientes | number }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 border-t-4 border-emerald-500">
-            <p class="text-xs font-medium text-gray-500 uppercase">Saldo Total</p>
-            <p class="text-xl font-bold text-emerald-600">{{ kpis.totalSaldo | currency:'MXN' }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-medium text-gray-500 uppercase">Saldo Total</p>
+                <app-selector-iva [modo]="modoIva" (modoChange)="cambiarModoIva($event)" clave="reporte-cartera"></app-selector-iva>
+            </div>
+            <app-monto-iva [conIva]="kpis.totalSaldo" [sinIva]="sinIva(kpis.totalSaldo)" [principal]="modoIva" estimado="sin"
+                clasePrincipal="text-xl font-bold text-emerald-600"></app-monto-iva>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 border-t-4 border-red-500">
             <p class="text-xs font-medium text-gray-500 uppercase">Vencido</p>
-            <p class="text-xl font-bold text-red-600">{{ kpis.totalVencido | currency:'MXN' }}</p>
+            <app-monto-iva [conIva]="kpis.totalVencido" [sinIva]="sinIva(kpis.totalVencido)" [principal]="modoIva" estimado="sin"
+                clasePrincipal="text-xl font-bold text-red-600"></app-monto-iva>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 border-t-4 border-amber-500">
             <p class="text-xs font-medium text-gray-500 uppercase">Prom. Días</p>
@@ -234,10 +239,10 @@
                             {{ row.diasVencido > 0 ? row.diasVencido : '-' }}
                         </td>
                         <td class="p-3 text-right text-gray-500 font-medium">
-                            {{ row.totalFactura | currency:'MXN' }}
+                            <app-monto-iva [conIva]="row.totalFactura" [sinIva]="sinIva(row.totalFactura)" [principal]="modoIva" estimado="sin"></app-monto-iva>
                         </td>
                         <td class="p-3 text-right font-bold text-gray-900">
-                            {{ row.saldoPendiente | currency:'MXN' }}
+                            <app-monto-iva [conIva]="row.saldoPendiente" [sinIva]="sinIva(row.saldoPendiente)" [principal]="modoIva" estimado="sin"></app-monto-iva>
                         </td>
                         <td class="p-3 text-center">
                             <span class="px-2 py-0.5 text-[9px] font-bold uppercase rounded"

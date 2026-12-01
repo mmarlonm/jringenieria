@@ -1,3 +1,5 @@
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { sinIvaEstimado } from 'app/shared/utils/iva';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -79,10 +81,14 @@ Highcharts.setOptions({ lang: spanishLang });
         MatNativeDateModule,
         MatButtonModule,
         MatTooltipModule,
-        HttpClientModule
-    ]
+        HttpClientModule, MontoIvaComponent]
 })
 export class ReportCustomersDashboardComponent implements OnInit {
+    /** Este reporte (sp_CRM_ReporteSegmentacionClientes) trae importes CON IVA; el sin IVA se calcula al 16% («≈»). */
+    sinIva(conIva: number | null | undefined): number {
+        return sinIvaEstimado(conIva);
+    }
+
     Highcharts: typeof Highcharts = Highcharts;
     updateFlag = false;
 
@@ -364,7 +370,7 @@ export class ReportCustomersDashboardComponent implements OnInit {
                 crosshair: true
             },
             yAxis: [{
-                title: { text: 'Inversión Total ($)' },
+                title: { text: 'Inversión Total ($, con IVA)' },
                 labels: { format: '${value:,.0f}' }
             }, {
                 title: { text: 'Cant. Clientes' },
@@ -427,7 +433,7 @@ export class ReportCustomersDashboardComponent implements OnInit {
                 categories: top10.map(p => p[0]),
                 labels: { style: { fontSize: '9px' } }
             },
-            yAxis: { title: { text: 'Venta Total' } },
+            yAxis: { title: { text: 'Venta Total (con IVA)' } },
 
             /* 🔹 Agregamos el formato para mostrar ambos datos */
             tooltip: {
@@ -471,13 +477,13 @@ export class ReportCustomersDashboardComponent implements OnInit {
         this.chartVentasEstado = {
             chart: { type: 'column', backgroundColor: 'transparent' },
             title: { text: 'Distribución Geográfica de Ventas', style: { fontSize: '14px', fontWeight: 'bold' } },
-            subtitle: { text: 'Monto total por entidad federativa' },
+            subtitle: { text: 'Monto total por entidad federativa (con IVA)' },
             xAxis: {
                 categories: dataEstados.map(e => e[0]),
                 labels: { rotation: -45, style: { fontSize: '9px', fontWeight: '600' } }
             },
             yAxis: {
-                title: { text: 'Monto de Venta ($)' },
+                title: { text: 'Monto de Venta ($, con IVA)' },
                 labels: { format: '${value:,.0f}' }
             },
             tooltip: {
@@ -657,7 +663,7 @@ export class ReportCustomersDashboardComponent implements OnInit {
                 const mesesNombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
                 return `${mesesNombres[parseInt(parts[1]) - 1]} ${parts[0].substring(2)}`;
             }) },
-            yAxis: { title: { text: 'Monto ($)' }, labels: { format: '${value:,.0f}' } },
+            yAxis: { title: { text: 'Monto ($, con IVA)' }, labels: { format: '${value:,.0f}' } },
             legend: { enabled: false },
             plotOptions: {
                 area: {

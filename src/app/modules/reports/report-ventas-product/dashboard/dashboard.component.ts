@@ -1,3 +1,6 @@
+import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { ModoIva, sinIvaEstimado } from 'app/shared/utils/iva';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -104,8 +107,7 @@ interface PadreNode {
         MatInputModule,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatButtonModule
-    ]
+        MatButtonModule, SelectorIvaComponent, MontoIvaComponent]
 })
 export class ReportVentasProductDashboardComponent implements OnInit {
 
@@ -317,6 +319,23 @@ export class ReportVentasProductDashboardComponent implements OnInit {
     }
 
 
+    // 💲 sp_VentasPorClasificacionDetalle trae TotalVendido CON IVA (CNETO + CIMPUESTO1) por partida y no trae el neto:
+    // el importe sin IVA se calcula al 16% y se marca con «≈».
+    modoIva: ModoIva = 'con';
+
+    sinIva(conIva: number): number {
+        return sinIvaEstimado(conIva);
+    }
+
+    private enModo(conIva: number): number {
+        return this.modoIva === 'con' ? conIva : sinIvaEstimado(conIva);
+    }
+
+    cambiarModoIva(modo: ModoIva): void {
+        this.modoIva = modo;
+        if (this.detalle?.length) setTimeout(() => this.renderGraficaProductos(), 50);
+    }
+
     private calcularKPIs(): void {
 
         this.totalVentas = this.detalle
@@ -350,7 +369,7 @@ export class ReportVentasProductDashboardComponent implements OnInit {
         this.detalle.forEach(r => {
             const current = map.get(r.nombreProducto) || { total: 0, cantidad: 0 };
             map.set(r.nombreProducto, {
-                total: current.total + Number(r.totalVendido),
+                total: current.total + this.enModo(Number(r.totalVendido)),
                 cantidad: current.cantidad + Number(r.cantidadVendida)
             });
         });
@@ -542,7 +561,8 @@ export class ReportVentasProductDashboardComponent implements OnInit {
             'Codigo Producto',
             'Producto',
             'Cantidad Vendida',
-            'Total Vendido',
+            'Total Vendido (con IVA)',
+            'Total Vendido sin IVA (calculado al 16%)',
             'Stock QRO',
             'Stock PACH',
             'Stock PUE',
@@ -556,6 +576,7 @@ export class ReportVentasProductDashboardComponent implements OnInit {
             r.nombreProducto || '',
             r.cantidadVendida || 0,
             r.totalVendido || 0,
+            sinIvaEstimado(r.totalVendido || 0),
             r.qro || 0,
             r.pach || 0,
             r.pue || 0,

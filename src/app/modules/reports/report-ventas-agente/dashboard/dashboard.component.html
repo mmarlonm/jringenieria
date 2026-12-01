@@ -143,13 +143,17 @@
 
         </div>
 
+        <div class="w-full flex items-center justify-end gap-2 text-xs text-gray-500 -mb-2">
+            <span>Gráficas:</span>
+            <app-selector-iva [modo]="modoIva" (modoChange)="cambiarModoIva($event)" clave="reporte-ventas-agente"></app-selector-iva>
+        </div>
+
         <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
             <div class="bg-white rounded-xl shadow p-4">
                 <p class="text-sm text-gray-500">Ventas Totales</p>
-                <p class="text-xl sm:text-2xl font-bold text-gray-800">
-                    {{ kpis.totalVentas | currency:'MXN' }}
-                </p>
+                <app-monto-iva [sinIva]="ventasPar.sin" [conIva]="ventasPar.con" [principal]="modoIva"
+                    clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4">
@@ -168,16 +172,16 @@
 
             <div class="bg-white rounded-xl shadow p-4">
                 <p class="text-sm text-gray-500">Venta Promedio</p>
-                <p class="text-xl sm:text-2xl font-bold text-gray-800">
-                    {{ kpis.ventaPromedio | currency:'MXN' }}
-                </p>
+                <app-monto-iva [sinIva]="promedioPar.sin" [conIva]="promedioPar.con" [principal]="modoIva"
+                    clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-green-500">
-                <p class="text-sm text-gray-500">Utilidad Bruta</p>
+                <p class="text-sm text-gray-500">IVA del periodo</p>
                 <p class="text-xl sm:text-2xl font-bold text-green-600">
-                    {{ kpis.utilidadBruta | currency:'MXN' }}
+                    {{ ivaDelPeriodo | currency:'MXN' }}
                 </p>
+                <p class="text-[11px] text-gray-500 mt-0.5">Tasa efectiva {{ ((factorIva - 1) * 100) | number:'1.1-1' }}%</p>
             </div>
 
         </div>
@@ -246,7 +250,7 @@
                                 <th class="p-2 text-left">Folio</th>
                                 <th class="p-2 text-left">Cliente</th>
                                 <th class="p-2 text-left">Vendedor</th>
-                                <th class="p-2 text-right">Total</th>
+                                <th class="p-2 text-right">Total <span class="font-normal text-gray-400">({{ modoIva === 'con' ? 'con' : 'sin' }} IVA)</span></th>
                             </tr>
                         </thead>
 
@@ -268,9 +272,8 @@
                                     {{ row.vendedor }}
                                 </td>
                                 <td class="p-2 text-right whitespace-nowrap">
-                                    <span [ngClass]="{'text-rose-600 font-bold': row.totalDocumento < 0}">
-                                        {{ row.totalDocumento < 0 ? '(' : '' }}{{ (row.totalDocumento < 0 ? -row.totalDocumento : row.totalDocumento) | currency:'MXN' }}{{ row.totalDocumento < 0 ? ')' : '' }}
-                                    </span>
+                                    <app-monto-iva [sinIva]="row.netoDocumento" [conIva]="row.totalDocumento" [principal]="modoIva"
+                                        [clasePrincipal]="row.totalDocumento < 0 ? 'text-rose-600 font-bold' : ''"></app-monto-iva>
                                 </td>
                             </tr>
 

@@ -1,3 +1,6 @@
+import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { ModoIva, ParIva, sumarPares } from 'app/shared/utils/iva';
 import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -75,8 +78,7 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatNativeDateModule,
         MatButtonModule,
         MatProgressSpinnerModule,
-        FiltrosColapsablesComponent
-    ]
+        FiltrosColapsablesComponent, SelectorIvaComponent, MontoIvaComponent]
 })
 export class ReportExpensesDashboardComponent implements OnInit {
 
@@ -114,6 +116,36 @@ export class ReportExpensesDashboardComponent implements OnInit {
     totalTransacciones: number = 0;
     proporcionGastosVentas: number = 0;
     kpisPorUnidad: any[] = []; // 👈 Nuevo: Desglose de KPIs por sucursal
+
+    // 💲 Cada gasto guarda su subtotal (cantidad, sin IVA) y su IVA (impuestos): ambos importes son reales.
+    modoIva: ModoIva = 'sin';
+    ingresosPar: ParIva = { sin: 0, con: 0 };
+    egresosPar: ParIva = { sin: 0, con: 0 };
+    balancePar: ParIva = { sin: 0, con: 0 };
+
+    /** Importe del gasto en la base elegida (gráficas y totales). */
+    importe(e: Expense): number {
+        const sin = Number(e?.cantidad) || 0;
+        return this.modoIva === 'con' ? sin + (Number(e?.impuestos) || 0) : sin;
+    }
+
+    parIva(e: Expense): ParIva {
+        const sin = Number(e?.cantidad) || 0;
+        return { sin, con: sin + (Number(e?.impuestos) || 0) };
+    }
+
+    private esIngreso(e: Expense): boolean {
+        return e.tipoMovimiento?.toString() === '1' || e.esIngreso === true;
+    }
+
+    private esEgreso(e: Expense): boolean {
+        return e.tipoMovimiento?.toString() === '2' || e.esIngreso === false;
+    }
+
+    cambiarModoIva(modo: ModoIva): void {
+        this.modoIva = modo;
+        this.applyLocalFilters();
+    }
 
     // 🔹 Opciones de Gráficas (Tema Claro)
     chartOptionsTiempo: Highcharts.Options = {};
@@ -287,13 +319,17 @@ export class ReportExpensesDashboardComponent implements OnInit {
         this.totalTransacciones = filtered.length;
         this.totalEgresos = filtered
             .filter(e => e.tipoMovimiento?.toString() === '2' || e.esIngreso === false)
-            .reduce((acc, curr) => acc + curr.cantidad, 0);
+            .reduce((acc, curr) => acc + this.importe(curr), 0);
         this.totalIngresos = filtered
             .filter(e => e.tipoMovimiento?.toString() === '1' || e.esIngreso === true)
-            .reduce((acc, curr) => acc + curr.cantidad, 0);
+            .reduce((acc, curr) => acc + this.importe(curr), 0);
 
         this.totalGastos = this.totalEgresos; // Gasto es sinónimo de Egreso en este contexto
         this.balance = this.totalIngresos - this.totalEgresos;
+
+        this.ingresosPar = sumarPares(filtered.filter(e => this.esIngreso(e)), e => this.parIva(e));
+        this.egresosPar = sumarPares(filtered.filter(e => this.esEgreso(e)), e => this.parIva(e));
+        this.balancePar = { sin: this.ingresosPar.sin - this.egresosPar.sin, con: this.ingresosPar.con - this.egresosPar.con };
 
         // 2.1 Desglose por Unidad para KPIs
         this.kpisPorUnidad = [];
@@ -305,16 +341,21 @@ export class ReportExpensesDashboardComponent implements OnInit {
                 if (expensesUnidad.length > 0) {
                     const ing = expensesUnidad
                         .filter(e => e.tipoMovimiento?.toString() === '1' || e.esIngreso)
-                        .reduce((acc, curr) => acc + curr.cantidad, 0);
+                        .reduce((acc, curr) => acc + this.importe(curr), 0);
                     const egr = expensesUnidad
                         .filter(e => e.tipoMovimiento?.toString() === '2' || !e.esIngreso)
-                        .reduce((acc, curr) => acc + curr.cantidad, 0);
+                        .reduce((acc, curr) => acc + this.importe(curr), 0);
                         
+                    const ingPar = sumarPares(expensesUnidad.filter(e => this.esIngreso(e)), e => this.parIva(e));
+                    const egrPar = sumarPares(expensesUnidad.filter(e => this.esEgreso(e)), e => this.parIva(e));
                     this.kpisPorUnidad.push({
                         nombre: u.nombre || `Unidad ${uId}`,
                         ingresos: ing,
                         egresos: egr,
                         balance: ing - egr,
+                        ingresosPar: ingPar,
+                        egresosPar: egrPar,
+                        balancePar: { sin: ingPar.sin - egrPar.sin, con: ingPar.con - egrPar.con },
                         transacciones: expensesUnidad.length
                     });
                 }
@@ -333,11 +374,11 @@ export class ReportExpensesDashboardComponent implements OnInit {
         for (let i = 1; i <= 12; i++) {
             const sumIngresos = filtered
                 .filter(e => moment(e.fecha).month() + 1 === i && (e.tipoMovimiento?.toString() === '1' || e.esIngreso === true))
-                .reduce((a, b) => a + b.cantidad, 0);
+                .reduce((a, b) => a + this.importe(b), 0);
 
             const sumEgresos = filtered
                 .filter(e => moment(e.fecha).month() + 1 === i && (e.tipoMovimiento?.toString() === '2' || e.esIngreso === false))
-                .reduce((a, b) => a + b.cantidad, 0);
+                .reduce((a, b) => a + this.importe(b), 0);
 
             if (sumIngresos > 0 || sumEgresos > 0 || this.filtroMeses.length === 0) {
                 categoriasEjeX.push(mesesMap[i]);
@@ -358,11 +399,11 @@ export class ReportExpensesDashboardComponent implements OnInit {
                 // Caso normal: Un solo Ingreso y un solo Egreso
                 const ingData = catArray.map(cat => 
                     filtered.filter(e => getter.call(this, e[idField] as number, e) === cat && (e.tipoMovimiento?.toString() === '1' || e.esIngreso))
-                    .reduce((acc, curr) => acc + curr.cantidad, 0)
+                    .reduce((acc, curr) => acc + this.importe(curr), 0)
                 );
                 const egrData = catArray.map(cat => 
                     filtered.filter(e => getter.call(this, e[idField] as number, e) === cat && (e.tipoMovimiento?.toString() === '2' || e.esIngreso === false))
-                    .reduce((acc, curr) => acc + curr.cantidad, 0)
+                    .reduce((acc, curr) => acc + this.importe(curr), 0)
                 );
                 series.push({ name: 'Ingresos', data: ingData, color: '#10b981', stack: 'ing', type: 'column' });
                 series.push({ name: 'Egresos', data: egrData, color: '#f43f5e', stack: 'egr', type: 'column' });
@@ -377,11 +418,11 @@ export class ReportExpensesDashboardComponent implements OnInit {
 
                     const ingData = catArray.map(cat => 
                         filtered.filter(e => e.unidadId === uId && getter.call(this, e[idField] as number, e) === cat && (e.tipoMovimiento?.toString() === '1' || e.esIngreso))
-                        .reduce((acc, curr) => acc + curr.cantidad, 0)
+                        .reduce((acc, curr) => acc + this.importe(curr), 0)
                     );
                     const egrData = catArray.map(cat => 
                         filtered.filter(e => e.unidadId === uId && getter.call(this, e[idField] as number, e) === cat && (e.tipoMovimiento?.toString() === '2' || e.esIngreso === false))
-                        .reduce((acc, curr) => acc + curr.cantidad, 0)
+                        .reduce((acc, curr) => acc + this.importe(curr), 0)
                     );
 
                     if (ingData.some(v => v > 0)) {
@@ -595,8 +636,9 @@ export class ReportExpensesDashboardComponent implements OnInit {
             'Tipo Comprobante',
             'Movimiento',
             'Moneda',
-            'Importe',
-            'Impuestos',
+            'Importe sin IVA',
+            'Impuestos (IVA)',
+            'Importe con IVA',
             'Unidad'
         ];
 
@@ -618,6 +660,7 @@ export class ReportExpensesDashboardComponent implements OnInit {
             exp.moneda || '',
             exp.cantidad || 0,
             exp.impuestos || 0,
+            (exp.cantidad || 0) + (exp.impuestos || 0),
             this.getNombreUnidad(exp.unidadId, exp) || ''
         ]);
 

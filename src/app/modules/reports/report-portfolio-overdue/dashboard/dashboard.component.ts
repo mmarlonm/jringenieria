@@ -1,3 +1,6 @@
+import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { ModoIva, sinIvaEstimado } from 'app/shared/utils/iva';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -85,8 +88,7 @@ export interface CarteraVencidaDto {
         MatInputModule,
         MatNativeDateModule,
         MatSelectModule,
-        MatTooltipModule
-    ],
+        MatTooltipModule, SelectorIvaComponent, MontoIvaComponent],
 })
 export class ReportPortfolioOverdueDashboardComponent implements OnInit {
 
@@ -224,6 +226,18 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
         };
     }
 
+    // 💲 Total de la factura y saldo pendiente vienen CON IVA de CONTPAQi; el importe sin IVA se calcula al 16% («≈»).
+    modoIva: ModoIva = 'con';
+
+    sinIva(conIva: number): number {
+        return sinIvaEstimado(conIva);
+    }
+
+    cambiarModoIva(modo: ModoIva): void {
+        this.modoIva = modo;
+        this.buildCharts();
+    }
+
     buildCharts(): void {
         // Usamos 'detalleFiltrado' si quieres que la gráfica cambie según la búsqueda
         // o 'detalle' si quieres que la gráfica siempre muestre el total general.
@@ -239,7 +253,7 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
                 title: { text: null }
             },
             yAxis: {
-                title: { text: 'Saldo Pendiente (MXN)' },
+                title: { text: this.modoIva === 'con' ? 'Saldo Pendiente (MXN, con IVA)' : 'Saldo Pendiente (MXN, sin IVA ≈16%)' },
                 labels: { format: '${value}' }
             },
             tooltip: { valuePrefix: '$' },
@@ -253,7 +267,7 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
             series: [{
                 type: 'bar',
                 name: 'Saldo Pendiente',
-                data: top.map(x => x.saldoPendiente)
+                data: top.map(x => this.modoIva === 'con' ? x.saldoPendiente : sinIvaEstimado(x.saldoPendiente))
             }],
             credits: { enabled: false }
         };

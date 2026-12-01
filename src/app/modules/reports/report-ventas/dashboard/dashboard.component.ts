@@ -1,3 +1,6 @@
+import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -83,8 +86,7 @@ import { DetalleVentaModalComponent } from './detalle-venta-modal.component';
         MatTooltipModule,
         MatDialogModule,
         MatSnackBarModule,
-        MatSlideToggleModule
-    ]
+        MatSlideToggleModule, SelectorIvaComponent, MontoIvaComponent]
 })
 export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
 
@@ -100,13 +102,56 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
     public modoConcurso: boolean = false;
     private lastResponse: any = null;
 
+    // 💲 Con o sin IVA (sp_CRM_DashboardVentas: TotalVentas, VentaPromedio, ventas por mes, clientes, vendedores y
+    // marcas vienen CON IVA (CNETO + CIMPUESTO1); «UtilidadBruta» y los productos vienen SIN IVA (CNETO)).
+    public modoIva: ModoIva = 'con';
+
+    /** IVA real del periodo: Ventas con IVA ÷ ventas sin IVA (de los KPIs del procedimiento). Si no hay datos, 16%. */
+    get factorIva(): number {
+        return factorIvaDeKpis(this.lastResponse?.kpis);
+    }
+
+    get ventasPar(): { sin: number; con: number } {
+        return { sin: this.kpis.utilidadBruta || 0, con: this.kpis.totalVentas || 0 };
+    }
+
+    get promedioPar(): { sin: number; con: number } {
+        const facturas = this.kpis.totalFacturas || 0;
+        return { sin: facturas > 0 ? (this.kpis.utilidadBruta || 0) / facturas : 0, con: this.kpis.ventaPromedio || 0 };
+    }
+
+    get ivaDelPeriodo(): number {
+        return (this.kpis.totalVentas || 0) - (this.kpis.utilidadBruta || 0);
+    }
+
+    /**
+     * Copia de la respuesta con las series de las gráficas en la base elegida. Lo que ya viene en esa base se deja igual;
+     * lo demás se convierte con el IVA real del periodo. La sección de metas NO usa esto (las metas son sin IVA).
+     */
+    paraGraficas(resp: any): any {
+        return seriesVentasEnModo(resp, this.modoIva, this.factorIva);
+    }
+
+    cambiarModoIva(modo: ModoIva): void {
+        this.modoIva = modo;
+        if (!this.lastResponse) return;
+        setTimeout(() => {
+            const datos = this.paraGraficas(this.lastResponse);
+            this.datosClasificacionOriginal = datos.ventasPorClasificacion || [];
+            this.mapearGraficas(datos);
+            this.generarGraficaMarcas();
+            this.generarGraficaLineas(this.marcaSeleccionada || undefined);
+            this.graficaTopClientesMonto();
+        }, 50);
+    }
+
     toggleModoConcurso(): void {
         if (this.lastResponse) {
             this.mapearKPIs(this.lastResponse);
             this.desglosePorSucursal = [...this.lastResponse.desglosePorSucursal || []];
             
             setTimeout(() => {
-                this.mapearGraficas(this.lastResponse);
+                this.mapearGraficas(this.paraGraficas(this.lastResponse));
                 this.generarGraficaMarcas();
                 this.generarGraficaLineas(this.marcaSeleccionada || undefined);
                 this.graficaTopClientesMonto();
@@ -371,10 +416,8 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
 
                                 const ventasMensuales = Array.from(ventasMensualesMap.entries())
                                     .map(([mesIndex, total]) => {
-                                        let totalMes = total || 0;
-                                        if (this.sucursal && this.sucursal !== 'TODAS') {
-                                            totalMes = totalMes / 1.16;
-                                        }
+                                        // netoMovimiento ya viene sin IVA (CNETO): no se divide otra vez entre 1.16
+                                        const totalMes = total || 0;
                                         return {
                                             mesNombre: mesesNombres[mesIndex],
                                             mesNumero: mesIndex,
@@ -399,8 +442,9 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                     // Obligamos a Angular a esperar 200ms a que pinte los <div id="..."> antes de mandar a llamar a Highcharts
                     setTimeout(() => {
                         this.marcaSeleccionada = null; // 🎯 Resetear filtro al consultar
-                        this.datosClasificacionOriginal = resp.ventasPorClasificacion || [];
-                        this.mapearGraficas(resp);
+                        const datosGraficas = this.paraGraficas(resp);
+                        this.datosClasificacionOriginal = datosGraficas.ventasPorClasificacion || [];
+                        this.mapearGraficas(datosGraficas);
                         this.generarGraficaMarcas();
                         this.generarGraficaLineas();
                         this.graficaTopClientesMonto();
@@ -1396,8 +1440,9 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
     }
 
     private graficaTopClientesMonto(): void {
+        const campo = this.modoIva === 'con' ? 'totalDocumento' : 'netoDocumento';
         const porCliente = this.detalleVentas.reduce((acc, curr) => {
-            acc[curr.cliente] = (acc[curr.cliente] || 0) + (curr.totalDocumento || 0);
+            acc[curr.cliente] = (acc[curr.cliente] || 0) + (curr[campo] || 0);
             return acc;
         }, {} as any);
 

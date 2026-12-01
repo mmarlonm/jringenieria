@@ -1,3 +1,6 @@
+import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
+import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
+import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -69,8 +72,7 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatInputModule,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatButtonModule
-    ]
+        MatButtonModule, SelectorIvaComponent, MontoIvaComponent]
 })
 export class ReportVentasAgenteDashboardComponent implements OnInit {
 
@@ -113,6 +115,44 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
     // 🔹 Drilldown
     detalleVentas: any[] = [];
     private datosClasificacionOriginal: any[] = [];
+
+    // 💲 Con o sin IVA (sp_CRM_DashboardVentasPorAgente: TotalVentas, VentaPromedio, ventas por mes, clientes, vendedores
+    // y marcas vienen CON IVA; «UtilidadBruta» (= ventas sin IVA, CNETO) y los productos vienen SIN IVA).
+    public modoIva: ModoIva = 'con';
+    private lastResponse: any = null;
+
+    get factorIva(): number {
+        return factorIvaDeKpis(this.lastResponse?.kpis);
+    }
+
+    get ventasPar(): { sin: number; con: number } {
+        return { sin: this.kpis.utilidadBruta || 0, con: this.kpis.totalVentas || 0 };
+    }
+
+    get promedioPar(): { sin: number; con: number } {
+        const facturas = this.kpis.totalFacturas || 0;
+        return { sin: facturas > 0 ? (this.kpis.utilidadBruta || 0) / facturas : 0, con: this.kpis.ventaPromedio || 0 };
+    }
+
+    get ivaDelPeriodo(): number {
+        return (this.kpis.totalVentas || 0) - (this.kpis.utilidadBruta || 0);
+    }
+
+    paraGraficas(resp: any): any {
+        return seriesVentasEnModo(resp, this.modoIva, this.factorIva);
+    }
+
+    cambiarModoIva(modo: ModoIva): void {
+        this.modoIva = modo;
+        if (!this.lastResponse) return;
+        setTimeout(() => {
+            const datos = this.paraGraficas(this.lastResponse);
+            this.mapearGraficas(datos);
+            this.datosClasificacionOriginal = datos.ventasPorClasificacion || [];
+            this.generarGraficaMarcas();
+            this.generarGraficaLineas();
+        }, 50);
+    }
     public marcaSeleccionada: string | null = null;
 
     // 🎯 NUEVO: Variables para Metas Mensuales y Anuales (Barra Segmentada)
@@ -234,8 +274,9 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                         return;
                     }
 
+                    this.lastResponse = resp;
                     this.mapearKPIs(resp);
-                    this.mapearGraficas(resp);
+                    this.mapearGraficas(this.paraGraficas(resp));
                     this.detalleVentas = resp.detalle;
 
                     // 🎯 LÓGICA DE CÁLCULO DE METAS Y SEGMENTOS
@@ -308,7 +349,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                         this.segmentosMeses = [];
                     }
 
-                    this.datosClasificacionOriginal = resp.ventasPorClasificacion || [];
+                    this.datosClasificacionOriginal = this.paraGraficas(resp).ventasPorClasificacion || [];
                     this.generarGraficaMarcas();
                     this.generarGraficaLineas();
                 },

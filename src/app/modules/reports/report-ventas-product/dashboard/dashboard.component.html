@@ -60,8 +60,12 @@
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
         <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4">
-            <p class="text-xs text-secondary">Venta Total</p>
-            <p class="text-xl font-bold text-main">{{ totalVentas | currency:'MXN' }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <p class="text-xs text-secondary">Venta Total</p>
+                <app-selector-iva [modo]="modoIva" (modoChange)="cambiarModoIva($event)" clave="reporte-ventas-producto"></app-selector-iva>
+            </div>
+            <app-monto-iva [conIva]="totalVentas" [sinIva]="sinIva(totalVentas)" [principal]="modoIva" estimado="sin"
+                clasePrincipal="text-xl font-bold text-main"></app-monto-iva>
         </div>
 
         <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4">
@@ -151,7 +155,7 @@
                             <td></td>
                             <td class="text-right p-3">{{ padre.cantidad | number }}</td>
                             <td class="text-right p-3 text-green-600 dark:text-green-400">
-                                {{ padre.total | currency:'MXN' }}
+                                <app-monto-iva [conIva]="padre.total" [sinIva]="sinIva(padre.total)" [principal]="modoIva" estimado="sin"></app-monto-iva>
                             </td>
                         </tr>
 
@@ -173,7 +177,7 @@
                                     <td class="text-center p-2 font-bold">{{ cat.stockTotal | number }}</td>
                                     <td></td>
                                     <td class="text-right p-2 text-secondary">{{ cat.cantidad | number }}</td>
-                                    <td class="text-right p-2 font-medium">{{ cat.total | currency:'MXN' }}</td>
+                                    <td class="text-right p-2 font-medium"><app-monto-iva [conIva]="cat.total" [sinIva]="sinIva(cat.total)" [principal]="modoIva" estimado="sin"></app-monto-iva></td>
                                 </tr>
 
                                 <ng-container *ngIf="expandedCategorias.has(getCategoriaKey(padre.nombre, cat.nombre))">
@@ -217,7 +221,7 @@
                                             {{ prod.cantidad | number }}
                                         </td>
                                         <td class="text-right p-2 text-green-700 dark:text-green-400 font-bold">
-                                            {{ prod.total | currency:'MXN' }}
+                                            <app-monto-iva [conIva]="prod.total" [sinIva]="sinIva(prod.total)" [principal]="modoIva" estimado="sin"></app-monto-iva>
                                         </td>
                                     </tr>
                                 </ng-container>
