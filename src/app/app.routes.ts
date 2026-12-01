@@ -148,6 +148,7 @@ export const appRoutes: Route[] = [
             {
                 path: 'crm', children: [
                     { path: 'leads', loadChildren: () => import('app/modules/admin/crm/leads/leads.routes') },
+                    { path: 'catalogo-prospectos', loadChildren: () => import('app/modules/admin/crm/catalogo-prospectos/catalogo-prospectos.routes') },
                     { path: 'requerimientos', loadChildren: () => import('app/modules/admin/crm/requerimientos/requerimientos.routes') },
                     { path: 'pedidos', loadChildren: () => import('app/modules/admin/crm/pedidos/pedidos.routes') }
                 ]

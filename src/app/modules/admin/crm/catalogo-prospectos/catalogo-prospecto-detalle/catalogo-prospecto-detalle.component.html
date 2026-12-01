@@ -1,0 +1,102 @@
+<div class="flex flex-col w-full max-w-screen-xl mx-auto px-4 sm:px-6 py-6 gap-5">
+
+    <a routerLink="/crm/catalogo-prospectos" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-indigo-600 w-fit">
+        <mat-icon class="icon-size-4">arrow_back</mat-icon> Catálogo de Prospectos
+    </a>
+
+    <div *ngIf="cargando" class="p-10 text-center text-slate-500">Cargando…</div>
+    <div *ngIf="error" class="p-6 rounded-xl border border-red-200 bg-red-50 text-red-700" data-testid="error-detalle">{{ error }}</div>
+
+    <ng-container *ngIf="prospecto as p">
+        <!-- Encabezado y acciones -->
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight" data-testid="titulo-prospecto">{{ p.empresa }}</h1>
+                <p class="text-sm text-slate-500">{{ p.nombreContacto }}<span *ngIf="p.puesto"> · {{ p.puesto }}</span></p>
+                <span class="mt-2 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [ngClass]="p.estatus === 'Activo' ? 'bg-indigo-50 text-indigo-700' : p.estatus === 'Convertido' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'"
+                      data-testid="estatus">{{ p.estatus }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button *ngIf="esActivo" mat-flat-button color="primary" type="button" (click)="registrarSeguimiento()" data-testid="boton-seguimiento">
+                    <mat-icon>add_ic_call</mat-icon><span class="ml-1">Registrar seguimiento</span>
+                </button>
+                <button *ngIf="esActivo" mat-stroked-button type="button" (click)="convertir()" data-testid="boton-convertir">
+                    <mat-icon>trending_up</mat-icon><span class="ml-1">Convertir a oportunidad</span>
+                </button>
+                <button *ngIf="p.estatus !== 'Convertido'" mat-stroked-button type="button" (click)="editar()" data-testid="boton-editar">
+                    <mat-icon>edit</mat-icon><span class="ml-1">Editar</span>
+                </button>
+                <button *ngIf="esActivo" mat-stroked-button type="button" (click)="descartar()" [disabled]="accionEnCurso" data-testid="boton-descartar">
+                    <mat-icon>block</mat-icon><span class="ml-1">Descartar</span>
+                </button>
+                <button *ngIf="p.estatus === 'Descartado'" mat-stroked-button type="button" (click)="reactivar()" [disabled]="accionEnCurso" data-testid="boton-reactivar">
+                    <mat-icon>restore</mat-icon><span class="ml-1">Reactivar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Alarma -->
+        <div *ngIf="esActivo && alarma as a" class="flex flex-wrap items-center gap-3 rounded-xl border p-4"
+             [ngClass]="a.clave === 'vencida' ? 'border-red-200 bg-red-50' : a.clave === 'hoy' || a.clave === 'proxima' ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'"
+             data-testid="banner-alarma">
+            <mat-icon [ngClass]="a.clave === 'vencida' ? 'text-red-600' : a.clave === 'ok' ? 'text-emerald-600' : 'text-amber-600'">
+                {{ a.clave === 'ok' ? 'event_available' : 'alarm' }}
+            </mat-icon>
+            <div class="flex-auto">
+                <p class="font-semibold" data-testid="texto-alarma">
+                    {{ a.clave === 'vencida' || a.clave === 'hoy' ? 'Seguimiento pendiente' : 'Próximo seguimiento' }}: {{ p.proximoSeguimiento | date: 'dd/MM/yyyy' }} · {{ a.texto }}
+                </p>
+                <p class="text-xs text-slate-600" *ngIf="a.clave === 'vencida' || a.clave === 'hoy'">La alarma sigue activa hasta que registres un nuevo contacto.</p>
+            </div>
+            <button *ngIf="a.clave === 'vencida' || a.clave === 'hoy'" mat-flat-button color="primary" type="button" (click)="registrarSeguimiento()">Registrar contacto</button>
+        </div>
+
+        <div *ngIf="p.estatus === 'Convertido'" class="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4" data-testid="banner-convertido">
+            <mat-icon class="text-emerald-600">trending_up</mat-icon>
+            <p class="flex-auto text-sm">Convertido a Lead <strong>#{{ p.leadId }}</strong> el {{ p.fechaConversion | date: 'dd/MM/yyyy' }}. El historial completo viajó con el lead.</p>
+            <button mat-stroked-button type="button" (click)="verLeads()">Ver Leads</button>
+        </div>
+
+        <div *ngIf="p.estatus === 'Descartado'" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm" data-testid="banner-descartado">
+            <strong>Descartado.</strong> Motivo: {{ p.motivoDescarte }}
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Ficha -->
+            <section class="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 self-start">
+                <h2 class="text-sm font-black uppercase tracking-wider text-slate-700 border-b pb-2 mb-3">Ficha del prospecto</h2>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    <div><dt class="text-xs text-slate-500">Teléfono</dt><dd>{{ p.telefono || '—' }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Correo electrónico</dt><dd class="break-all">{{ p.email || '—' }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Origen del contacto</dt><dd>{{ p.origen }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Primer contacto</dt><dd>{{ p.fechaPrimerContacto | date: 'dd/MM/yyyy' }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Unidad de negocio de interés</dt><dd>{{ p.unidadNegocioInteres }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Asesor asignado</dt><dd>{{ p.asesorNombre || '—' }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Último contacto</dt><dd>{{ p.ultimoSeguimiento ? (p.ultimoSeguimiento | date: 'dd/MM/yyyy') : 'Sin contactos' }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Contactos registrados</dt><dd>{{ p.totalSeguimientos }}</dd></div>
+                    <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2"><dt class="text-xs text-slate-500">Observaciones</dt><dd class="whitespace-pre-line">{{ p.observaciones || '—' }}</dd></div>
+                </dl>
+            </section>
+
+            <!-- Historial -->
+            <section class="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5">
+                <h2 class="text-sm font-black uppercase tracking-wider text-slate-700 border-b pb-2 mb-4">Historial de seguimiento</h2>
+                <p *ngIf="!p.seguimientos.length" class="text-sm text-slate-500" data-testid="historial-vacio">Aún no hay contactos registrados.</p>
+                <ol class="relative border-l-2 border-slate-200 ml-2 pl-5 flex flex-col gap-5" *ngIf="p.seguimientos.length" data-testid="historial">
+                    <li *ngFor="let s of p.seguimientos" class="relative" data-testid="seguimiento">
+                        <span class="absolute -left-[27px] top-1.5 h-3.5 w-3.5 rounded-full border-[3px] border-indigo-500 bg-white"></span>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                            <strong class="text-slate-800 text-sm">{{ s.fechaSeguimiento | date: 'dd/MM/yyyy' }}</strong>
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">{{ s.medio }}</span>
+                            <span>{{ s.usuarioNombre || 'Usuario' }}</span>
+                        </div>
+                        <p class="mt-1 text-sm whitespace-pre-line">{{ s.resultado }}</p>
+                        <p *ngIf="s.acuerdos" class="mt-1 text-sm text-slate-600 whitespace-pre-line"><strong>Acuerdos:</strong> {{ s.acuerdos }}</p>
+                        <p class="mt-1 text-xs text-slate-500">Próximo seguimiento acordado: {{ s.proximoSeguimiento | date: 'dd/MM/yyyy' }}</p>
+                    </li>
+                </ol>
+            </section>
+        </div>
+    </ng-container>
+</div>

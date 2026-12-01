@@ -189,3 +189,31 @@ describe('Navigation Data (mock-api)', () => {
         });
     });
 });
+
+describe('Navigation Data: Catálogo de Prospectos', () => {
+    const buscar = (items: FuseNavigationItem[]): FuseNavigationItem[] =>
+        items.flatMap((i) => [i, ...(i.children ? buscar(i.children) : [])]);
+
+    it('Aparece_una_sola_vez_en_Comercializacion_justo_antes_de_Leads', () => {
+        const comercial = defaultNavigation.find((i) => i.id === 'comercializacion')!;
+        const hijos = comercial.children!.map((h) => h.id);
+        expect(hijos.filter((i) => i === 'comercializacion.catalogo-prospectos').length).toBe(1);
+        expect(hijos.indexOf('comercializacion.catalogo-prospectos')).toBe(hijos.indexOf('comercializacion.leads') - 1);
+        const item = comercial.children!.find((h) => h.id === 'comercializacion.catalogo-prospectos')!;
+        expect(item.title).toBe('Catálogo de Prospectos');
+        expect(item.link).toBe('/crm/catalogo-prospectos');
+    });
+
+    it('El_menu_de_Prospectos_y_Mapa_existente_no_cambia', () => {
+        const ids = buscar(defaultNavigation).map((i) => i.id);
+        expect(ids).toContain('dashboards.prospects');
+        expect(ids).toContain('dashboards.analytics');
+    });
+
+    it('Solo_lo_ve_quien_tiene_la_vista_asignada', () => {
+        const sin = filtrarMenuPorVistas(defaultNavigation, ['comercializacion.leads']);
+        expect(buscar(sin).map((i) => i.id)).not.toContain('comercializacion.catalogo-prospectos');
+        const con = filtrarMenuPorVistas(defaultNavigation, ['comercializacion.catalogo-prospectos']);
+        expect(buscar(con).map((i) => i.id)).toContain('comercializacion.catalogo-prospectos');
+    });
+});

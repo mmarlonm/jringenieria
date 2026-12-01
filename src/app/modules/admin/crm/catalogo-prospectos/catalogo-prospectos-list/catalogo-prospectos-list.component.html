@@ -1,0 +1,124 @@
+<div class="flex flex-col w-full max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 gap-5">
+
+    <!-- Encabezado -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-extrabold tracking-tight">Catálogo de Prospectos</h1>
+            <p class="text-sm text-slate-500">Contactos sin requerimiento definido que son oportunidad a futuro · seguimiento cada {{ catalogos.diasEntreSeguimientos }} días</p>
+        </div>
+        <button mat-flat-button color="primary" type="button" (click)="nuevo()" data-testid="boton-nuevo">
+            <mat-icon>person_add</mat-icon>
+            <span class="ml-1">Nuevo prospecto</span>
+        </button>
+    </div>
+
+    <!-- Resumen -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" (click)="verTodosLosActivos()" class="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-300 transition-colors" data-testid="tarjeta-activos">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">En seguimiento</p>
+            <p class="text-3xl font-black text-slate-800">{{ resumen.activos }}</p>
+        </button>
+        <button type="button" (click)="verVencidos()" class="text-left rounded-xl border p-4 transition-colors"
+                [ngClass]="resumen.vencidos > 0 ? 'border-red-200 bg-red-50 hover:border-red-300' : 'border-slate-200 bg-white hover:border-indigo-300'" data-testid="tarjeta-vencidos">
+            <p class="text-xs font-semibold uppercase tracking-wide" [ngClass]="resumen.vencidos > 0 ? 'text-red-600' : 'text-slate-500'">Alarmas vencidas</p>
+            <p class="text-3xl font-black" [ngClass]="resumen.vencidos > 0 ? 'text-red-700' : 'text-slate-800'">{{ resumen.vencidos }}</p>
+        </button>
+        <div class="rounded-xl border border-slate-200 bg-white p-4" data-testid="tarjeta-proximos">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Próximos 7 días</p>
+            <p class="text-3xl font-black text-amber-600">{{ resumen.proximosSieteDias }}</p>
+        </div>
+        <button type="button" (click)="verConvertidos()" class="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-300 transition-colors" data-testid="tarjeta-convertidos">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Convertidos a lead</p>
+            <p class="text-3xl font-black text-emerald-600">{{ resumen.convertidos }}</p>
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <app-filtros-colapsables [(abierto)]="mostrarFiltros" clave="catalogo-prospectos" [activos]="filtrosActivos">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <mat-form-field appearance="outline" class="lg:col-span-2" subscriptSizing="dynamic">
+                <mat-label>Buscar empresa, contacto, correo o teléfono</mat-label>
+                <input matInput [formControl]="texto" data-testid="filtro-texto" />
+                <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Estatus</mat-label>
+                <mat-select [formControl]="estatus" data-testid="filtro-estatus">
+                    <mat-option value="">Todos</mat-option>
+                    <mat-option *ngFor="let e of catalogos.estatus" [value]="e">{{ e }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Asesor</mat-label>
+                <mat-select [formControl]="asesor">
+                    <mat-option [value]="null">Todos</mat-option>
+                    <mat-option *ngFor="let u of usuarios" [value]="u.usuarioId">{{ u.nombreUsuario }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Origen</mat-label>
+                <mat-select [formControl]="origen">
+                    <mat-option value="">Todos</mat-option>
+                    <mat-option *ngFor="let o of catalogos.origenes" [value]="o">{{ o }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Unidad de negocio</mat-label>
+                <mat-select [formControl]="unidad">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let u of catalogos.unidadesNegocio" [value]="u">{{ u }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <div class="sm:col-span-2 lg:col-span-6 flex flex-wrap items-center justify-between gap-3">
+                <mat-slide-toggle [formControl]="soloVencidos" data-testid="filtro-vencidos">Solo con alarma vencida</mat-slide-toggle>
+                <button mat-button type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+            </div>
+        </div>
+    </app-filtros-colapsables>
+
+    <!-- Lista -->
+    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div *ngIf="error" class="p-4 text-sm text-red-600" data-testid="error-lista">{{ error }}</div>
+        <div *ngIf="cargando && !items.length" class="p-8 text-center text-slate-500">Cargando…</div>
+        <div *ngIf="!cargando && !items.length && !error" class="p-10 text-center text-slate-500" data-testid="lista-vacia">
+            <mat-icon class="icon-size-10 text-slate-300">groups</mat-icon>
+            <p class="mt-2">No hay prospectos con estos filtros.</p>
+        </div>
+
+        <div class="overflow-x-auto" *ngIf="items.length">
+            <table class="w-full text-sm" data-testid="tabla-prospectos">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="text-left font-semibold px-4 py-3">Empresa / contacto</th>
+                        <th class="text-left font-semibold px-4 py-3">Origen</th>
+                        <th class="text-left font-semibold px-4 py-3">Unidad</th>
+                        <th class="text-left font-semibold px-4 py-3">Asesor</th>
+                        <th class="text-left font-semibold px-4 py-3">Último contacto</th>
+                        <th class="text-left font-semibold px-4 py-3">Próximo seguimiento</th>
+                        <th class="text-right font-semibold px-4 py-3">Contactos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let p of items; trackBy: trackPorId" (click)="abrir(p)" (keydown.enter)="abrir(p)" tabindex="0"
+                        class="border-t border-slate-100 cursor-pointer hover:bg-slate-50 focus-visible:bg-slate-50 outline-none" data-testid="fila-prospecto">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-800">{{ p.empresa }}</div>
+                            <div class="text-xs text-slate-500">{{ p.nombreContacto }}<span *ngIf="p.puesto"> · {{ p.puesto }}</span></div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ p.origen }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ p.unidadNegocioInteres }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ p.asesorNombre || '—' }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ p.ultimoSeguimiento ? (p.ultimoSeguimiento | date: 'dd/MM/yyyy') : 'Sin contactos' }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span *ngIf="p.estatus === 'Activo'">{{ p.proximoSeguimiento | date: 'dd/MM/yyyy' }}</span>
+                            <span class="ml-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold" [ngClass]="estadoAlarma(p).clases" data-testid="etiqueta-alarma">{{ estadoAlarma(p).texto }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right tabular-nums">{{ p.totalSeguimientos }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <mat-paginator [length]="total" [pageSize]="size" [pageIndex]="page - 1" [pageSizeOptions]="[10, 25, 50, 100]"
+                       (page)="cambiarPagina($event)" showFirstLastButtons></mat-paginator>
+    </div>
+</div>

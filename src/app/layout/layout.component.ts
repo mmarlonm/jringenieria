@@ -644,6 +644,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
             '/reports/report-expenses': 'report-expenses',
             '/reports/dashboard-proyectos': 'dashboard-proyectos',
             '/crm/leads': 'leads',
+            '/crm/catalogo-prospectos': 'catalogo-prospectos',
             '/reports/report-venta': 'report-ventas',
             '/reports/report-ventas-agente': 'report-ventas-agente',
             '/reports/report-venta-product': 'report-ventas-product',

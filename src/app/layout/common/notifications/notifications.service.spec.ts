@@ -29,6 +29,11 @@ describe('NotificationsService', () => {
     expect(enlace('Cotizacion5')).toBe('/engineering/propuesta-tecnico-comercial');
   });
 
+  it('Una_alarma_de_prospecto_abre_la_ficha_del_prospecto', () => {
+    const enlace = (service as any).enlaceDe({ tipo: 'Prospecto', referenciaId: 17 });
+    expect(enlace).toBe('/crm/catalogo-prospectos/17');
+  });
+
   it('Una_notificacion_CotProducto_navega_al_detalle_de_la_cotizacion', () => {
     const enlace = (service as any).enlaceDe({ tipo: 'CotProducto', referenciaId: 42 });
     expect(enlace).toBe('/dashboards/quote-products/42');

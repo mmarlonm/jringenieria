@@ -247,6 +247,7 @@ export const defaultNavigation: FuseNavigationItem[] = [
         icon: 'heroicons_outline:shopping-cart',
         children: [
             // Elementos directos
+            { id: 'comercializacion.catalogo-prospectos', title: 'Catálogo de Prospectos', type: 'basic', icon: 'heroicons_outline:user-plus', link: '/crm/catalogo-prospectos' },
             { id: 'comercializacion.leads', title: 'Leads e Inbox (ISO 9051)', type: 'basic', icon: 'heroicons_outline:chat-bubble-left-right', link: '/crm/leads' },
             { id: 'comercializacion.requerimientos', title: 'Requerimientos (SGC-PRO-COM-02)', type: 'basic', icon: 'heroicons_outline:clipboard-document-list', link: '/crm/requerimientos' },
             { id: 'dashboards.quote-products', title: 'Cotizaciones', type: 'basic', icon: 'heroicons_outline:banknotes', link: '/dashboards/quote-products' },
