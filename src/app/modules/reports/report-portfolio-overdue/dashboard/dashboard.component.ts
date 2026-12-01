@@ -1,3 +1,4 @@
+import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, sinIvaEstimado } from 'app/shared/utils/iva';
@@ -88,7 +89,7 @@ export interface CarteraVencidaDto {
         MatInputModule,
         MatNativeDateModule,
         MatSelectModule,
-        MatTooltipModule, SelectorIvaComponent, MontoIvaComponent],
+        MatTooltipModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent],
 })
 export class ReportPortfolioOverdueDashboardComponent implements OnInit {
 
@@ -229,6 +230,11 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
     // 💲 Total de la factura y saldo pendiente vienen CON IVA de CONTPAQi; el importe sin IVA se calcula al 16% («≈»).
     modoIva: ModoIva = 'con';
 
+    /** «con IVA» / «sin IVA» según el selector, para títulos, ejes y leyendas de las gráficas. */
+    get etiquetaIva(): string {
+        return this.modoIva === 'con' ? 'con IVA' : 'sin IVA';
+    }
+
     sinIva(conIva: number): number {
         return sinIvaEstimado(conIva);
     }
@@ -247,7 +253,7 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
 
         this.chartOptions = {
             chart: { type: 'bar', backgroundColor: 'transparent' },
-            title: { text: 'Top 5 Clientes con Mayor Saldo', style: { fontWeight: 'bold' } },
+            title: { text: `Top 5 Clientes con Mayor Saldo (${this.etiquetaIva})`, style: { fontWeight: 'bold' } },
             xAxis: {
                 categories: top.map(x => x.cliente),
                 title: { text: null }
@@ -266,7 +272,7 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
             legend: { enabled: false },
             series: [{
                 type: 'bar',
-                name: 'Saldo Pendiente',
+                name: `Saldo Pendiente (${this.etiquetaIva})`,
                 data: top.map(x => this.modoIva === 'con' ? x.saldoPendiente : sinIvaEstimado(x.saldoPendiente))
             }],
             credits: { enabled: false }

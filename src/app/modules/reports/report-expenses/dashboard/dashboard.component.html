@@ -107,20 +107,20 @@
         <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-500">
-                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Ingresos</p>
+                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Ingresos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <app-monto-iva class="block mt-1" [sinIva]="ingresosPar.sin" [conIva]="ingresosPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-emerald-700"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-rose-500">
-                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Egresos</p>
+                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Total Egresos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <app-monto-iva class="block mt-1" [sinIva]="egresosPar.sin" [conIva]="egresosPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-rose-700"></app-monto-iva>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border-l-4"
                 [ngClass]="balance >= 0 ? 'border-blue-500' : 'border-amber-500'">
-                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Balance Neto</p>
+                <p class="text-sm text-gray-500 font-medium lowercase first-letter:uppercase">Balance Neto <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <app-monto-iva class="block mt-1" [sinIva]="balancePar.sin" [conIva]="balancePar.con" [principal]="modoIva"
                     [clasePrincipal]="'text-xl sm:text-2xl font-bold ' + (balance >= 0 ? 'text-blue-700' : 'text-amber-700')"></app-monto-iva>
             </div>
@@ -160,7 +160,7 @@
         <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Evolución de Movimientos (Ingresos vs Egresos)
+                    Evolución de Movimientos (Ingresos vs Egresos) <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsTiempo" [oneToOne]="true"
@@ -171,7 +171,7 @@
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Distribución de Movimientos
+                    Distribución de Movimientos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsMovimiento" [oneToOne]="true"
@@ -184,7 +184,7 @@
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Movimientos por Área
+                    Movimientos por Área <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsArea" [oneToOne]="true"
@@ -195,7 +195,7 @@
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Movimientos por Concepto
+                    Movimientos por Concepto <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsConcepto" [oneToOne]="true"
@@ -206,7 +206,7 @@
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Movimientos por Tipo
+                    Movimientos por Tipo <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsTipo" [oneToOne]="true"
@@ -219,7 +219,7 @@
         <div class="w-full grid grid-cols-1 gap-6">
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Movimientos por Sucursal (Unidad de Negocio)
+                    Movimientos por Sucursal (Unidad de Negocio) <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div class="w-full h-[350px]">
                     <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptionsUnidad" [oneToOne]="true"

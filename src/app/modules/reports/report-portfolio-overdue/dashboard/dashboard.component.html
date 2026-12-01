@@ -100,7 +100,7 @@
                 clasePrincipal="text-xl font-bold text-emerald-600"></app-monto-iva>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 border-t-4 border-red-500">
-            <p class="text-xs font-medium text-gray-500 uppercase">Vencido</p>
+            <p class="text-xs font-medium text-gray-500 uppercase">Vencido <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
             <app-monto-iva [conIva]="kpis.totalVencido" [sinIva]="sinIva(kpis.totalVencido)" [principal]="modoIva" estimado="sin"
                 clasePrincipal="text-xl font-bold text-red-600"></app-monto-iva>
         </div>
@@ -209,8 +209,8 @@
                         <th class="p-3 text-center font-semibold text-gray-600">F. Emisión</th>
                         <th class="p-3 text-center font-semibold text-gray-600">F. Vencimiento</th>
                         <th class="p-3 text-center font-semibold text-gray-600">Días</th>
-                        <th class="p-3 text-right font-semibold text-gray-600">Saldo Total</th>
-                        <th class="p-3 text-right font-semibold text-gray-600">Pendiente</th>
+                        <th class="p-3 text-right font-semibold text-gray-600">Saldo Total <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></th>
+                        <th class="p-3 text-right font-semibold text-gray-600">Pendiente <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></th>
                         <th class="p-3 text-center font-semibold text-gray-600">Moneda</th>
                         <th class="p-3 text-center font-semibold text-gray-600">Estatus</th>
                     </tr>

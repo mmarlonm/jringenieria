@@ -93,14 +93,14 @@
 
             <div class="bg-white rounded-xl shadow p-4 border border-indigo-100">
                 <h2 class="text-base sm:text-lg font-bold mb-2 text-indigo-900">
-                    Participación Total por Sucursal
+                    Participación Total por Sucursal <app-etiqueta-iva modo="sin"></app-etiqueta-iva>
                 </h2>
                 <div id="chartDesglosePastel" class="w-full h-[280px]"></div>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 border border-indigo-100">
                 <h2 class="text-base sm:text-lg font-bold mb-2 text-indigo-900">
-                    Cumplimiento de Meta por Sucursal
+                    Cumplimiento de Meta por Sucursal <app-etiqueta-iva modo="sin"></app-etiqueta-iva>
                 </h2>
                 <div id="chartDesgloseBarras" class="w-full h-[280px]"></div>
             </div>
@@ -115,7 +115,7 @@
                         </div>
                         <div>
                             <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide">
-                                Total Ventas vs Meta Global (Todas las Sucursales) · sin IVA
+                                Total Ventas vs Meta Global (Todas las Sucursales) <app-etiqueta-iva modo="sin"></app-etiqueta-iva>
                             </h3>
                             <div class="flex items-baseline gap-2">
                                 <span class="text-2xl font-black text-gray-800">{{ modoConcurso ? getPorcentaje(totalVentasGlobal) : (totalVentasGlobal | currency)
@@ -276,7 +276,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                            Progreso Meta Anual - {{ sucursal }}
+                            Progreso Meta Anual - {{ sucursal }} <app-etiqueta-iva modo="sin"></app-etiqueta-iva>
                         </h3>
                         <div class="flex items-baseline gap-2">
                             <span class="text-2xl font-black text-gray-800 dark:text-white">{{ modoConcurso ? getPorcentaje(ventasAnual) : (ventasAnual | currency)
@@ -366,7 +366,7 @@
         <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
             <div class="bg-white rounded-xl shadow p-4">
-                <p class="text-sm text-gray-500">Ventas Totales</p>
+                <p class="text-sm text-gray-500">Ventas Totales <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <p *ngIf="modoConcurso" class="text-xl sm:text-2xl font-bold text-gray-800">{{ getPorcentaje(kpis.totalVentas) }}</p>
                 <app-monto-iva *ngIf="!modoConcurso" [sinIva]="ventasPar.sin" [conIva]="ventasPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
@@ -387,7 +387,7 @@
             </div>
 
             <div class="bg-white rounded-xl shadow p-4">
-                <p class="text-sm text-gray-500">Venta Promedio</p>
+                <p class="text-sm text-gray-500">Venta Promedio <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <p *ngIf="modoConcurso" class="text-xl sm:text-2xl font-bold text-gray-800">{{ getPorcentaje(kpis.ventaPromedio) }}</p>
                 <app-monto-iva *ngIf="!modoConcurso" [sinIva]="promedioPar.sin" [conIva]="promedioPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
@@ -407,7 +407,7 @@
         <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="bg-white rounded-xl shadow p-4 cursor-pointer">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Ventas por Vendedor
+                    Ventas por Vendedor <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopVendedores" class="w-full h-[260px] sm:h-80"></div>
             </div>
@@ -423,14 +423,14 @@
         <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="bg-white rounded-xl shadow p-4 cursor-pointer">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Top Productos por monto
+                    Top Productos por monto <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopProductosMonto" class="w-full h-[260px] sm:h-80"></div>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Ventas por Marca
+                    Ventas por Marca <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopMarcasDonut" class="w-full h-[260px] sm:h-80"></div>
             </div>
@@ -440,14 +440,14 @@
             <div class="bg-white rounded-xl shadow p-4">
 
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Ventas por Línea
+                    Ventas por Línea <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopLineasDonut" class="w-full h-[280px]"></div>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4 cursor-pointer">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Top Clientes por Monto
+                    Top Clientes por Monto <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopClientesMonto" class="w-full h-[280px]"></div>
             </div>
@@ -456,7 +456,7 @@
         <div class="w-full grid grid-cols-1 lg:grid-cols-1 gap-12">
             <div class="bg-white rounded-xl shadow p-4 border border-gray-100">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Comparativa de Ventas
+                    Comparativa de Ventas <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartComparativaMes" class="w-full h-[260px] sm:h-80"></div>
             </div>

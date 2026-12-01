@@ -1,3 +1,4 @@
+import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
@@ -72,7 +73,7 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatInputModule,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatButtonModule, SelectorIvaComponent, MontoIvaComponent]
+        MatButtonModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
 })
 export class ReportVentasAgenteDashboardComponent implements OnInit {
 
@@ -119,6 +120,11 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
     // 💲 Con o sin IVA (sp_CRM_DashboardVentasPorAgente: TotalVentas, VentaPromedio, ventas por mes, clientes, vendedores
     // y marcas vienen CON IVA; «UtilidadBruta» (= ventas sin IVA, CNETO) y los productos vienen SIN IVA).
     public modoIva: ModoIva = 'con';
+
+    /** «con IVA» / «sin IVA» según el selector, para títulos, ejes y leyendas de las gráficas. */
+    get etiquetaIva(): string {
+        return this.modoIva === 'con' ? 'con IVA' : 'sin IVA';
+    }
     private lastResponse: any = null;
 
     get factorIva(): number {
@@ -456,7 +462,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                     xAxis: { categories: categorias, crosshair: true },
                     yAxis: {
                         min: 0,
-                        title: { text: 'Monto ($)' },
+                        title: { text: `Monto ($) (${this.etiquetaIva})` },
                         labels: { format: '${value:,.0f}' }
                     },
                     plotOptions: {
@@ -497,8 +503,8 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                         }
                     },
                     series: [
-                        { name: 'Año Anterior', color: '#94a3b8', data: serieAnterior },
-                        { name: 'Año Actual', color: '#3b82f6', data: serieActual }
+                        { name: `Año Anterior (${this.etiquetaIva})`, color: '#94a3b8', data: serieAnterior },
+                        { name: `Año Actual (${this.etiquetaIva})`, color: '#3b82f6', data: serieActual }
                     ],
                     credits: { enabled: false }
                 });
@@ -527,7 +533,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                 }
             },
             series: [{
-                name: 'Productos', type: 'pie',
+                name: `Productos (${this.etiquetaIva})`, type: 'pie',
                 data: data.map(x => ({ name: x.producto, y: x.cantidadVendida }))
             }]
         });
@@ -567,7 +573,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                 }
             },
             series: [{
-                name: 'Ventas', type: 'pie',
+                name: `Ventas (${this.etiquetaIva})`, type: 'pie',
                 data: data.map(x => ({ name: x.vendedor, y: x.totalVendido }))
             }]
         });
@@ -646,7 +652,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                 }
             },
             series: [{
-                name: 'Marcas',
+                name: `Marcas (${this.etiquetaIva})`,
                 type: 'pie',
                 innerSize: '60%',
                 data: dataMarcas
@@ -708,7 +714,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                 }
             },
             series: [{
-                name: 'Líneas',
+                name: `Líneas (${this.etiquetaIva})`,
                 type: 'pie',
                 innerSize: '60%',
                 data: dataLineas

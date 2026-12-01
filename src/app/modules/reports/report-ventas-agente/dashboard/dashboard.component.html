@@ -151,7 +151,7 @@
         <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
             <div class="bg-white rounded-xl shadow p-4">
-                <p class="text-sm text-gray-500">Ventas Totales</p>
+                <p class="text-sm text-gray-500">Ventas Totales <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <app-monto-iva [sinIva]="ventasPar.sin" [conIva]="ventasPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
             </div>
@@ -171,7 +171,7 @@
             </div>
 
             <div class="bg-white rounded-xl shadow p-4">
-                <p class="text-sm text-gray-500">Venta Promedio</p>
+                <p class="text-sm text-gray-500">Venta Promedio <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva></p>
                 <app-monto-iva [sinIva]="promedioPar.sin" [conIva]="promedioPar.con" [principal]="modoIva"
                     clasePrincipal="text-xl sm:text-2xl font-bold text-gray-800"></app-monto-iva>
             </div>
@@ -189,14 +189,14 @@
         <div class="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Ventas por Vendedor
+                    Ventas por Vendedor <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopVendedores" class="w-full h-[260px] sm:h-80"></div>
             </div>
 
             <div class="bg-white rounded-xl shadow p-4">
                 <h2 class="text-base sm:text-lg font-semibold mb-2">
-                    Top Productos
+                    Top Productos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartTopProductos" class="w-full h-[260px] sm:h-80"></div>
             </div>
@@ -219,7 +219,7 @@
         <div class="w-full grid grid-cols-1 lg:grid-cols-1 gap-12">
             <div class="bg-white rounded-xl shadow p-4 border border-gray-100">
                 <h2 class="text-base sm:text-lg font-semibold mb-2 text-gray-800">
-                    Comparativa de Ventas
+                    Comparativa de Ventas <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 </h2>
                 <div id="chartComparativaMes" class="w-full h-[260px] sm:h-80"></div>
             </div>

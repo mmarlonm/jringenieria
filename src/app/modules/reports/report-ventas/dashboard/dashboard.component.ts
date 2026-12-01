@@ -1,3 +1,4 @@
+import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { desgloseVentasPorSucursal } from './desglose-sucursal';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
@@ -87,7 +88,7 @@ import { DetalleVentaModalComponent } from './detalle-venta-modal.component';
         MatTooltipModule,
         MatDialogModule,
         MatSnackBarModule,
-        MatSlideToggleModule, SelectorIvaComponent, MontoIvaComponent]
+        MatSlideToggleModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
 })
 export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
 
@@ -106,6 +107,11 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
     // 💲 Con o sin IVA (sp_CRM_DashboardVentas: TotalVentas, VentaPromedio, ventas por mes, clientes, vendedores y
     // marcas vienen CON IVA (CNETO + CIMPUESTO1); «UtilidadBruta» y los productos vienen SIN IVA (CNETO)).
     public modoIva: ModoIva = 'con';
+
+    /** «con IVA» / «sin IVA» según el selector, para títulos, ejes y leyendas de las gráficas. */
+    get etiquetaIva(): string {
+        return this.modoIva === 'con' ? 'con IVA' : 'sin IVA';
+    }
 
     /** IVA real del periodo: Ventas con IVA ÷ ventas sin IVA (de los KPIs del procedimiento). Si no hay datos, 16%. */
     get factorIva(): number {
@@ -677,7 +683,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                     xAxis: { categories: categorias, crosshair: true },
                     yAxis: {
                         min: 0,
-                        title: { text: 'Monto ($)' },
+                        title: { text: `Monto ($) (${this.etiquetaIva})` },
                         labels: { format: '${value:,.0f}' }
                     },
                     plotOptions: {
@@ -725,8 +731,8 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         }
                     },
                     series: [
-                        { name: 'Año Anterior', color: '#94a3b8', data: serieAnterior },
-                        { name: 'Año Actual', color: '#3b82f6', data: serieActual }
+                        { name: `Año Anterior (${this.etiquetaIva})`, color: '#94a3b8', data: serieAnterior },
+                        { name: `Año Actual (${this.etiquetaIva})`, color: '#3b82f6', data: serieActual }
                     ],
                     credits: { enabled: false }
                 });
@@ -935,7 +941,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 }
             },
             series: [{
-                name: 'Ingresos',
+                name: `Ingresos (${this.etiquetaIva})`,
                 type: 'pie',
                 data: data.map(x => ({
                     name: x.producto,
@@ -1023,7 +1029,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 }
             },
             series: [{
-                name: 'Ventas',
+                name: `Ventas (${this.etiquetaIva})`,
                 type: 'pie',
                 data: data.map(x => ({
                     name: x.vendedor,
@@ -1166,7 +1172,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 }
             },
             series: [{
-                name: 'Marcas',
+                name: `Marcas (${this.etiquetaIva})`,
                 type: 'pie',
                 innerSize: '60%',
                 data: dataMarcas
@@ -1246,7 +1252,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 }
             },
             series: [{
-                name: 'Líneas',
+                name: `Líneas (${this.etiquetaIva})`,
                 type: 'pie',
                 innerSize: '60%',
                 data: dataLineas
@@ -1330,7 +1336,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         }
                     }
                 },
-                series: [{ name: 'Sucursal', type: 'pie', data: pastelData } as any],
+                series: [{ name: 'Sucursal (sin IVA)', type: 'pie', data: pastelData } as any],
                 credits: { enabled: false }
             });
         }
@@ -1352,7 +1358,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 },
                 yAxis: {
                     min: 0,
-                    title: { text: 'Monto ($)', style: { color: textColor } },
+                    title: { text: 'Monto ($, sin IVA)', style: { color: textColor } },
                     labels: { style: { color: textColor }, format: '${value:,.0f}' },
                     gridLineColor: isDark ? '#334155' : '#E2E8F0'
                 },
@@ -1382,13 +1388,13 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 },
                 series: [
                     {
-                        name: 'Meta Sucursal',
+                        name: 'Meta Sucursal (sin IVA)',
                         type: 'column',
                         color: isDark ? '#475569' : '#CBD5E1',
                         data: dataMetas
                     },
                     {
-                        name: 'Venta Actual',
+                        name: 'Venta Actual (sin IVA)',
                         type: 'column',
                         color: '#3b82f6',
                         data: dataVentas
@@ -1523,7 +1529,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 }
             },
             series: [{
-                name: 'Clientes',
+                name: `Clientes (${this.etiquetaIva})`,
                 type: 'pie',
                 data: data
             } as any]
@@ -1584,7 +1590,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                     }
                 },
                 series: [{
-                    name: 'Comparativa',
+                    name: `Comparativa (${this.etiquetaIva})`,
                     type: 'pie',
                     data: data
                 } as any]

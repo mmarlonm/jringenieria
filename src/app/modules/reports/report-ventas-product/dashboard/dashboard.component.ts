@@ -1,3 +1,4 @@
+import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, sinIvaEstimado } from 'app/shared/utils/iva';
@@ -107,7 +108,7 @@ interface PadreNode {
         MatInputModule,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatButtonModule, SelectorIvaComponent, MontoIvaComponent]
+        MatButtonModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
 })
 export class ReportVentasProductDashboardComponent implements OnInit {
 
@@ -323,6 +324,11 @@ export class ReportVentasProductDashboardComponent implements OnInit {
     // el importe sin IVA se calcula al 16% y se marca con «≈».
     modoIva: ModoIva = 'con';
 
+    /** «con IVA» / «sin IVA» según el selector, para títulos, ejes y leyendas de las gráficas. */
+    get etiquetaIva(): string {
+        return this.modoIva === 'con' ? 'con IVA' : 'sin IVA';
+    }
+
     sinIva(conIva: number): number {
         return sinIvaEstimado(conIva);
     }
@@ -413,7 +419,7 @@ export class ReportVentasProductDashboardComponent implements OnInit {
             },
             series: [{
                 type: 'column',
-                name: 'Ventas',
+                name: `Ventas (${this.etiquetaIva})`,
                 data: sortedData.map(x => ({
                     y: x[1].total,
                     cantidad: x[1].cantidad

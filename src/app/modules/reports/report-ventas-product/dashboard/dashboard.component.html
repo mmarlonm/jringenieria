@@ -89,7 +89,7 @@
     <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4 flex flex-col flex-1 lg:min-h-[85vh]">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 shrink-0">
             <h2 class="font-semibold text-main">
-                Ventas por Clasificación
+                Ventas por Clasificación <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
                 <span class="text-xs font-normal text-secondary italic block sm:inline sm:ml-2">Jerarquía: Clasificación
                     >
                     Sub > Producto</span>
@@ -235,7 +235,7 @@
 
     <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4 flex flex-col">
         <h2 class="font-semibold mb-3 text-main">
-            Top 10 Productos
+            Top 10 Productos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
         </h2>
         <div id="chartComparativaMes" class="flex-1 w-full min-h-[400px]"></div>
     </div>

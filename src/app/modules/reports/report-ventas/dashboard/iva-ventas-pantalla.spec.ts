@@ -56,6 +56,8 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
         const selector = el().querySelector('[data-testid="selector-iva"]');
         expect(selector).withContext('el selector debe estar en pantalla').toBeTruthy();
         expect(principales()[0]).withContext('Ventas Totales con IVA').toContain('1,160.00');
+        const etiquetas = () => Array.from(el().querySelectorAll('[data-testid="etiqueta-iva"]')).map((x) => x.textContent!.trim());
+        expect(etiquetas()).toContain('con IVA');
 
         const graficas = spyOn<any>(c, 'mapearGraficas').and.callThrough();
         (el().querySelector('[data-testid="iva-sin"]') as HTMLButtonElement).click();
@@ -65,6 +67,9 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
 
         expect(c.modoIva).toBe('sin');
         expect(principales()[0]).withContext('Ventas Totales sin IVA').toContain('1,000.00');
+        expect(etiquetas()).not.toContain('con IVA');
+        expect(etiquetas().length).toBeGreaterThan(0);
+        expect(c.etiquetaIva).toBe('sin IVA');
         expect(graficas).toHaveBeenCalled();
         const datos = graficas.calls.mostRecent().args[0] as any;
         expect(datos.ventasPorMes[0].totalMes).toBeCloseTo(1000, 2);

@@ -1,3 +1,4 @@
+import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, ParIva, sumarPares } from 'app/shared/utils/iva';
@@ -78,7 +79,7 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatNativeDateModule,
         MatButtonModule,
         MatProgressSpinnerModule,
-        FiltrosColapsablesComponent, SelectorIvaComponent, MontoIvaComponent]
+        FiltrosColapsablesComponent, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
 })
 export class ReportExpensesDashboardComponent implements OnInit {
 
@@ -119,6 +120,11 @@ export class ReportExpensesDashboardComponent implements OnInit {
 
     // 💲 Cada gasto guarda su subtotal (cantidad, sin IVA) y su IVA (impuestos): ambos importes son reales.
     modoIva: ModoIva = 'sin';
+
+    /** «con IVA» / «sin IVA» según el selector, para títulos, ejes y leyendas de las gráficas. */
+    get etiquetaIva(): string {
+        return this.modoIva === 'con' ? 'con IVA' : 'sin IVA';
+    }
     ingresosPar: ParIva = { sin: 0, con: 0 };
     egresosPar: ParIva = { sin: 0, con: 0 };
     balancePar: ParIva = { sin: 0, con: 0 };
@@ -405,8 +411,8 @@ export class ReportExpensesDashboardComponent implements OnInit {
                     filtered.filter(e => getter.call(this, e[idField] as number, e) === cat && (e.tipoMovimiento?.toString() === '2' || e.esIngreso === false))
                     .reduce((acc, curr) => acc + this.importe(curr), 0)
                 );
-                series.push({ name: 'Ingresos', data: ingData, color: '#10b981', stack: 'ing', type: 'column' });
-                series.push({ name: 'Egresos', data: egrData, color: '#f43f5e', stack: 'egr', type: 'column' });
+                series.push({ name: `Ingresos (${this.etiquetaIva})`, data: ingData, color: '#10b981', stack: 'ing', type: 'column' });
+                series.push({ name: `Egresos (${this.etiquetaIva})`, data: egrData, color: '#f43f5e', stack: 'egr', type: 'column' });
             } else {
                 // Caso "Todos": Segmentar por Unidad y usar Stacking
                 const unitColors = ['#3b82f6', '#8b5cf6', '#f59e0b', '#06b6d4', '#ec4899', '#84cc16'];
@@ -457,8 +463,8 @@ export class ReportExpensesDashboardComponent implements OnInit {
 
         // --- Gráfica Distribución Movimiento ---
         const movimientoData = [
-            { name: 'Ingresos', y: this.totalIngresos, color: '#10b981' },
-            { name: 'Egresos', y: this.totalEgresos, color: '#f43f5e' }
+            { name: `Ingresos (${this.etiquetaIva})`, y: this.totalIngresos, color: '#10b981' },
+            { name: `Egresos (${this.etiquetaIva})`, y: this.totalEgresos, color: '#f43f5e' }
         ];
 
         // 3. Re-renderizar (Forzar nuevas referencias para Highcharts)
@@ -495,7 +501,7 @@ export class ReportExpensesDashboardComponent implements OnInit {
             series: [
                 {
                     type: 'spline',
-                    name: 'Ingresos',
+                    name: `Ingresos (${this.etiquetaIva})`,
                     data: ingresos,
                     color: '#10b981',
                     lineWidth: 3,
@@ -504,7 +510,7 @@ export class ReportExpensesDashboardComponent implements OnInit {
                 },
                 {
                     type: 'spline',
-                    name: 'Egresos',
+                    name: `Egresos (${this.etiquetaIva})`,
                     data: egresos,
                     color: '#f43f5e',
                     lineWidth: 3,
