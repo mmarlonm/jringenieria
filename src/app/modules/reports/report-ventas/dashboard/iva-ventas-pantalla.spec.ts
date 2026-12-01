@@ -101,9 +101,11 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
         tick(400);
         fixture.detectChanges();
 
-        // avance contra meta: sin IVA exacto = UtilidadBruta
-        expect(c.totalVentasGlobal).toBeCloseTo(2000, 2);
-        expect(c.totalMetaGlobal).toBe(2000);
+        // en «Con IVA» venta y meta van en la misma base (meta × 1.16); el avance es el mismo
+        expect(c.totalVentasGlobal).toBeCloseTo(2320, 2);
+        expect(c.totalMetaGlobal).toBeCloseTo(2320, 2);
+        expect(c.porcentajeMetaGlobal).toBeCloseTo(100, 2);
+        expect(c.segmentosSucursales[0].totalVendido).toBeCloseTo(1600 * 1.16, 2); // Pachuca: 1000 + 600 sin IVA
         // Market Share en «con IVA» suma igual que «Ventas Totales» con IVA
         expect(c.totalVentasFisica + c.totalVentasMoral).toBeCloseTo(2320, 2);
         expect(c.totalVentasMoral).toBeCloseTo(696, 2); // CIAT cuenta en Pachuca y es moral
@@ -114,7 +116,10 @@ describe('Reporte de Ventas — selector de IVA en pantalla', () => {
         fixture.detectChanges();
 
         expect(c.totalVentasFisica + c.totalVentasMoral).toBeCloseTo(2000, 2);
-        expect(c.totalVentasGlobal).toBeCloseTo(2000, 2); // la meta no cambia con el selector
+        expect(c.totalVentasGlobal).toBeCloseTo(2000, 2); // sin IVA: venta exacta vs meta sin IVA
+        expect(c.totalMetaGlobal).toBeCloseTo(2000, 2);
+        expect(c.porcentajeMetaGlobal).toBeCloseTo(100, 2); // el avance no depende del selector
+        expect(c.segmentosSucursales[0].totalVendido).toBeCloseTo(1600, 2);
         flush(2000);
         discardPeriodicTasks();
     }));

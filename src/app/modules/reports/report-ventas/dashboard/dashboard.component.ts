@@ -163,10 +163,15 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
             metaAnualSucursal: metas.get(r.sucursal) || 0
         }));
 
-        // 📊 Avance contra la meta global (sin IVA, exacto)
-        this.totalMetaGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.metaAnualSucursal || 0), 0);
-        this.totalVentasGlobal = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.totalVentaSinIva || 0), 0);
-        this.porcentajeMetaGlobal = this.totalMetaGlobal > 0 ? (this.totalVentasGlobal / this.totalMetaGlobal) * 100 : 0;
+        // 📊 Avance contra la meta global. La meta es SIN IVA: el porcentaje se calcula siempre sin IVA (exacto); en «Con IVA»
+        // las cantidades de venta y de meta se muestran en esa base (la meta escalada con el IVA real del periodo, para que
+        // ambas queden en la misma base y el avance sea el mismo).
+        const k = this.modoIva === 'con' ? f : 1;
+        const metaSin = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.metaAnualSucursal || 0), 0);
+        const ventaSin = this.desglosePorSucursal.reduce((acc, curr) => acc + (curr.totalVentaSinIva || 0), 0);
+        this.totalMetaGlobal = metaSin * k;
+        this.totalVentasGlobal = ventaSin * k;
+        this.porcentajeMetaGlobal = metaSin > 0 ? (ventaSin / metaSin) * 100 : 0;
 
         const paletaColores = [
             { class: 'bg-blue-600', hex: '#2563eb' },
@@ -186,10 +191,10 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 const totalVendidoSucursal = s.totalVentaSinIva;
                 return {
                     nombre: s.sucursal,
-                    totalVendido: totalVendidoSucursal,
-                    metaAnualSucursal: s.metaAnualSucursal,
-                    anchoPorcentaje: this.totalMetaGlobal > 0 ? (totalVendidoSucursal / this.totalMetaGlobal) * 100 : 0,
-                    participacion: this.totalVentasGlobal > 0 ? (totalVendidoSucursal / this.totalVentasGlobal) * 100 : 0,
+                    totalVendido: totalVendidoSucursal * k,
+                    metaAnualSucursal: (s.metaAnualSucursal || 0) * k,
+                    anchoPorcentaje: metaSin > 0 ? (totalVendidoSucursal / metaSin) * 100 : 0,
+                    participacion: ventaSin > 0 ? (totalVendidoSucursal / ventaSin) * 100 : 0,
                     colorClass: colorInfo.class,
                     hexColor: colorInfo.hex
                 };
@@ -1336,7 +1341,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         }
                     }
                 },
-                series: [{ name: 'Sucursal (sin IVA)', type: 'pie', data: pastelData } as any],
+                series: [{ name: `Sucursal (${self.etiquetaIva})`, type: 'pie', data: pastelData } as any],
                 credits: { enabled: false }
             });
         }
@@ -1358,7 +1363,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 },
                 yAxis: {
                     min: 0,
-                    title: { text: 'Monto ($, sin IVA)', style: { color: textColor } },
+                    title: { text: `Monto ($, ${self.etiquetaIva})`, style: { color: textColor } },
                     labels: { style: { color: textColor }, format: '${value:,.0f}' },
                     gridLineColor: isDark ? '#334155' : '#E2E8F0'
                 },
@@ -1388,13 +1393,13 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 },
                 series: [
                     {
-                        name: 'Meta Sucursal (sin IVA)',
+                        name: self.modoIva === 'con' ? 'Meta Sucursal (equivalente con IVA)' : 'Meta Sucursal (sin IVA)',
                         type: 'column',
                         color: isDark ? '#475569' : '#CBD5E1',
                         data: dataMetas
                     },
                     {
-                        name: 'Venta Actual (sin IVA)',
+                        name: `Venta Actual (${self.etiquetaIva})`,
                         type: 'column',
                         color: '#3b82f6',
                         data: dataVentas
