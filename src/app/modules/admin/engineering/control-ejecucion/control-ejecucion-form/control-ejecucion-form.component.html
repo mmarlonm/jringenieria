@@ -991,8 +991,12 @@
                       </div>
                     </ng-container>
 
+                    <!-- SSMA › Registro de incidentes: fichas con solución aplicada (no archivos sueltos) -->
+                    <app-ssma-registro-resumen *ngIf="esRegistroIncidentes(cat.nombre)"
+                      [idSeguimiento]="idSeguimiento" [proyecto]="nombreProyecto"></app-ssma-registro-resumen>
+
                     <!-- Empty state -->
-                    <div *ngIf="getFilesByCategory(cat.nombre).length === 0 && (!activeSubcarpetas[cat.nombre] ? getSubcarpetasByCategory(cat.nombre).length === 0 : true) && !isUploading[cat.nombre]"
+                    <div *ngIf="!esRegistroIncidentes(cat.nombre) && getFilesByCategory(cat.nombre).length === 0 && (!activeSubcarpetas[cat.nombre] ? getSubcarpetasByCategory(cat.nombre).length === 0 : true) && !isUploading[cat.nombre]"
                       (click)="triggerFileInput(cat.nombre)"
                       class="flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:text-indigo-600 rounded-xl cursor-pointer transition-all bg-slate-50/50 hover:bg-indigo-50/20 group select-none">
                       <mat-icon
@@ -1004,7 +1008,7 @@
                     </div>
 
                     <!-- List Files inside active folder/root -->
-                    <div *ngFor="let file of getFilesByCategory(cat.nombre); trackBy: trackByFileName"
+                    <div *ngFor="let file of (esRegistroIncidentes(cat.nombre) ? [] : getFilesByCategory(cat.nombre)); trackBy: trackByFileName"
                       class="flex items-center justify-between p-3 bg-slate-50 hover:bg-indigo-50/50 border border-slate-100 rounded-xl transition-all group">
                       <span class="text-xs font-bold text-slate-700 truncate pr-2 flex-auto"
                         [title]="file.nombreArchivo">

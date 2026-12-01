@@ -1,4 +1,7 @@
-import { Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef, OnDestroy, Optional } from '@angular/core';
+import { ChatIaService } from 'app/core/services/chat-ia.service';
+import { SsmaRegistroResumenComponent } from './ssma/ssma-registro-resumen.component';
+import { SSMA_NOMBRE_APARTADO, SSMA_SUBCARPETA_INCIDENTES } from './ssma/ssma.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -51,6 +54,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
   selector: 'app-control-ejecucion-form',
   standalone: true,
   imports: [
+    SsmaRegistroResumenComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
@@ -178,7 +182,25 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
   // Subfolders tracking: Key is Category (Apartado) name, Value is the active subfolder name (null or empty string means root category)
   activeSubcarpetas: { [key: string]: string } = {};
 
+  /** Subcarpetas que el API declara para un apartado (p. ej. las 4 de «Seguridad, salud y medio ambiente»). */
+  subcarpetasPredeterminadas(categoryName: string): string[] {
+    const ap = (this.apartados || []).find((a) => a.nombre === categoryName);
+    return Array.isArray(ap?.subcarpetasPredeterminadas) ? ap.subcarpetasPredeterminadas : [];
+  }
+
+  /** ¿La subcarpeta abierta es el «Registro de incidentes» de SSMA? Ahí hay fichas, no archivos sueltos. */
+  esRegistroIncidentes(categoryName: string): boolean {
+    return categoryName === SSMA_NOMBRE_APARTADO && this.activeSubcarpetas[categoryName] === SSMA_SUBCARPETA_INCIDENTES;
+  }
+
+  /** Título del proyecto para los diálogos y el contexto de la IA. */
+  get nombreProyecto(): string {
+    const e: any = this.ejecucion || {};
+    return [e.tituloProyecto || e.actividad, e.empresa].filter((x) => !!x).join(' · ') || `Proyecto #${this.idSeguimiento}`;
+  }
+
   getSubcarpetasByCategory(categoryName: string): string[] {
+    const predeterminadas = this.subcarpetasPredeterminadas(categoryName);
     const list = new Set<string>();
     for (const a of this.archivos) {
       if (a.tipo === categoryName && a.nombreArchivo && a.nombreArchivo.includes('/')) {
@@ -188,7 +210,8 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
         }
       }
     }
-    return Array.from(list).sort();
+    const delArchivo = Array.from(list).filter((f) => !predeterminadas.includes(f)).sort();
+    return [...predeterminadas, ...delArchivo];
   }
 
   getFilesByCategory(categoryName: string): any[] {
@@ -262,7 +285,19 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
     this._cdr.markForCheck();
   }
 
+  private avisarRegistroIncidentes(): void {
+    Swal.fire({
+      icon: 'info',
+      title: 'Registra el incidente',
+      text: 'Las evidencias se adjuntan en la ficha de cada incidente: abre el registro y usa «Nuevo incidente».'
+    });
+  }
+
   triggerFileInput(categoryName: string): void {
+    if (this.esRegistroIncidentes(categoryName)) {
+      this.avisarRegistroIncidentes();
+      return;
+    }
     const inputElement = document.getElementById('fileInput-' + categoryName) as HTMLInputElement;
     if (inputElement) {
       inputElement.click();
@@ -296,6 +331,11 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
     event.stopPropagation();
     this.isDragOver[categoryName] = false;
     this._cdr.markForCheck();
+
+    if (this.esRegistroIncidentes(categoryName)) {
+      this.avisarRegistroIncidentes();
+      return;
+    }
 
     if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
       const droppedFiles = event.dataTransfer.files;
@@ -361,8 +401,25 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
     private _engineeringService: EngineeringService,
     private _usersService: UsersService,
     private _subcontratacionService: SubcontratacionService,
-    private _cdr: ChangeDetectorRef
+    private _cdr: ChangeDetectorRef,
+    @Optional() private _chatIa?: ChatIaService
   ) {}
+
+  /** Le dice a Rayito en qué proyecto está el usuario; el API busca incidentes parecidos con lo que pregunte. */
+  actualizarContextoIa(): void {
+    if (!this._chatIa) return;
+    const e: any = this.ejecucion || {};
+    this._chatIa.setContext('Seguimiento de Proyectos', {
+      proyecto: {
+        idSeguimiento: this.idSeguimiento,
+        titulo: e.tituloProyecto || null,
+        empresa: e.empresa || null,
+        actividad: e.actividad || null,
+        tipo: e.tipo || null
+      },
+      nota: 'El usuario está en el expediente de un proyecto. Si describe un problema o error, se consultan los incidentes de SSMA con solución aplicada.'
+    });
+  }
 
   loadEquiposDisponibles(): void {
     this._subcontratacionService.getEquiposDisponibles().subscribe({
@@ -392,6 +449,7 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this._chatIa?.clearContext();
     this._unsubscribeAll.next(null);
     this._unsubscribeAll.complete();
   }
@@ -685,6 +743,7 @@ export class ControlEjecucionFormComponent implements OnInit, OnDestroy {
             ordenCompraArchivo: found.ordenCompraArchivo || ''
           });
           this.ocFileName = found.ordenCompraArchivo || '';
+          this.actualizarContextoIa();
         }
         
         this.loadFiles();
