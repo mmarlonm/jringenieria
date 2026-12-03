@@ -211,7 +211,7 @@ describe('SurveysListComponent — Respuestas unificadas (Tarea C1)', () => {
 
         const texto = await (blobGenerado as any).text();
         const primeraLinea = texto.split('\n')[0].replace(/^\uFEFF/, '').trim();
-        expect(primeraLinea).toBe('ID,Tipo,Formulario,Cliente,Empresa,Correo,Teléfono,Cargo,Calificación,Fecha');
+        expect(primeraLinea).toBe('ID,Tipo,Formulario,Cliente,Empresa,Correo,Teléfono,Cargo,Calificación,Sucursal,Fecha');
     });
 
     // ---- Revisión de Claude: carreras, botón real, medianoche y sin camino al endpoint viejo ----
@@ -333,5 +333,41 @@ describe('SurveysListComponent — Respuestas unificadas (Tarea C1)', () => {
         expect(component.contarRespuestasDeFormulario(99)).toBe(0);
         expect(component.contarRespuestasHeredadas()).toBe(1);
     });
-});
 
+    it('Filtra_las_respuestas_por_sucursal_y_Todas_las_muestra_completas', () => {
+        const ra: EncuestaRespuestaResumenDto = { ...respDinamica, id: 21, sucursal: 1 };
+        const rb: EncuestaRespuestaResumenDto = { ...respDinamica, id: 22, sucursal: 2 };
+        const rc: EncuestaRespuestaResumenDto = { ...respDinamica, id: 23, sucursal: null };
+        component.respuestasList = [ra, rb, rc];
+
+        component.filtroSucursalRespuesta = null;
+        expect(component.respuestasFiltradas.length).toBe(3);
+
+        component.filtroSucursalRespuesta = 2;
+        expect(component.respuestasFiltradas.map(r => r.id)).toEqual([22]);
+
+        component.filtroSucursalRespuesta = 3;
+        expect(component.respuestasFiltradas.length).toBe(0);
+    });
+
+    it('La_barra_de_respuestas_tiene_el_selector_de_sucursal', () => {
+        component.subTabListado = 'respuestas';
+        fixture.detectChanges();
+        const select = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="filtro-sucursal-respuestas"]') as HTMLSelectElement;
+        expect(select).not.toBeNull();
+        const textos = Array.from(select.options).map(o => o.textContent!.trim());
+        expect(textos).toEqual(['Todas las sucursales', 'Querétaro', 'Puebla', 'Pachuca']);
+    });
+
+    it('Exportar_con_una_encuesta_y_sucursal_descarga_solo_esa_sucursal', () => {
+        component.formulariosList = [{ id: 1, titulo: 'Encuesta Q4' } as any];
+        component.filtroFormularioId = 1;
+        component.respuestasList = [{ ...respDinamica, id: 21, sucursal: 1 }, { ...respDinamica, id: 22, sucursal: 2 }];
+        component.filtroSucursalRespuesta = 2;
+        spyOn(component, 'descargarRespuestasEncuesta');
+
+        component.exportarRespuestasExcel();
+
+        expect(component.descargarRespuestasEncuesta).toHaveBeenCalledWith(component.formulariosList[0], new Set([22]), 2);
+    });
+});

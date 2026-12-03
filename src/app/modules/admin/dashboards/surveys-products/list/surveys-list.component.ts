@@ -163,6 +163,8 @@ export class SurveysListComponent implements OnInit, OnDestroy {
     filtroTipo: 'todos' | 'producto' | 'servicio' = 'todos';
 
     filtroTipoRespuesta: 'todos' | 'producto' | 'servicio' = 'todos';
+    /** Sucursal elegida en la pestaña de respuestas; null = todas. */
+    filtroSucursalRespuesta: number | null = null;
 
     filtroFormularioId: number | 'todos' = 'todos';
 
@@ -1715,7 +1717,9 @@ export class SurveysListComponent implements OnInit, OnDestroy {
                 (this.filtroFormularioId === 0 && r.origen === 'heredada') ||
                 (r.formularioId === this.filtroFormularioId);
 
-            return matchesText && matchesTipo && matchesFormulario;
+            const matchesSucursal = this.filtroSucursalRespuesta === null || r.sucursal === this.filtroSucursalRespuesta;
+
+            return matchesText && matchesTipo && matchesFormulario && matchesSucursal;
         });
     }
 
@@ -2112,13 +2116,17 @@ export class SurveysListComponent implements OnInit, OnDestroy {
             const form = this.formulariosList.find(f => f.id === this.filtroFormularioId);
             if (form) {
                 const idsFiltrados = new Set(this.respuestasFiltradas.map(r => r.id));
-                this.descargarRespuestasEncuesta(form, idsFiltrados);
+                if (this.filtroSucursalRespuesta === null) {
+                    this.descargarRespuestasEncuesta(form, idsFiltrados);
+                } else {
+                    this.descargarRespuestasEncuesta(form, idsFiltrados, this.filtroSucursalRespuesta);
+                }
                 return;
             }
         }
 
         // Exportación general estándar (cuando se exportan múltiples encuestas combinadas o heredadas)
-        const headers = ['ID', 'Tipo', 'Formulario', 'Cliente', 'Empresa', 'Correo', 'Teléfono', 'Cargo', 'Calificación', 'Fecha'];
+        const headers = ['ID', 'Tipo', 'Formulario', 'Cliente', 'Empresa', 'Correo', 'Teléfono', 'Cargo', 'Calificación', 'Sucursal', 'Fecha'];
         const escapeCsv = (val: string | number | null | undefined): string => {
             if (val === null || val === undefined) return '';
             const str = String(val);
@@ -2138,6 +2146,7 @@ export class SurveysListComponent implements OnInit, OnDestroy {
             escapeCsv(r.telefono || ''),
             escapeCsv(r.cargo || ''),
             r.calificacion != null ? Number(r.calificacion).toFixed(1) : '',
+            this.nombreSucursalEncuesta(r.sucursal),
             escapeCsv(this.formatearFechaMexico(r.fechaRegistro))
         ]);
 

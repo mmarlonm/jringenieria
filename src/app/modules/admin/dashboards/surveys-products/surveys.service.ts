@@ -197,6 +197,8 @@ export interface EncuestaRespuestaResumenDto {
     cargo?: string | null;
     calificacion?: number | null;
     fechaRegistro: string;
+    /** 1 Querétaro, 2 Puebla, 3 Pachuca; vacío si la respuesta no la registró. */
+    sucursal?: number | null;
 }
 
 export interface EncuestaRespuestaCampoDto {
