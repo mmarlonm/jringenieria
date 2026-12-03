@@ -30,13 +30,15 @@
     <!-- Fecha Inicio -->
     <mat-form-field appearance="outline" class="w-full fuse-mat-no-subscript">
       <mat-label>Fecha inicio</mat-label>
-      <input matInput type="date" [(ngModel)]="desde" (change)="cargarReporte()" [disabled]="!formularioId || cargando">
+      <input #campoDesde matInput type="date" [(ngModel)]="desde" (change)="cargarReporte()" [disabled]="!formularioId || cargando">
+      <button mat-icon-button matSuffix type="button" [appAbrirCalendario]="campoDesde" aria-label="Abrir calendario" title="Abrir calendario" class="w-7 h-7 min-h-7 text-secondary hover:text-primary cursor-pointer"><mat-icon class="icon-size-4">calendar_today</mat-icon></button>
     </mat-form-field>
 
     <!-- Fecha Fin -->
     <mat-form-field appearance="outline" class="w-full fuse-mat-no-subscript">
       <mat-label>Fecha fin</mat-label>
-      <input matInput type="date" [(ngModel)]="hasta" (change)="cargarReporte()" [disabled]="!formularioId || cargando">
+      <input #campoHasta matInput type="date" [(ngModel)]="hasta" (change)="cargarReporte()" [disabled]="!formularioId || cargando">
+      <button mat-icon-button matSuffix type="button" [appAbrirCalendario]="campoHasta" aria-label="Abrir calendario" title="Abrir calendario" class="w-7 h-7 min-h-7 text-secondary hover:text-primary cursor-pointer"><mat-icon class="icon-size-4">calendar_today</mat-icon></button>
     </mat-form-field>
 
     <!-- Botón Limpiar Fechas -->

@@ -49,11 +49,13 @@ export interface AccesoPorUsuario {
         roles: string[];
     }[];
 }
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
     selector: 'app-reportes',
     standalone: true,
     imports: [
+        AbrirCalendarioDirective,
         CommonModule,
         FormsModule,
         MatIconModule,

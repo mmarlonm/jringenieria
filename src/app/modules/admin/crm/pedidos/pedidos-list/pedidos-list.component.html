@@ -36,12 +36,14 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 mt-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
                 <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Desde</mat-label>
-                    <input matInput type="date" [(ngModel)]="filtros.desde" (ngModelChange)="aplicarFiltros()" data-testid="filtro-desde" />
+                    <input #campoDesde matInput type="date" [(ngModel)]="filtros.desde" (ngModelChange)="aplicarFiltros()" data-testid="filtro-desde" />
+                    <button mat-icon-button matSuffix type="button" [appAbrirCalendario]="campoDesde" aria-label="Abrir calendario" title="Abrir calendario" class="w-7 h-7 min-h-7 text-secondary hover:text-primary cursor-pointer"><mat-icon class="icon-size-4">calendar_today</mat-icon></button>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Hasta</mat-label>
-                    <input matInput type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="aplicarFiltros()" data-testid="filtro-hasta" />
+                    <input #campoHasta matInput type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="aplicarFiltros()" data-testid="filtro-hasta" />
+                    <button mat-icon-button matSuffix type="button" [appAbrirCalendario]="campoHasta" aria-label="Abrir calendario" title="Abrir calendario" class="w-7 h-7 min-h-7 text-secondary hover:text-primary cursor-pointer"><mat-icon class="icon-size-4">calendar_today</mat-icon></button>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="w-full">

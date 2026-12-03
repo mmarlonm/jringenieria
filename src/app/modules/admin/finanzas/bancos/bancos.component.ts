@@ -31,12 +31,14 @@ const ETIQUETA_FORMATO: Record<HojaInfo['formatoDetectado'], string> = {
     BancoB: 'Movimientos bancarios (formato B)',
     Desconocido: 'Formato no reconocido'
 };
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
     selector: 'app-finanzas-bancos',
     standalone: true,
     templateUrl: './bancos.component.html',
     imports: [
+        AbrirCalendarioDirective,
         CurrencyPipe,
         DatePipe,
         FormsModule,

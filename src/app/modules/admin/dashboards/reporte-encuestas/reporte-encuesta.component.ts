@@ -16,12 +16,14 @@ import { ReporteEncuestaService } from './reporte-encuesta.service';
 import { FormularioReporteResumenDto, ReporteEncuestaDetalleDto } from './reporte-encuesta.types';
 import { PreguntaReporteComponent } from '../../eventos/reporte-respuestas/pregunta-reporte.component';
 import { opcionesPorDia } from '../../eventos/reporte-respuestas/reporte-respuestas.charts';
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
     selector: 'app-reporte-encuesta',
     templateUrl: './reporte-encuesta.component.html',
     standalone: true,
     imports: [
+        AbrirCalendarioDirective,
         CommonModule,
         FormsModule,
         HighchartsChartModule,

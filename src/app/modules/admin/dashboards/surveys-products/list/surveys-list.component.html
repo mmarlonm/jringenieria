@@ -2386,6 +2386,28 @@ SECCIÓN 2: EVALUACIÓN DE CALIDAD TÉCNICA
                     </div>
                 </div>
 
+                <!-- FILTRO POR SUCURSAL (aplica a las respuestas que se descargan) -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2" data-testid="filtro-sucursal-descarga">
+                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200 flex-shrink-0">Sucursal de las respuestas:</span>
+                    <div class="inline-flex flex-wrap p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl">
+                        <button type="button"
+                                (click)="filtroSucursalModalDescarga = null"
+                                data-testid="sucursal-todas"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                [ngClass]="filtroSucursalModalDescarga === null ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'">
+                            Todas
+                        </button>
+                        <button *ngFor="let suc of sucursalesDescarga"
+                                type="button"
+                                (click)="filtroSucursalModalDescarga = suc.id"
+                                [attr.data-testid]="'sucursal-' + suc.id"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                [ngClass]="filtroSucursalModalDescarga === suc.id ? 'bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'">
+                            {{ suc.nombre }}
+                        </button>
+                    </div>
+                </div>
+
                 <!-- BARRA DE SELECCIÓN RÁPIDA -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                     <div class="flex items-center gap-2">

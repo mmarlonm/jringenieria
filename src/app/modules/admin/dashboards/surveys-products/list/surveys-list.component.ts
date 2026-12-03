@@ -239,6 +239,13 @@ export class SurveysListComponent implements OnInit, OnDestroy {
     modalDescargarRespuestasAbierto = false;
     filtroTipoModalDescarga: 'todos' | 'producto' | 'servicio' = 'todos';
     busquedaModalDescarga = '';
+    /** Sucursal elegida en el modal de descarga; null = todas. Los ids son los que guarda la encuesta pública. */
+    readonly sucursalesDescarga: { id: number; nombre: string }[] = [
+        { id: 1, nombre: 'Querétaro' },
+        { id: 2, nombre: 'Puebla' },
+        { id: 3, nombre: 'Pachuca' }
+    ];
+    filtroSucursalModalDescarga: number | null = null;
     encuestasSeleccionadas = new Set<number>();
     descargandoRespuestasDetalladas = false;
 
@@ -1776,6 +1783,7 @@ export class SurveysListComponent implements OnInit, OnDestroy {
     abrirModalDescargarRespuestas(): void {
         this.busquedaModalDescarga = '';
         this.filtroTipoModalDescarga = 'todos';
+        this.filtroSucursalModalDescarga = null;
         this.modalDescargarRespuestasAbierto = true;
         // Si no hay encuestas seleccionadas previamente, preseleccionamos las que tienen respuestas
         if (this.encuestasSeleccionadas.size === 0) {
@@ -1840,15 +1848,19 @@ export class SurveysListComponent implements OnInit, OnDestroy {
         const seleccionadas = this.formulariosList.filter(f => this.encuestasSeleccionadas.has(f.id));
         this.cerrarModalDescargarRespuestas();
 
+        const sucursal = this.filtroSucursalModalDescarga;
+        const descargar = (f: FormularioProductoDto) =>
+            sucursal == null ? this.descargarRespuestasEncuesta(f) : this.descargarRespuestasEncuesta(f, undefined, sucursal);
+
         if (seleccionadas.length === 1) {
-            this.descargarRespuestasEncuesta(seleccionadas[0]);
+            descargar(seleccionadas[0]);
             return;
         }
 
         this._snackBar.open(`Descargando respuestas de ${seleccionadas.length} encuestas seleccionadas...`, '', { duration: 2500 });
         seleccionadas.forEach((f, idx) => {
             setTimeout(() => {
-                this.descargarRespuestasEncuesta(f);
+                descargar(f);
             }, idx * 600);
         });
     }
@@ -1893,6 +1905,10 @@ export class SurveysListComponent implements OnInit, OnDestroy {
         return col ? (col.etiqueta || col.valor) : valStr;
     }
 
+    nombreSucursalEncuesta(id: number | null | undefined): string {
+        return this.sucursalesDescarga.find(s => s.id === id)?.nombre ?? '—';
+    }
+
     construirCsvRespuestasDetalladas(form: FormularioProductoDto, respuestas: FormularioProductoRespuestaDetalleDto[]): string {
         let campos: CampoConfig[] = [];
         try {
@@ -1911,7 +1927,8 @@ export class SurveysListComponent implements OnInit, OnDestroy {
             'Correo Electrónico',
             'Teléfono',
             'Cargo / Puesto',
-            'Calificación General'
+            'Calificación General',
+            'Sucursal'
         ];
 
         interface ColumnaDinamica {
@@ -1994,7 +2011,8 @@ export class SurveysListComponent implements OnInit, OnDestroy {
                 email,
                 telefono,
                 cargo,
-                calif
+                calif,
+                this.nombreSucursalEncuesta(r.sucursal)
             ];
 
             const dynamicVals = columnasDinamicas.map(col => {
@@ -2035,7 +2053,7 @@ export class SurveysListComponent implements OnInit, OnDestroy {
         return '\uFEFF' + [allHeaders.map(escapeCsv).join(','), ...rows.map(row => row.join(','))].join('\n');
     }
 
-    descargarRespuestasEncuesta(form: FormularioProductoDto, idsFiltrados?: Set<number>): void {
+    descargarRespuestasEncuesta(form: FormularioProductoDto, idsFiltrados?: Set<number>, sucursalId?: number | null): void {
         if (!form) return;
         this.descargandoRespuestasDetalladas = true;
         this._snackBar.open(`Generando reporte de "${form.titulo}"...`, '', { duration: 1500 });
@@ -2049,9 +2067,12 @@ export class SurveysListComponent implements OnInit, OnDestroy {
                     if (idsFiltrados && idsFiltrados.size > 0) {
                         lista = lista.filter(r => idsFiltrados.has(r.id));
                     }
+                    if (sucursalId != null) {
+                        lista = lista.filter(r => r.sucursal === sucursalId);
+                    }
 
                     if (lista.length === 0) {
-                        this._snackBar.open(`"${form.titulo}" no tiene respuestas registradas para descargar`, 'Cerrar', { duration: 3000 });
+                        this._snackBar.open(`"${form.titulo}" no tiene respuestas registradas${sucursalId != null ? ' en ' + this.nombreSucursalEncuesta(sucursalId) : ''} para descargar`, 'Cerrar', { duration: 3000 });
                         this._cdr.markForCheck();
                         return;
                     }
@@ -2062,7 +2083,10 @@ export class SurveysListComponent implements OnInit, OnDestroy {
                         .replace(/[^a-z0-9]+/g, '_')
                         .replace(/^_+|_+$/g, '');
                     const fecha = new Date().toISOString().slice(0, 10);
-                    const nombreArchivo = `Respuestas_${slugLimpio}_${fecha}.csv`;
+                    const sufijoSucursal = sucursalId != null
+                        ? '_' + this.nombreSucursalEncuesta(sucursalId).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+                        : '';
+                    const nombreArchivo = `Respuestas_${slugLimpio}${sufijoSucursal}_${fecha}.csv`;
 
                     this.descargarArchivoCsv(csvContent, nombreArchivo);
                     this._snackBar.open(`Se descargaron ${lista.length} respuestas con todos sus campos`, 'OK', { duration: 3500 });

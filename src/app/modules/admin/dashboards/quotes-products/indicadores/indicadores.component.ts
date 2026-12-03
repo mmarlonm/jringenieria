@@ -30,12 +30,14 @@ const NOMBRES_MOTIVOS: Record<string, string> = {
   SinMotivo: 'Sin motivo especificado',
   Otro: 'Otro',
 };
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
   selector: 'app-indicadores',
   templateUrl: './indicadores.component.html',
   standalone: true,
   imports: [
+        AbrirCalendarioDirective,
     CommonModule,
     FormsModule,
     MatFormFieldModule,

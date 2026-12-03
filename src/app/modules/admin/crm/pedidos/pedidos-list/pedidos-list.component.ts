@@ -23,11 +23,13 @@ import {
     PedidoFiltros,
     ImportePorMoneda
 } from '../pedidos.types';
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
     selector: 'app-pedidos-list',
     standalone: true,
     imports: [
+        AbrirCalendarioDirective,
         CommonModule,
         FormsModule,
         ReactiveFormsModule,

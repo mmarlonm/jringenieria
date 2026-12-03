@@ -320,4 +320,84 @@ describe('SurveysListComponent — Descarga de Respuestas Detalladas de Encuesta
             new Set([201])
         );
     });
+    describe('filtro por sucursal', () => {
+        const conSucursal: FormularioProductoRespuestaDetalleDto[] = [
+            { ...respuestasMock[0], id: 301, sucursal: 1 },
+            { ...respuestasMock[1], id: 302, sucursal: 2 },
+            { ...respuestasMock[1], id: 303, sucursal: 3 },
+            { ...respuestasMock[1], id: 304, sucursal: undefined }
+        ];
+
+        it('el CSV trae la columna Sucursal con el nombre, o — si no hay', () => {
+            const filas = component.construirCsvRespuestasDetalladas(formMock2026, conSucursal).split('\n');
+            expect(filas[0]).toContain('Calificación General,Sucursal');
+            expect(filas[1]).toContain(',9.5,Querétaro,');
+            expect(filas[2]).toContain(',8.0,Puebla,');
+            expect(filas[3]).toContain(',8.0,Pachuca,');
+            expect(filas[4]).toContain(',8.0,—,');
+        });
+
+        it('descarga solo las respuestas de la sucursal elegida y lo indica en el nombre del archivo', () => {
+            servicio.getRespuestasFormulario.and.returnValue(of(conSucursal));
+            const csvEspia = spyOn(component, 'descargarArchivoCsv');
+
+            component.descargarRespuestasEncuesta(formMock2026, undefined, 2);
+
+            const [csv, nombre] = csvEspia.calls.mostRecent().args;
+            expect(csv).toContain('#302');
+            expect(csv).not.toContain('#301');
+            expect(csv).not.toContain('#303');
+            expect(csv).not.toContain('#304');
+            expect(nombre).toContain('Respuestas_encuesta_clientes_2026_puebla_');
+            expect(snackBarSpy.open).toHaveBeenCalledWith(jasmine.stringMatching(/Se descargaron 1 respuestas/), 'OK', jasmine.any(Object));
+        });
+
+        it('sin sucursal elegida descarga todas, sin sufijo en el nombre', () => {
+            servicio.getRespuestasFormulario.and.returnValue(of(conSucursal));
+            const csvEspia = spyOn(component, 'descargarArchivoCsv');
+
+            component.descargarRespuestasEncuesta(formMock2026);
+
+            const [csv, nombre] = csvEspia.calls.mostRecent().args;
+            ['#301', '#302', '#303', '#304'].forEach((id) => expect(csv).toContain(id));
+            expect(nombre).toMatch(/^Respuestas_encuesta_clientes_2026_\d{4}-/);
+        });
+
+        it('si la sucursal no tiene respuestas lo dice con su nombre y no descarga', () => {
+            servicio.getRespuestasFormulario.and.returnValue(of([conSucursal[0]]));
+            const csvEspia = spyOn(component, 'descargarArchivoCsv');
+
+            component.descargarRespuestasEncuesta(formMock2026, undefined, 3);
+
+            expect(csvEspia).not.toHaveBeenCalled();
+            expect(snackBarSpy.open).toHaveBeenCalledWith(jasmine.stringMatching(/no tiene respuestas registradas en Pachuca/), 'Cerrar', jasmine.any(Object));
+        });
+
+        it('el modal pasa la sucursal elegida a cada descarga y al abrirse vuelve a Todas', fakeAsync(() => {
+            component.formulariosList = [formMock2026, formMockServicio];
+            component.abrirModalDescargarRespuestas();
+            component.filtroSucursalModalDescarga = 1;
+            spyOn(component, 'descargarRespuestasEncuesta');
+
+            component.descargarRespuestasSeleccionadas();
+            tick(10);
+            expect(component.descargarRespuestasEncuesta).toHaveBeenCalledWith(formMock2026, undefined, 1);
+            tick(700);
+            expect(component.descargarRespuestasEncuesta).toHaveBeenCalledWith(formMockServicio, undefined, 1);
+
+            component.abrirModalDescargarRespuestas();
+            expect(component.filtroSucursalModalDescarga).toBeNull();
+        }));
+
+        it('el modal muestra los botones de sucursal y al pulsar uno lo marca', () => {
+            component.abrirModalDescargarRespuestas();
+            fixture.detectChanges();
+            const html = fixture.nativeElement as HTMLElement;
+            expect(html.querySelector('[data-testid="filtro-sucursal-descarga"]')).not.toBeNull();
+            (html.querySelector('[data-testid="sucursal-3"]') as HTMLElement).click();
+            expect(component.filtroSucursalModalDescarga).toBe(3);
+            (html.querySelector('[data-testid="sucursal-todas"]') as HTMLElement).click();
+            expect(component.filtroSucursalModalDescarga).toBeNull();
+        });
+    });
 });

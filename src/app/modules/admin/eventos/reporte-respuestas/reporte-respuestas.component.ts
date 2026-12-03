@@ -22,12 +22,14 @@ export interface GrupoFormularios {
   evento: string;
   formularios: FormularioRegistroAdminDto[];
 }
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
   selector: 'eventos-reporte-respuestas',
   templateUrl: './reporte-respuestas.component.html',
   standalone: true,
   imports: [
+        AbrirCalendarioDirective,
     CommonModule,
     FormsModule,
     HighchartsChartModule,

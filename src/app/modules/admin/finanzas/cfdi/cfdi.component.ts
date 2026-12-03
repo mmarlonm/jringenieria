@@ -38,12 +38,14 @@ const TIPOS = [
     { valor: 'P', texto: 'Pago' },
     { valor: 'N', texto: 'Nómina' }
 ];
+import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
 @Component({
     selector: 'app-finanzas-cfdi',
     standalone: true,
     templateUrl: './cfdi.component.html',
     imports: [
+        AbrirCalendarioDirective,
         CurrencyPipe,
         DatePipe,
         FormsModule,
