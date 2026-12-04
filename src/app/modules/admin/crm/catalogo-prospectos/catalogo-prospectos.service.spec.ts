@@ -29,6 +29,14 @@ describe('CatalogoProspectosService', () => {
         r.flush({ items: [], total: 0, page: 2, size: 25 });
     });
 
+    it('Listar_manda_el_nombre_de_la_expo', () => {
+        servicio.listar({ origen: 'Expo', nombreExpo: 'Expo Pack' }).subscribe();
+        const r = http.expectOne((x) => x.url === base);
+        expect(r.request.params.get('origen')).toBe('Expo');
+        expect(r.request.params.get('nombreExpo')).toBe('Expo Pack');
+        r.flush({ items: [], total: 0, page: 1, size: 25 });
+    });
+
     it('Listar_sin_filtros_no_manda_parametros_y_soloVencidos_falso_se_omite', () => {
         servicio.listar({ soloVencidos: false }).subscribe();
         const r = http.expectOne((x) => x.url === base);

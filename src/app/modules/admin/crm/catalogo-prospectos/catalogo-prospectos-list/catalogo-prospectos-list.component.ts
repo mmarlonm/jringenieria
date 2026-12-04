@@ -51,6 +51,7 @@ export class CatalogoProspectosListComponent implements OnInit, OnDestroy {
     estatus = new FormControl('Activo', { nonNullable: true });
     asesor = new FormControl<number | null>(null);
     origen = new FormControl('', { nonNullable: true });
+    nombreExpo = new FormControl('', { nonNullable: true });
     unidad = new FormControl('', { nonNullable: true });
     soloVencidos = new FormControl(false, { nonNullable: true });
 
@@ -72,6 +73,7 @@ export class CatalogoProspectosListComponent implements OnInit, OnDestroy {
             this.estatus.value !== 'Activo',
             this.asesor.value != null,
             this.origen.value !== '',
+            this.nombreExpo.value !== '',
             this.unidad.value !== '',
             this.soloVencidos.value
         ].filter(Boolean).length;
@@ -82,7 +84,11 @@ export class CatalogoProspectosListComponent implements OnInit, OnDestroy {
         this.usersService.getUsers().subscribe({ next: (u) => { this.usuarios = u || []; this.cdr.markForCheck(); } });
 
         this.texto.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destruir$)).subscribe(() => this.buscar());
-        [this.estatus, this.asesor, this.origen, this.unidad, this.soloVencidos].forEach((c) =>
+        // La expo solo filtra con origen «Expo»: al cambiar de origen se suelta.
+        this.origen.valueChanges.pipe(takeUntil(this.destruir$)).subscribe((o) => {
+            if (o !== 'Expo') this.nombreExpo.setValue('', { emitEvent: false });
+        });
+        [this.estatus, this.asesor, this.origen, this.nombreExpo, this.unidad, this.soloVencidos].forEach((c) =>
             (c as FormControl<any>).valueChanges.pipe(takeUntil(this.destruir$)).subscribe(() => this.buscar())
         );
         this.cargar();
@@ -106,6 +112,7 @@ export class CatalogoProspectosListComponent implements OnInit, OnDestroy {
             estatus: this.estatus.value,
             asesorUsuarioId: this.asesor.value,
             origen: this.origen.value,
+            nombreExpo: this.nombreExpo.value,
             unidadNegocio: this.unidad.value,
             soloVencidos: this.soloVencidos.value,
             page: this.page,
@@ -148,10 +155,20 @@ export class CatalogoProspectosListComponent implements OnInit, OnDestroy {
         this.estatus.setValue('Convertido');
     }
 
+    /** Pulsar una expo del panel muestra sus prospectos (de cualquier estatus). */
+    verExpo(nombre: string): void {
+        this.mostrarFiltros = true;
+        this.soloVencidos.setValue(false, { emitEvent: false });
+        this.estatus.setValue('', { emitEvent: false });
+        this.origen.setValue('Expo', { emitEvent: false });
+        this.nombreExpo.setValue(nombre);
+    }
+
     limpiarFiltros(): void {
         this.texto.setValue('', { emitEvent: false });
         this.asesor.setValue(null, { emitEvent: false });
         this.origen.setValue('', { emitEvent: false });
+        this.nombreExpo.setValue('', { emitEvent: false });
         this.unidad.setValue('', { emitEvent: false });
         this.soloVencidos.setValue(false, { emitEvent: false });
         this.estatus.setValue('Activo');

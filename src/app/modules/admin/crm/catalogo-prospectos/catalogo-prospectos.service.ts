@@ -23,6 +23,8 @@ export interface CatalogoProspecto {
     telefono?: string | null;
     email?: string | null;
     origen: string;
+    /** Solo si el origen es «Expo». */
+    nombreExpo?: string | null;
     fechaPrimerContacto: string;
     unidadNegocioInteres: string;
     asesorUsuarioId: number;
@@ -59,6 +61,14 @@ export interface CatalogoProspectosResumen {
     proximosSieteDias: number;
     convertidos: number;
     descartados: number;
+    /** Cuántos prospectos dejó cada expo y cuántos ya son lead (la que más dejó primero). */
+    porExpo?: CatalogoExpoConteo[];
+}
+
+export interface CatalogoExpoConteo {
+    nombreExpo: string;
+    total: number;
+    convertidos: number;
 }
 
 export interface CatalogoProspectosCatalogos {
@@ -76,6 +86,8 @@ export interface CatalogoProspectoGuardar {
     telefono?: string | null;
     email?: string | null;
     origen: string;
+    /** Obligatorio si el origen es «Expo». */
+    nombreExpo?: string | null;
     /** yyyy-MM-dd */
     fechaPrimerContacto?: string | null;
     unidadNegocioInteres: string;
@@ -109,6 +121,7 @@ export interface CatalogoFiltro {
     estatus?: string;
     asesorUsuarioId?: number | null;
     origen?: string;
+    nombreExpo?: string;
     unidadNegocio?: string;
     soloVencidos?: boolean;
     page?: number;
@@ -134,6 +147,7 @@ export class CatalogoProspectosService {
         poner('estatus', filtro.estatus);
         poner('asesorUsuarioId', filtro.asesorUsuarioId);
         poner('origen', filtro.origen);
+        poner('nombreExpo', filtro.nombreExpo);
         poner('unidadNegocio', filtro.unidadNegocio);
         poner('soloVencidos', filtro.soloVencidos);
         poner('page', filtro.page);

@@ -138,6 +138,30 @@ describe('CatalogoProspectosListComponent', () => {
         expect(c.estatus.value).toBe('Activo');
     });
 
+    it('El_panel_por_expo_cuenta_cada_expo_y_al_pulsarla_filtra_sus_prospectos', () => {
+        montar([prospecto({ nombreExpo: 'Expo Eléctrica 2026' })]);
+        servicio.resumen.and.returnValue(of({ activos: 2, vencidos: 1, proximosSieteDias: 0, convertidos: 4, descartados: 1,
+            porExpo: [{ nombreExpo: 'Expo Eléctrica 2026', total: 5, convertidos: 2 }, { nombreExpo: 'Expo Pack', total: 1, convertidos: 0 }] }));
+        const c = fixture.componentInstance;
+        c.cargar();
+        fixture.detectChanges();
+
+        expect(todos('fila-prospecto')[0].textContent).toContain('Expo Eléctrica 2026');
+        const chips = todos('chip-expo');
+        expect(chips.length).toBe(2);
+        expect(chips[0].textContent).toContain('5');
+        expect(chips[0].textContent).toContain('2 leads');
+
+        chips[1].click();
+        expect(servicio.listar).toHaveBeenCalledWith(jasmine.objectContaining({ origen: 'Expo', nombreExpo: 'Expo Pack', estatus: '', page: 1 }));
+        expect(c.filtrosActivos).toBe(3); // estatus, origen y expo
+
+        // cambiar de origen suelta la expo
+        c.origen.setValue('WhatsApp');
+        expect(c.nombreExpo.value).toBe('');
+        expect(servicio.listar).toHaveBeenCalledWith(jasmine.objectContaining({ origen: 'WhatsApp', nombreExpo: '' }));
+    });
+
     it('Sin_resultados_muestra_el_mensaje_de_lista_vacia', () => {
         montar([]);
         expect(q('lista-vacia')).not.toBeNull();

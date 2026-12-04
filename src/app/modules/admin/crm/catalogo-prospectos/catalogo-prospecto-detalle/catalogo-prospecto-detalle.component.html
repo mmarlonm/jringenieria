@@ -69,7 +69,7 @@
                 <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-x-4 gap-y-3 text-sm">
                     <div><dt class="text-xs text-slate-500">Teléfono</dt><dd>{{ p.telefono || '—' }}</dd></div>
                     <div><dt class="text-xs text-slate-500">Correo electrónico</dt><dd class="break-all">{{ p.email || '—' }}</dd></div>
-                    <div><dt class="text-xs text-slate-500">Origen del contacto</dt><dd>{{ p.origen }}</dd></div>
+                    <div><dt class="text-xs text-slate-500">Origen del contacto</dt><dd>{{ p.origen }}<span *ngIf="p.nombreExpo" data-testid="nombre-expo"> · {{ p.nombreExpo }}</span></dd></div>
                     <div><dt class="text-xs text-slate-500">Primer contacto</dt><dd>{{ p.fechaPrimerContacto | date: 'dd/MM/yyyy' }}</dd></div>
                     <div><dt class="text-xs text-slate-500">Unidad de negocio de interés</dt><dd>{{ p.unidadNegocioInteres }}</dd></div>
                     <div><dt class="text-xs text-slate-500">Asesor asignado</dt><dd>{{ p.asesorNombre || '—' }}</dd></div>

@@ -87,6 +87,16 @@ export interface ProspectoFormData {
                 <mat-datepicker #pPrimer></mat-datepicker>
             </mat-form-field>
 
+            <mat-form-field *ngIf="esExpo" appearance="outline" class="sm:col-span-2" subscriptSizing="dynamic">
+                <mat-label>Nombre de la expo</mat-label>
+                <input matInput formControlName="nombreExpo" maxlength="200" list="expos-prospectos" data-testid="campo-nombre-expo" />
+                <datalist id="expos-prospectos">
+                    <option *ngFor="let e of expos" [value]="e"></option>
+                </datalist>
+                <mat-hint>Escríbelo igual que las veces anteriores para contar bien cuántos deja cada expo.</mat-hint>
+                <mat-error>Indica en qué expo fue</mat-error>
+            </mat-form-field>
+
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Unidad de negocio de interés</mat-label>
                 <mat-select formControlName="unidadNegocioInteres" data-testid="campo-unidad">
@@ -132,6 +142,8 @@ export class ProspectoFormDialogComponent implements OnInit {
     readonly esEdicion: boolean;
     readonly hoy = new Date();
     usuarios: any[] = [];
+    /** Expos ya capturadas, como sugerencia para no escribirlas distinto. */
+    expos: string[] = [];
     guardando = false;
     error = '';
 
@@ -142,6 +154,7 @@ export class ProspectoFormDialogComponent implements OnInit {
         telefono: [''],
         email: ['', [Validators.email]],
         origen: ['', Validators.required],
+        nombreExpo: ['', Validators.maxLength(200)],
         fechaPrimerContacto: [new Date() as Date | null],
         unidadNegocioInteres: ['', Validators.required],
         asesorUsuarioId: [null as number | null, Validators.required],
@@ -161,18 +174,32 @@ export class ProspectoFormDialogComponent implements OnInit {
         this.esEdicion = !!data.prospecto;
     }
 
+    get esExpo(): boolean {
+        return this.form.controls.origen.value === 'Expo';
+    }
+
     ngOnInit(): void {
+        // El nombre de la expo solo se pide (y se valida) cuando el origen es «Expo».
+        this.form.controls.origen.valueChanges.subscribe((o) => {
+            const c = this.form.controls.nombreExpo;
+            c.setValidators(o === 'Expo' ? [Validators.required, Validators.maxLength(200)] : Validators.maxLength(200));
+            c.updateValueAndValidity();
+        });
         const p = this.data.prospecto;
         if (p) {
             this.form.patchValue({
                 empresa: p.empresa, nombreContacto: p.nombreContacto, puesto: p.puesto ?? '', telefono: p.telefono ?? '',
-                email: p.email ?? '', origen: p.origen, fechaPrimerContacto: deFechaApi(p.fechaPrimerContacto),
+                email: p.email ?? '', origen: p.origen, nombreExpo: p.nombreExpo ?? '', fechaPrimerContacto: deFechaApi(p.fechaPrimerContacto),
                 unidadNegocioInteres: p.unidadNegocioInteres, asesorUsuarioId: p.asesorUsuarioId, observaciones: p.observaciones ?? ''
             });
         }
         this.usersService.getUsers().subscribe({
             next: (data) => { this.usuarios = data || []; this.cdr.markForCheck(); },
             error: () => { this.error = 'No se pudo cargar la lista de asesores.'; this.cdr.markForCheck(); }
+        });
+        this.servicio.resumen().subscribe({
+            next: (r) => { this.expos = (r.porExpo || []).map((e) => e.nombreExpo); this.cdr.markForCheck(); },
+            error: () => {} // solo son sugerencias
         });
     }
 
@@ -190,6 +217,7 @@ export class ProspectoFormDialogComponent implements OnInit {
             telefono: v.telefono?.trim() || null,
             email: v.email?.trim() || null,
             origen: v.origen!,
+            nombreExpo: v.origen === 'Expo' ? v.nombreExpo?.trim() || null : null,
             fechaPrimerContacto: aFechaApi(v.fechaPrimerContacto),
             unidadNegocioInteres: v.unidadNegocioInteres!,
             asesorUsuarioId: v.asesorUsuarioId!,
