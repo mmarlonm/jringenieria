@@ -21,7 +21,8 @@ import {
     PedidoKpis,
     PedidoCatalogos,
     PedidoFiltros,
-    ImportePorMoneda
+    ImportePorMoneda,
+    SucursalOpcion
 } from '../pedidos.types';
 import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
 
@@ -56,6 +57,7 @@ export class PedidosListComponent implements OnInit {
     total = 0;
     kpis: PedidoKpis | null = null;
     catalogos: PedidoCatalogos | null = null;
+    sucursales: SucursalOpcion[] = [];
 
     columnasMostradas: string[] = [
         'folio',
@@ -90,7 +92,18 @@ export class PedidosListComponent implements OnInit {
     ngOnInit(): void {
         this.inicializarFechasMes();
         this.cargarCatalogos();
+        this.cargarSucursales();
         this.cargarDatos();
+    }
+
+    cargarSucursales(): void {
+        this._pedidosService.obtenerSucursales().subscribe({
+            next: (lista) => {
+                this.sucursales = lista || [];
+                this._cdr.markForCheck();
+            },
+            error: () => {}
+        });
     }
 
     inicializarFechasMes(): void {

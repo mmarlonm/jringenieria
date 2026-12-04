@@ -110,7 +110,8 @@ describe('PedidosListComponent (F1)', () => {
             'obtenerCatalogos',
             'listar',
             'obtenerKpis',
-            'exportarExcel'
+            'exportarExcel',
+            'obtenerSucursales'
         ]);
         routerSpy = jasmine.createSpyObj('Router', ['navigate']);
 
@@ -134,6 +135,12 @@ describe('PedidosListComponent (F1)', () => {
             })
         );
         pedidosServiceSpy.obtenerKpis.and.returnValue(of<PedidoKpis>(mockKpis));
+        pedidosServiceSpy.obtenerSucursales.and.returnValue(
+            of([
+                { id: 1, nombre: 'Querétaro' },
+                { id: 2, nombre: 'Puebla' }
+            ])
+        );
 
         await TestBed.configureTestingModule({
             imports: [PedidosListComponent, NoopAnimationsModule],
@@ -181,6 +188,27 @@ describe('PedidosListComponent (F1)', () => {
                 size: 50
             })
         );
+    }));
+
+    it('Filtro_de_sucursal_carga_opciones_y_manda_unidadId_a_lista_y_KPIs', fakeAsync(() => {
+        fixture.detectChanges();
+        tick();
+
+        expect(pedidosServiceSpy.obtenerSucursales).toHaveBeenCalled();
+        expect(component.sucursales.map((s) => s.nombre)).toEqual(['Querétaro', 'Puebla']);
+        expect(fixture.nativeElement.querySelector('[data-testid="filtro-sucursal"]')).toBeTruthy();
+
+        pedidosServiceSpy.listar.calls.reset();
+        pedidosServiceSpy.obtenerKpis.calls.reset();
+        component.filtros.unidadId = 2;
+        component.aplicarFiltros();
+
+        expect(pedidosServiceSpy.listar).toHaveBeenCalledWith(jasmine.objectContaining({ unidadId: 2, page: 1 }));
+        expect(pedidosServiceSpy.obtenerKpis).toHaveBeenCalledWith(jasmine.objectContaining({ unidadId: 2 }));
+
+        component.limpiarFiltros();
+        expect(component.filtros.unidadId).toBeUndefined();
+        flush();
     }));
 
     it('Kpis_por_estatus_vendedor_y_sucursal', fakeAsync(() => {

@@ -33,7 +33,7 @@
         <!-- Pestaña 1: Lista de Pedidos -->
         <mat-tab label="Listado de Pedidos">
             <!-- Barra de Filtros -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 mt-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mt-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
                 <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Desde</mat-label>
                     <input #campoDesde matInput type="date" [(ngModel)]="filtros.desde" (ngModelChange)="aplicarFiltros()" data-testid="filtro-desde" />
@@ -52,6 +52,16 @@
                         <mat-option [value]="undefined">Todos</mat-option>
                         <mat-option *ngFor="let e of catalogos?.estatus" [value]="e.codigo">
                             {{ e.nombre }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full">
+                    <mat-label>Sucursal</mat-label>
+                    <mat-select [(ngModel)]="filtros.unidadId" (selectionChange)="aplicarFiltros()" data-testid="filtro-sucursal">
+                        <mat-option [value]="undefined">Todas</mat-option>
+                        <mat-option *ngFor="let s of sucursales" [value]="s.id">
+                            {{ s.nombre }}
                         </mat-option>
                     </mat-select>
                 </mat-form-field>

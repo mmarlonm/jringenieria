@@ -299,8 +299,9 @@ describe('QuoteDetailsComponent SGC', () => {
     expect((args.cotizacion as any).subtotal).toBeUndefined();
   });
 
-  it('Guardar_con_exito_muestra_el_folio_y_navega_a_la_lista', () => {
+  it('Guardar_una_nueva_muestra_el_folio_y_se_queda_en_la_cotizacion_con_su_id', () => {
     component.quotesForm.patchValue({ clienteId: 1, unidadDeNegocioId: 1 });
+    component.quotesForm.markAsDirty();
     component.saveQuotes();
 
     expect(mockChatService.showSuccess).toHaveBeenCalledWith(
@@ -308,7 +309,22 @@ describe('QuoteDetailsComponent SGC', () => {
       jasmine.stringMatching(/COT-2026-0001/),
       jasmine.any(Number)
     );
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboards/quote-products']);
+    expect(mockRouter.navigate).not.toHaveBeenCalledWith(['/dashboards/quote-products']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboards/quote-products', 10], { replaceUrl: true });
+    expect(component.hayCambiosSinGuardar).toBeFalse();
+  });
+
+  it('Guardar_una_existente_no_sale_y_recarga_la_cotizacion', () => {
+    component.quotesId = 10;
+    mockQuotesService.obtenerSgc.calls.reset();
+    mockRouter.navigate.calls.reset();
+    component.quotesForm.patchValue({ clienteId: 1, unidadDeNegocioId: 1 });
+    component.sgcForm.markAsDirty();
+    component.saveQuotes();
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(mockQuotesService.obtenerSgc).toHaveBeenCalledWith(10);
+    expect(component.hayCambiosSinGuardar).toBeFalse();
   });
 
   it('Un_400_muestra_la_lista_de_errores_y_no_navega', () => {

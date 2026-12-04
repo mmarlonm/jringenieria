@@ -68,6 +68,7 @@ export class PedidoDetalleComponent implements OnInit {
     verificacionItems: PedidoVerificacionItem[] = [];
     guardandoVerificacion = false;
     enviandoValidacion = false;
+    recordandoRevision = false;
     faltantesValidacion: string[] = [];
 
     // Validación
@@ -352,7 +353,7 @@ export class PedidoDetalleComponent implements OnInit {
                 Swal.fire({
                     icon: 'success',
                     title: 'Pedido enviado a validación',
-                    text: 'Se crearon las validaciones para las áreas requeridas.',
+                    text: 'Se crearon las validaciones y se avisó por correo a las áreas requeridas.',
                     timer: 2000,
                     showConfirmButton: false
                 });
@@ -366,6 +367,46 @@ export class PedidoDetalleComponent implements OnInit {
                     icon: 'warning',
                     title: 'Validación incompleta',
                     text: msg
+                });
+                this._cdr.markForCheck();
+            }
+        });
+    }
+
+    get hayRevisionesPendientes(): boolean {
+        return this.pedido?.estatus === 'EnValidacion'
+            && (this.pedido?.validaciones || []).some((v) => v.estatus === 'Pendiente');
+    }
+
+    recordarRevision(): void {
+        if (!this.hayRevisionesPendientes || this.recordandoRevision) return;
+
+        this.recordandoRevision = true;
+        this._pedidosService.recordarValidacion(this.pedidoId).subscribe({
+            next: (res) => {
+                this.recordandoRevision = false;
+                const areas = (res?.areasPendientes || []).join(', ');
+                if (res?.correosEnviados > 0) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Recordatorio enviado',
+                        text: `Se mandaron ${res.correosEnviados} correo(s) a quienes les falta revisar: ${areas}.`
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No se envió ningún correo',
+                        text: `Nadie con correo registrado tiene permiso para validar: ${areas}. Asígnalo en Seguridad › Permisos especiales.`
+                    });
+                }
+                this.cargarPedido();
+            },
+            error: (err) => {
+                this.recordandoRevision = false;
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudo enviar el recordatorio',
+                    text: err?.error?.mensaje || 'Intenta de nuevo.'
                 });
                 this._cdr.markForCheck();
             }

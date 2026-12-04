@@ -317,11 +317,21 @@
         <!-- PESTAÑA 3: VALIDACIÓN -->
         <mat-tab label="Validación por áreas (7.3)">
             <div class="mt-6 flex flex-col gap-6" data-testid="panel-validacion">
-                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
-                    <div class="font-bold text-base">Validación Interdisciplinaria</div>
-                    <div class="text-xs text-secondary">
-                        Cada área requerida debe aprobar el pedido para que pueda ser liberado a operación.
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-base">Validación Interdisciplinaria</div>
+                        <div class="text-xs text-secondary">
+                            Cada área requerida debe aprobar el pedido para que pueda ser liberado a operación.
+                            Al enviarlo a validación se avisa por correo a quienes deben revisarlo.
+                        </div>
                     </div>
+                    <button *ngIf="hayRevisionesPendientes" mat-stroked-button type="button"
+                            (click)="recordarRevision()" [disabled]="recordandoRevision"
+                            matTooltip="Manda otra vez el correo de «falta tu revisión» a las áreas pendientes"
+                            data-testid="btn-recordar-revision">
+                        <mat-icon class="icon-size-5 mr-1" svgIcon="heroicons_outline:envelope"></mat-icon>
+                        {{ recordandoRevision ? 'Enviando…' : 'Recordar revisión por correo' }}
+                    </button>
                 </div>
 
                 <!-- Tarjetas de Validación -->

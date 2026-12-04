@@ -110,6 +110,7 @@ describe('PedidoDetalleComponent (F3)', () => {
             'actualizar',
             'actualizarVerificacion',
             'enviarValidacion',
+            'recordarValidacion',
             'validarArea',
             'subirArchivo',
             'subirComprobantePago',
@@ -333,6 +334,53 @@ describe('PedidoDetalleComponent (F3)', () => {
 
         const btnAprobarAdmin = fixture.nativeElement.querySelector('[data-testid="btn-aprobar-Administracion"]');
         expect(btnAprobarAdmin).toBeNull();
+    }));
+
+    it('Recordar_revision_solo_con_areas_pendientes_y_avisa_cuantos_correos_salieron', fakeAsync(() => {
+        // En «Recibido» no hay nada que recordar.
+        component.ngOnInit();
+        tick();
+        component.selectedTabIndex = 2;
+        fixture.detectChanges();
+        flush();
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-recordar-revision"]')).toBeNull();
+
+        pedidosServiceSpy.obtenerPorId.and.returnValue(of({ ...mockPedido, estatus: 'EnValidacion' }));
+        pedidosServiceSpy.recordarValidacion.and.returnValue(of({ correosEnviados: 3, areasPendientes: ['Sucursal', 'Ingeniería'] }));
+        spyOn(Swal, 'fire');
+        component.cargarPedido();
+        tick();
+        fixture.detectChanges();
+        flush();
+
+        const boton = fixture.nativeElement.querySelector('[data-testid="btn-recordar-revision"]') as HTMLButtonElement;
+        expect(boton).not.toBeNull();
+        boton.click();
+        tick();
+
+        expect(pedidosServiceSpy.recordarValidacion).toHaveBeenCalledWith(component.pedidoId);
+        expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({
+            icon: 'success',
+            text: jasmine.stringMatching(/3 correo\(s\).*Sucursal, Ingeniería/)
+        }));
+        flush();
+    }));
+
+    it('Recordar_revision_sin_destinatarios_advierte_asignar_permisos', fakeAsync(() => {
+        pedidosServiceSpy.obtenerPorId.and.returnValue(of({ ...mockPedido, estatus: 'EnValidacion' }));
+        pedidosServiceSpy.recordarValidacion.and.returnValue(of({ correosEnviados: 0, areasPendientes: ['Sucursal'] }));
+        spyOn(Swal, 'fire');
+        component.ngOnInit();
+        tick();
+
+        component.recordarRevision();
+        tick();
+
+        expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({
+            icon: 'warning',
+            text: jasmine.stringMatching(/Permisos especiales/)
+        }));
+        flush();
     }));
 
     it('Rechazar_exige_motivo', fakeAsync(() => {

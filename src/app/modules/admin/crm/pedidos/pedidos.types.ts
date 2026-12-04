@@ -52,6 +52,18 @@ export interface PedidoKpis {
     porSucursal: KpiPorSucursal[];
 }
 
+/** Opción del filtro de sucursal (catálogo de unidades de negocio). */
+export interface SucursalOpcion {
+    id: number;
+    nombre: string;
+}
+
+/** Respuesta de POST /Pedidos/{id}/recordar-validacion (forma real del API). */
+export interface RecordatorioValidacion {
+    correosEnviados: number;
+    areasPendientes: string[];
+}
+
 export interface PedidoFiltros {
     desde?: string;
     hasta?: string;

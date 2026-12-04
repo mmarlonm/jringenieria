@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from 'environments/environment';
 import { saveAs } from 'file-saver';
 import {
@@ -26,7 +27,9 @@ import {
     RegistrarModificacionDto,
     AprobarModificacionDto,
     PedidoBitacoraItem,
-    AgregarBitacoraDto
+    AgregarBitacoraDto,
+    RecordatorioValidacion,
+    SucursalOpcion
 } from './pedidos.types';
 
 @Injectable({
@@ -39,6 +42,18 @@ export class PedidosService {
 
     obtenerCatalogos(): Observable<PedidoCatalogos> {
         return this._http.get<PedidoCatalogos>(`${this.baseUrl}/catalogos`);
+    }
+
+    /** Sucursales para el filtro (catálogo de unidades de negocio; el API responde arreglo o { data }). */
+    obtenerSucursales(): Observable<SucursalOpcion[]> {
+        return this._http.get<any>(`${environment.apiUrl}/Proyecto/unidades-negocio`).pipe(
+            map((res) => {
+                const lista: any[] = Array.isArray(res) ? res : (res?.data || []);
+                return lista
+                    .map((u) => ({ id: u?.unidadId ?? u?.id, nombre: u?.nombre }))
+                    .filter((u) => u.id !== undefined && u.id !== null && !!u.nombre);
+            })
+        );
     }
 
     listar(filtros: PedidoFiltros = {}): Observable<PedidoListaRespuesta> {
@@ -84,6 +99,11 @@ export class PedidosService {
 
     enviarValidacion(id: number): Observable<any> {
         return this._http.post(`${this.baseUrl}/${id}/enviar-validacion`, {});
+    }
+
+    /** Vuelve a mandar por correo el aviso de «falta tu revisión» a las áreas pendientes. */
+    recordarValidacion(id: number): Observable<RecordatorioValidacion> {
+        return this._http.post<RecordatorioValidacion>(`${this.baseUrl}/${id}/recordar-validacion`, {});
     }
 
     validarArea(id: number, area: string, dto: ValidarAreaDto): Observable<any> {

@@ -617,7 +617,20 @@ export class QuoteDetailsComponent implements OnInit {
           `Cotización ${folio} guardada correctamente`,
           3000
         );
-        this.router.navigate(['/dashboards/quote-products']);
+        // Guardar ya no saca a la lista: se queda en la cotización. La nueva pasa a su URL con id
+        // (replaceUrl para que «atrás» no regrese al formulario vacío); la existente se recarga.
+        this.quotesForm.markAsPristine();
+        this.sgcForm.markAsPristine();
+        this.partidasFormArray?.markAsPristine();
+        const id = Number(res?.data?.cotizacionProductosId) || this.quotesId;
+        if (!id) {
+          return;
+        }
+        if (this.quotesId !== id) {
+          this.router.navigate(['/dashboards/quote-products', id], { replaceUrl: true });
+        } else {
+          this.loadQuotes(id);
+        }
       },
       error: (err) => {
         this.guardando = false;
@@ -632,7 +645,7 @@ export class QuoteDetailsComponent implements OnInit {
     });
   }
 
-  /** Cambios del usuario desde que se cargó (guardar regresa a la lista, así que no hay «guardado pero sucio»). */
+  /** Cambios del usuario desde que se cargó o desde el último guardado (guardar marca los formularios como limpios). */
   get hayCambiosSinGuardar(): boolean {
     return !!(this.quotesForm?.dirty || this.sgcForm?.dirty || this.partidasFormArray?.dirty);
   }
