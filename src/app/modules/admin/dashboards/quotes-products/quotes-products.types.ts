@@ -120,6 +120,8 @@ export interface CotizacionSgcDatos {
     puntoEntrega?: string | null;
     condicionesEntrega?: string | null;
     cuentaDeposito?: string | null;
+    /** Empresa que cotiza (clave de EMISORES): 1 Jesús Ricardo (solo MXN), 2 JR Ingeniería Eléctrica S.A. de C.V. */
+    empresaEmisora?: number;
     exclusiones?: string | null;
     observacionesRelevantes?: string | null;
     contactoNombre?: string | null;

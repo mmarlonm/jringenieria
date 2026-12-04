@@ -169,6 +169,20 @@ describe('QuotePdfDialogComponent', () => {
       expect(component.cuentaBancaria).toEqual(esperada);
     });
 
+    it('Si_cotiza_JR_SA_el_encabezado_y_la_cuenta_son_de_JR_SA', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, cuentaDeposito: null, moneda: 'MXN', empresaEmisora: 2 } });
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect(component.tipoEmpresa).toBe(2);
+      expect(el.textContent).toContain(EMISORES[2].rfc);
+      expect(component.cuentaBancaria).toEqual(EMISORES[2].cuentas.find((c) => c.moneda === 'MXN')!);
+    });
+
+    it('Sin_empresa_elegida_en_dolares_cotiza_JR_SA', async () => {
+      await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, moneda: 'USD', empresaEmisora: undefined } });
+      expect(component.tipoEmpresa).toBe(2);
+    });
+
     it('El_bloque_Contacto_muestra_al_asesor_solo_si_se_conoce', async () => {
       await createComponent({ ...mockFullData, sgc: { ...mockFullData.sgc, creadoPorNombre: 'ANGEL SALINAS' } });
       expect((fixture.nativeElement as HTMLElement).querySelector('.contacto')?.textContent).toContain('ANGEL SALINAS');

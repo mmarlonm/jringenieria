@@ -130,7 +130,11 @@ describe('PedidoDetalleComponent (F3)', () => {
             'registrarModificacion',
             'aprobarModificacionCliente',
             'aplicarModificacion',
-            'cancelarModificacion'
+            'cancelarModificacion',
+            'obtenerCompras',
+            'marcarCompraMaterial',
+            'vincularSolicitudCompra',
+            'desvincularSolicitudCompra'
         ]);
 
         pedidosServiceSpy.obtenerCatalogos.and.returnValue(
@@ -148,6 +152,7 @@ describe('PedidoDetalleComponent (F3)', () => {
         );
         pedidosServiceSpy.obtenerPorId.and.callFake(() => of(JSON.parse(JSON.stringify(mockPedido))));
         pedidosServiceSpy.obtenerBitacora.and.returnValue(of([]));
+        pedidosServiceSpy.obtenerCompras.and.returnValue(of({ requiereCompraMaterial: false, puedeEditar: true, solicitudes: [] }));
 
         await TestBed.configureTestingModule({
             imports: [PedidoDetalleComponent, NoopAnimationsModule, RouterTestingModule],
@@ -378,8 +383,52 @@ describe('PedidoDetalleComponent (F3)', () => {
 
         expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({
             icon: 'warning',
-            text: jasmine.stringMatching(/Permisos especiales/)
+            text: jasmine.stringMatching(/Revisores por sucursal/)
         }));
+        flush();
+    }));
+
+    it('Compras_ligar_la_solicitud_829_la_muestra_y_limpia_el_campo', fakeAsync(() => {
+        const solicitud829 = {
+            id: 1, idSolicitud: 829, folioOC: 'OC-829', estatus: 'Autorizada', esAprobada: true, estadoPago: 'Anticipo',
+            proveedor: 'Proveedor SA', moneda: 'MXN', monto: 1500, fechaRequerida: '2026-12-15T00:00:00', partidas: 3,
+            proyectoCliente: null, comentario: null, vinculadoPor: 'vendedor', fechaVinculo: '2026-12-04T18:00:00Z'
+        };
+        pedidosServiceSpy.vincularSolicitudCompra.and.returnValue(of({ requiereCompraMaterial: true, puedeEditar: true, solicitudes: [solicitud829] }));
+        component.ngOnInit();
+        tick();
+        component.selectedTabIndex = 7; // Compras de material
+        fixture.detectChanges();
+        flush();
+
+        component.folioSolicitudNueva = 829;
+        component.comentarioSolicitudNueva = ' sin material ';
+        (fixture.nativeElement.querySelector('[data-testid="btn-vincular-solicitud"]') as HTMLButtonElement).click();
+        tick();
+        fixture.detectChanges();
+        flush();
+
+        expect(pedidosServiceSpy.vincularSolicitudCompra).toHaveBeenCalledWith(component.pedidoId, 829, 'sin material');
+        expect(component.folioSolicitudNueva).toBeNull();
+        expect(component.pedido?.requiereCompraMaterial).toBeTrue();
+        const tabla = fixture.nativeElement.querySelector('[data-testid="tabla-compras"]') as HTMLElement;
+        expect(tabla.textContent).toContain('829');
+        expect(tabla.textContent).toContain('OC-829');
+        expect(tabla.textContent).toContain('Proveedor SA');
+        // Con solicitudes ligadas no se puede desmarcar
+        expect((fixture.nativeElement.querySelector('[data-testid="chk-requiere-compra"] input') as HTMLInputElement).disabled).toBeTrue();
+    }));
+
+    it('Compras_sin_folio_no_llama_al_API', fakeAsync(() => {
+        spyOn(Swal, 'fire');
+        component.ngOnInit();
+        tick();
+        component.folioSolicitudNueva = null;
+
+        component.vincularSolicitud();
+
+        expect(pedidosServiceSpy.vincularSolicitudCompra).not.toHaveBeenCalled();
+        expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ icon: 'warning' }));
         flush();
     }));
 

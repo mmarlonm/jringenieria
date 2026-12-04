@@ -1225,6 +1225,105 @@
                 </div>
             </div>
         </mat-tab>
+        <!-- PESTAÑA 8: COMPRAS DE MATERIAL (solicitudes de compra ligadas) -->
+        <mat-tab label="Compras de material">
+            <div class="mt-6 flex flex-col gap-6" data-testid="panel-compras">
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border flex flex-col gap-1">
+                    <div class="font-bold text-base">Material por pedir a proveedor</div>
+                    <div class="text-xs text-secondary">
+                        Si no hay material en existencia, márcalo y liga la solicitud de compra (requisición) del tablero de compras con la que se pidió.
+                    </div>
+                    <mat-checkbox class="mt-2" [checked]="!!compras?.requiereCompraMaterial"
+                                  [disabled]="!compras?.puedeEditar || guardandoCompras || (compras?.solicitudes?.length || 0) > 0"
+                                  (change)="marcarCompraMaterial($event.checked)"
+                                  data-testid="chk-requiere-compra">
+                        El material se pide a proveedor
+                    </mat-checkbox>
+                    <div *ngIf="compras?.requiereCompraMaterial && !compras?.solicitudes?.length"
+                         class="text-xs font-semibold text-amber-700 dark:text-amber-400" data-testid="aviso-sin-solicitud">
+                        Falta ligar la solicitud de compra.
+                    </div>
+                </div>
+
+                <div *ngIf="compras?.puedeEditar" class="flex flex-col sm:flex-row gap-3 items-start">
+                    <mat-form-field class="w-full sm:w-48" subscriptSizing="dynamic">
+                        <mat-label>Solicitud de compra</mat-label>
+                        <input matInput type="number" min="1" [(ngModel)]="folioSolicitudNueva" placeholder="829"
+                               (keyup.enter)="vincularSolicitud()" data-testid="input-solicitud-compra" />
+                    </mat-form-field>
+                    <mat-form-field class="w-full sm:flex-1" subscriptSizing="dynamic">
+                        <mat-label>Comentario (opcional)</mat-label>
+                        <input matInput maxlength="500" [(ngModel)]="comentarioSolicitudNueva" placeholder="Ej. material para tablero principal" />
+                    </mat-form-field>
+                    <button mat-flat-button color="primary" type="button" class="sm:mt-1"
+                            (click)="vincularSolicitud()" [disabled]="guardandoCompras" data-testid="btn-vincular-solicitud">
+                        <mat-icon class="icon-size-5 mr-1" svgIcon="heroicons_outline:link"></mat-icon>
+                        Ligar
+                    </button>
+                </div>
+
+                <div *ngIf="!compras?.solicitudes?.length" class="text-sm text-secondary">Sin solicitudes de compra ligadas.</div>
+
+                <div *ngIf="compras?.solicitudes?.length" class="overflow-x-auto border rounded-lg">
+                    <table mat-table [dataSource]="compras!.solicitudes" class="w-full" data-testid="tabla-compras">
+                        <ng-container matColumnDef="solicitud">
+                            <th mat-header-cell *matHeaderCellDef>Solicitud</th>
+                            <td mat-cell *matCellDef="let s">
+                                <div class="font-semibold">{{ s.idSolicitud }}</div>
+                                <div *ngIf="s.folioOC" class="text-xs text-secondary">OC {{ s.folioOC }}</div>
+                                <div *ngIf="s.comentario" class="text-xs italic text-secondary">«{{ s.comentario }}»</div>
+                            </td>
+                        </ng-container>
+                        <ng-container matColumnDef="estatus">
+                            <th mat-header-cell *matHeaderCellDef>Estatus</th>
+                            <td mat-cell *matCellDef="let s">
+                                <div>{{ s.estatus || '—' }}</div>
+                                <div class="text-xs" [ngClass]="s.esAprobada ? 'text-green-700' : 'text-amber-700'">{{ s.esAprobada ? 'Aprobada' : 'Sin aprobar' }}</div>
+                            </td>
+                        </ng-container>
+                        <ng-container matColumnDef="pago">
+                            <th mat-header-cell *matHeaderCellDef>Pago</th>
+                            <td mat-cell *matCellDef="let s">{{ s.estadoPago }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="proveedor">
+                            <th mat-header-cell *matHeaderCellDef>Proveedor</th>
+                            <td mat-cell *matCellDef="let s">{{ s.proveedor || '—' }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="monto">
+                            <th mat-header-cell *matHeaderCellDef class="text-right">Monto</th>
+                            <td mat-cell *matCellDef="let s" class="text-right">{{ s.monto | currency:(s.moneda || 'MXN'):'symbol-narrow':'1.2-2' }} {{ s.moneda }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="fechaRequerida">
+                            <th mat-header-cell *matHeaderCellDef>Requerida</th>
+                            <td mat-cell *matCellDef="let s">{{ s.fechaRequerida | date:'dd/MM/yyyy' }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="partidas">
+                            <th mat-header-cell *matHeaderCellDef class="text-center">Partidas</th>
+                            <td mat-cell *matCellDef="let s" class="text-center">{{ s.partidas }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="vinculadoPor">
+                            <th mat-header-cell *matHeaderCellDef>Ligada por</th>
+                            <td mat-cell *matCellDef="let s">
+                                <div>{{ s.vinculadoPor }}</div>
+                                <div class="text-xs text-secondary">{{ s.fechaVinculo | date:'dd/MM/yyyy HH:mm':'-0600' }}</div>
+                            </td>
+                        </ng-container>
+                        <ng-container matColumnDef="acciones">
+                            <th mat-header-cell *matHeaderCellDef></th>
+                            <td mat-cell *matCellDef="let s" class="text-right">
+                                <button *ngIf="compras?.puedeEditar" mat-icon-button type="button" (click)="desvincularSolicitud(s)"
+                                        [disabled]="guardandoCompras" matTooltip="Desligar del pedido"
+                                        [attr.data-testid]="'btn-desvincular-' + s.idSolicitud">
+                                    <mat-icon class="icon-size-5" svgIcon="heroicons_outline:x-mark"></mat-icon>
+                                </button>
+                            </td>
+                        </ng-container>
+                        <tr mat-header-row *matHeaderRowDef="columnasCompras"></tr>
+                        <tr mat-row *matRowDef="let row; columns: columnasCompras"></tr>
+                    </table>
+                </div>
+            </div>
+        </mat-tab>
     </mat-tab-group>
 </div>
 

@@ -6,6 +6,11 @@
             <div class="text-secondary text-sm">Gestión de pedidos, contratos y órdenes de compra (SGC-PRO-COM-04)</div>
         </div>
         <div class="flex items-center gap-3 mt-4 sm:mt-0">
+            <button *ngIf="puedeConfigurarRevisores" mat-stroked-button type="button" (click)="abrirRevisores()"
+                    matTooltip="Quién recibe los avisos de «Falta tu revisión» en cada sucursal" data-testid="btn-revisores-sucursal">
+                <mat-icon class="icon-size-5 mr-2" svgIcon="heroicons_outline:user-group"></mat-icon>
+                Revisores por sucursal
+            </button>
             <button mat-flat-button color="primary" (click)="exportarExcel()" [disabled]="items.length === 0" data-testid="btn-exportar-excel">
                 <mat-icon class="mr-2">file_download</mat-icon>
                 Exportar a Excel

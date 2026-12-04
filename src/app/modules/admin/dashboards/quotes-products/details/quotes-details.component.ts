@@ -326,6 +326,7 @@ export class QuoteDetailsComponent implements OnInit {
       puntoEntrega: [null, [Validators.maxLength(300)]],
       condicionesEntrega: [null, [Validators.maxLength(1000)]],
       cuentaDeposito: [null, [Validators.maxLength(500)]],
+      empresaEmisora: [1],
       exclusiones: [null, [Validators.maxLength(2000)]],
       observacionesRelevantes: [null, [Validators.maxLength(2000)]],
       contactoNombre: [null, [Validators.maxLength(200)]],
@@ -346,6 +347,8 @@ export class QuoteDetailsComponent implements OnInit {
 
     this.sgcForm.get('moneda')?.valueChanges.subscribe((moneda) => {
       this.actualizarValidacionTipoCambio(moneda);
+      // Jesús Ricardo (persona física) solo tiene cuenta en pesos: en dólares cotiza la S.A.
+      if (moneda === 'USD') this.sgcForm.get('empresaEmisora')?.setValue(2, { emitEvent: false });
     });
 
     this.sgcForm.get('costosIndirectos')?.valueChanges.subscribe(() => {
@@ -471,6 +474,7 @@ export class QuoteDetailsComponent implements OnInit {
             moneda: 'MXN',
             tipoCambio: null,
             vigenciaDias: 15,
+            empresaEmisora: 1,
             entregables: [],
           });
         }

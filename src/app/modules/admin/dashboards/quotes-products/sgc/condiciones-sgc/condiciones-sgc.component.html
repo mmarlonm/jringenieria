@@ -68,10 +68,27 @@
       <input matInput formControlName="condicionesEntrega" />
     </mat-form-field>
 
-    <!-- Cuenta de Depósito -->
+    <!-- Empresa que cotiza: define razón social, RFC y cuenta del PDF -->
+    <mat-form-field *ngIf="form.get('empresaEmisora')" appearance="fill" class="w-full">
+      <mat-label>Empresa que cotiza</mat-label>
+      <mat-select formControlName="empresaEmisora" data-testid="select-empresa-emisora">
+        <mat-option *ngFor="let e of empresas" [value]="e.tipoEmpresa" [disabled]="enDolares && e.tipoEmpresa === 1">
+          {{ e.nombre }}
+        </mat-option>
+      </mat-select>
+      <mat-hint *ngIf="enDolares">En dólares cotiza JR Ingeniería Eléctrica (Jesús Ricardo solo tiene cuenta en pesos).</mat-hint>
+    </mat-form-field>
+  </div>
+
+  <div>
+    <!-- Cuenta de Depósito: opcional, reemplaza la de la empresa -->
     <mat-form-field appearance="fill" class="w-full">
-      <mat-label>Cuenta de Depósito</mat-label>
+      <mat-label>Cuenta de Depósito (opcional)</mat-label>
       <input matInput formControlName="cuentaDeposito" />
+      <mat-hint *ngIf="cuentaPorDefecto" data-testid="hint-cuenta-defecto">
+        Vacía = sale la cuenta {{ cuentaPorDefecto.banco }} {{ cuentaPorDefecto.moneda }} de {{ cuentaPorDefecto.titular }}
+        con terminación {{ cuentaPorDefecto.cuenta.slice(-4) }}.
+      </mat-hint>
     </mat-form-field>
   </div>
 

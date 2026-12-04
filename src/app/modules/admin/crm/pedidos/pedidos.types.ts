@@ -59,6 +59,57 @@ export interface SucursalOpcion {
 }
 
 /** Respuesta de POST /Pedidos/{id}/recordar-validacion (forma real del API). */
+/** Solicitud de compra (tablero de compras) ligada a un pedido porque el material se pide a proveedor. */
+export interface PedidoSolicitudCompra {
+    id: number;
+    idSolicitud: number;
+    folioOC?: string | null;
+    estatus: string;
+    esAprobada: boolean;
+    estadoPago: string;
+    proveedor?: string | null;
+    moneda?: string | null;
+    monto: number;
+    fechaRequerida: string;
+    partidas: number;
+    proyectoCliente?: string | null;
+    comentario?: string | null;
+    vinculadoPor: string;
+    fechaVinculo: string;
+}
+
+export interface PedidoCompras {
+    requiereCompraMaterial: boolean;
+    puedeEditar: boolean;
+    solicitudes: PedidoSolicitudCompra[];
+}
+
+export interface RevisorPedido {
+    id: number;
+    usuarioId: number;
+    nombre: string;
+    email?: string | null;
+    areas: string[];
+}
+
+export interface SucursalRevisores {
+    unidadId: number;
+    nombre: string;
+    revisores: RevisorPedido[];
+}
+
+export interface CandidatoRevisor {
+    usuarioId: number;
+    nombre: string;
+    email?: string | null;
+    areas: string[];
+}
+
+export interface RevisoresPedidos {
+    sucursales: SucursalRevisores[];
+    candidatos: CandidatoRevisor[];
+}
+
 export interface RecordatorioValidacion {
     correosEnviados: number;
     areasPendientes: string[];
@@ -239,6 +290,7 @@ export interface PedidoDetalle extends PedidoResumen {
     fechaOC?: string | null;
     requiereAnticipo: boolean;
     anticipoMonto?: number | null;
+    requiereCompraMaterial?: boolean;
     tieneContrato: boolean;
     observaciones?: string | null;
     fechaEntrega?: string | null;

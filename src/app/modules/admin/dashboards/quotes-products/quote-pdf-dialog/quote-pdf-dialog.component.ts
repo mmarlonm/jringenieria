@@ -26,7 +26,6 @@ const ETAPAS_BORRADOR = ['Borrador', 'EnRevision', 'Aprobada'];
   ],
 })
 export class QuotePdfDialogComponent implements OnInit {
-  empresa = EMPRESA_COTIZACION;
   cotizacion: any;
   sgc: CotizacionSgcDatos | null = null;
   partidas: any[] = [];
@@ -149,6 +148,23 @@ export class QuotePdfDialogComponent implements OnInit {
   /** Quien elaboró la cotización; sale en el bloque Contacto. */
   get asesor(): string {
     return (this.sgc as any)?.creadoPorNombre || this.data?.asesor || '';
+  }
+
+  /**
+   * Empresa que cotiza: la elegida en la cotización. Si no viene (cotización anterior o de CONTPAQi),
+   * la de la moneda: en dólares solo la S.A. (Jesús Ricardo no tiene cuenta en USD).
+   */
+  get tipoEmpresa(): 1 | 2 {
+    const elegida = Number((this.sgc as any)?.empresaEmisora);
+    if (elegida === 1 || elegida === 2) return elegida;
+    return this.moneda === 'USD' ? 2 : EMPRESA_COTIZACION.tipoEmpresa;
+  }
+
+  /** Datos del encabezado; razón social y RFC son los de la empresa que cotiza. */
+  get empresa(): typeof EMPRESA_COTIZACION {
+    if (this.tipoEmpresa === EMPRESA_COTIZACION.tipoEmpresa) return EMPRESA_COTIZACION;
+    const emisor = EMISORES[this.tipoEmpresa];
+    return { ...EMPRESA_COTIZACION, razonSocial: emisor.nombre, rfc: emisor.rfc, tipoEmpresa: this.tipoEmpresa };
   }
 
   /** La cuenta capturada en la cotización manda sobre la de la configuración de la empresa. */

@@ -29,7 +29,9 @@ import {
     PedidoBitacoraItem,
     AgregarBitacoraDto,
     RecordatorioValidacion,
-    SucursalOpcion
+    SucursalOpcion,
+    PedidoCompras,
+    RevisoresPedidos
 } from './pedidos.types';
 
 @Injectable({
@@ -104,6 +106,36 @@ export class PedidosService {
     /** Vuelve a mandar por correo el aviso de «falta tu revisión» a las áreas pendientes. */
     recordarValidacion(id: number): Observable<RecordatorioValidacion> {
         return this._http.post<RecordatorioValidacion>(`${this.baseUrl}/${id}/recordar-validacion`, {});
+    }
+
+    // ---- Compras de material: solicitudes de compra ligadas al pedido ----
+    obtenerCompras(id: number): Observable<PedidoCompras> {
+        return this._http.get<PedidoCompras>(`${this.baseUrl}/${id}/compras`);
+    }
+
+    marcarCompraMaterial(id: number, requiereCompraMaterial: boolean): Observable<PedidoCompras> {
+        return this._http.put<PedidoCompras>(`${this.baseUrl}/${id}/compras/requiere`, { requiereCompraMaterial });
+    }
+
+    vincularSolicitudCompra(id: number, idSolicitud: number, comentario?: string): Observable<PedidoCompras> {
+        return this._http.post<PedidoCompras>(`${this.baseUrl}/${id}/compras`, { idSolicitud, comentario: comentario || null });
+    }
+
+    desvincularSolicitudCompra(id: number, vinculoId: number): Observable<PedidoCompras> {
+        return this._http.delete<PedidoCompras>(`${this.baseUrl}/${id}/compras/${vinculoId}`);
+    }
+
+    // ---- Revisores de pedidos por sucursal (403 si no es admin ni tiene pedidos.revisores) ----
+    obtenerRevisores(): Observable<RevisoresPedidos> {
+        return this._http.get<RevisoresPedidos>(`${this.baseUrl}/revisores`);
+    }
+
+    agregarRevisor(usuarioId: number, unidadId: number): Observable<RevisoresPedidos> {
+        return this._http.post<RevisoresPedidos>(`${this.baseUrl}/revisores`, { usuarioId, unidadId });
+    }
+
+    quitarRevisor(revisorId: number): Observable<RevisoresPedidos> {
+        return this._http.delete<RevisoresPedidos>(`${this.baseUrl}/revisores/${revisorId}`);
     }
 
     validarArea(id: number, area: string, dto: ValidarAreaDto): Observable<any> {

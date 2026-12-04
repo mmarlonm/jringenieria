@@ -16,6 +16,7 @@ import { saveAs } from 'file-saver';
 import { MatDialog } from '@angular/material/dialog';
 import { abrirVisorArchivo } from '../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 import Swal from 'sweetalert2';
+import { Observable } from 'rxjs';
 import { PedidosService } from '../pedidos.service';
 import {
     PedidoDetalle,
@@ -27,7 +28,9 @@ import {
     FacturacionFila,
     PedidoBitacoraItem,
     PedidoModificacionItem,
-    ActualizarPedidoDto
+    ActualizarPedidoDto,
+    PedidoCompras,
+    PedidoSolicitudCompra
 } from '../pedidos.types';
 
 @Component({
@@ -73,6 +76,13 @@ export class PedidoDetalleComponent implements OnInit {
 
     // Validación
     validandoArea: Record<string, boolean> = {};
+
+    // Compras de material: solicitudes de compra ligadas (el material se pide a proveedor)
+    compras: PedidoCompras | null = null;
+    folioSolicitudNueva: number | null = null;
+    comentarioSolicitudNueva = '';
+    guardandoCompras = false;
+    columnasCompras: string[] = ['solicitud', 'estatus', 'pago', 'proveedor', 'monto', 'fechaRequerida', 'partidas', 'vinculadoPor', 'acciones'];
 
     // Expediente y archivos (F4)
     archivoSeleccionado: File | null = null;
@@ -200,6 +210,7 @@ export class PedidoDetalleComponent implements OnInit {
                 this.pedido = p;
                 this.cargando = false;
                 this.poblarDatos(p);
+                this.cargarCompras();
                 this._cdr.markForCheck();
             },
             error: (err) => {
@@ -396,7 +407,7 @@ export class PedidoDetalleComponent implements OnInit {
                     Swal.fire({
                         icon: 'warning',
                         title: 'No se envió ningún correo',
-                        text: `Nadie con correo registrado tiene permiso para validar: ${areas}. Asígnalo en Seguridad › Permisos especiales.`
+                        text: `No hay revisores con correo configurados para la sucursal del pedido en: ${areas}. Configúralos en Pedidos › Revisores por sucursal (y que tengan el permiso de validar esa área).`
                     });
                 }
                 this.cargarPedido();
@@ -411,6 +422,71 @@ export class PedidoDetalleComponent implements OnInit {
                 this._cdr.markForCheck();
             }
         });
+    }
+
+    // ==================== COMPRAS DE MATERIAL ====================
+    cargarCompras(): void {
+        this._pedidosService.obtenerCompras(this.pedidoId).subscribe({
+            next: (c) => {
+                this.compras = c;
+                this._cdr.markForCheck();
+            },
+            error: () => {}
+        });
+    }
+
+    /** Todas las acciones responden con el estado completo de compras del pedido. */
+    private aplicarCompras(peticion: Observable<PedidoCompras>, alTerminar?: () => void): void {
+        this.guardandoCompras = true;
+        peticion.subscribe({
+            next: (c) => {
+                this.guardandoCompras = false;
+                this.compras = c;
+                if (this.pedido) this.pedido.requiereCompraMaterial = c.requiereCompraMaterial;
+                alTerminar?.();
+                this._cdr.markForCheck();
+            },
+            error: (err) => {
+                this.guardandoCompras = false;
+                Swal.fire({ icon: 'error', title: 'Compras de material', text: err?.error?.mensaje || 'No se pudo guardar.' });
+                this.cargarCompras(); // regresa la casilla a lo que hay en el servidor
+            }
+        });
+    }
+
+    marcarCompraMaterial(requiere: boolean): void {
+        if (this.guardandoCompras) return;
+        this.aplicarCompras(this._pedidosService.marcarCompraMaterial(this.pedidoId, requiere));
+    }
+
+    vincularSolicitud(): void {
+        const folio = Number(this.folioSolicitudNueva);
+        if (this.guardandoCompras) return;
+        if (!Number.isInteger(folio) || folio <= 0) {
+            Swal.fire({ icon: 'warning', title: 'Folio requerido', text: 'Escribe el número de la solicitud de compra (p. ej. 829).' });
+            return;
+        }
+        this.aplicarCompras(
+            this._pedidosService.vincularSolicitudCompra(this.pedidoId, folio, this.comentarioSolicitudNueva.trim()),
+            () => {
+                this.folioSolicitudNueva = null;
+                this.comentarioSolicitudNueva = '';
+            }
+        );
+    }
+
+    async desvincularSolicitud(s: PedidoSolicitudCompra): Promise<void> {
+        if (this.guardandoCompras) return;
+        const confirm = await Swal.fire({
+            title: `¿Desligar la solicitud ${s.idSolicitud}?`,
+            text: 'La solicitud de compra no se borra; solo deja de estar ligada a este pedido.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, desligar',
+            cancelButtonText: 'Cancelar'
+        });
+        if (!confirm.isConfirmed) return;
+        this.aplicarCompras(this._pedidosService.desvincularSolicitudCompra(this.pedidoId, s.id));
     }
 
     async aprobarArea(area: string): Promise<void> {

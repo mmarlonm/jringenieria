@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { CondicionesSgcComponent } from './condiciones-sgc.component';
 import { CatalogosSgc } from '../../quotes-products.types';
+import { EMISORES } from '../../../../../reports/report-customers-segmentation/emisores';
 
 describe('CondicionesSgcComponent', () => {
   let component: CondicionesSgcComponent;
@@ -43,6 +44,7 @@ describe('CondicionesSgcComponent', () => {
       puntoEntrega: [''],
       condicionesEntrega: [''],
       cuentaDeposito: [''],
+      empresaEmisora: [1],
       exclusiones: [''],
       observacionesRelevantes: [''],
       contactoNombre: [''],
@@ -70,5 +72,19 @@ describe('CondicionesSgcComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('input[formControlName="tipoCambio"]')).not.toBeNull();
+  });
+
+  it('La_cuenta_por_defecto_sale_de_la_empresa_y_la_moneda', () => {
+    expect(component.cuentaPorDefecto).toEqual(EMISORES[1].cuentas.find((c) => c.moneda === 'MXN')!);
+    expect(fixture.nativeElement.querySelector('[data-testid="hint-cuenta-defecto"]').textContent).toContain(EMISORES[1].cuentas[0].titular);
+
+    component.form.patchValue({ moneda: 'USD', empresaEmisora: 2 });
+    expect(component.cuentaPorDefecto).toEqual(EMISORES[2].cuentas.find((c) => c.moneda === 'USD')!);
+  });
+
+  it('Jesus_Ricardo_no_tiene_cuenta_en_dolares', () => {
+    component.form.patchValue({ moneda: 'USD', empresaEmisora: 1 });
+    expect(component.cuentaPorDefecto).toBeNull();
+    expect(component.enDolares).toBeTrue();
   });
 });
