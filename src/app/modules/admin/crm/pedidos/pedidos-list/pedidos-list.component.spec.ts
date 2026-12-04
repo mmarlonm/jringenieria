@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { PedidosListComponent } from './pedidos-list.component';
 import { PedidosService } from '../pedidos.service';
 import { PedidoKpis, PedidoListaRespuesta, PedidoResumen } from '../pedidos.types';
@@ -111,8 +111,7 @@ describe('PedidosListComponent (F1)', () => {
             'listar',
             'obtenerKpis',
             'exportarExcel',
-            'obtenerSucursales',
-            'obtenerRevisores'
+            'obtenerSucursales'
         ]);
         routerSpy = jasmine.createSpyObj('Router', ['navigate']);
 
@@ -136,8 +135,6 @@ describe('PedidosListComponent (F1)', () => {
             })
         );
         pedidosServiceSpy.obtenerKpis.and.returnValue(of<PedidoKpis>(mockKpis));
-        // Por omisión sin permiso de configurar revisores (el API responde 403)
-        pedidosServiceSpy.obtenerRevisores.and.returnValue(throwError(() => ({ status: 403 })));
         pedidosServiceSpy.obtenerSucursales.and.returnValue(
             of([
                 { id: 1, nombre: 'Querétaro' },
@@ -155,17 +152,6 @@ describe('PedidosListComponent (F1)', () => {
 
         fixture = TestBed.createComponent(PedidosListComponent);
         component = fixture.componentInstance;
-    });
-
-    it('Revisores_por_sucursal_solo_si_el_API_lo_permite', () => {
-        component.ngOnInit();
-        fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('[data-testid="btn-revisores-sucursal"]')).toBeNull();
-
-        pedidosServiceSpy.obtenerRevisores.and.returnValue(of({ sucursales: [], candidatos: [] }));
-        component.ngOnInit();
-        fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('[data-testid="btn-revisores-sucursal"]')).not.toBeNull();
     });
 
     it('Filtros_de_fecha_por_omision_del_mes', () => {
@@ -287,8 +273,9 @@ describe('PedidosListComponent (F1)', () => {
         expect(items[indexPedidos].title).toBe('Pedidos (SGC-PRO-COM-04)');
 
         // Verificar rutas del módulo pedidos
-        expect(pedidosRoutes.length).toBe(2);
+        expect(pedidosRoutes.length).toBe(3);
         expect(pedidosRoutes[0].path).toBe('');
-        expect(pedidosRoutes[1].path).toBe(':id');
+        expect(pedidosRoutes[1].path).toBe('revisores'); // módulo propio, antes de ':id'
+        expect(pedidosRoutes[2].path).toBe(':id');
     });
 });

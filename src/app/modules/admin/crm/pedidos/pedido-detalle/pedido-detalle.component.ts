@@ -407,7 +407,7 @@ export class PedidoDetalleComponent implements OnInit {
                     Swal.fire({
                         icon: 'warning',
                         title: 'No se envió ningún correo',
-                        text: `No hay revisores con correo configurados para la sucursal del pedido en: ${areas}. Configúralos en Pedidos › Revisores por sucursal (y que tengan el permiso de validar esa área).`
+                        text: `No hay revisores con correo configurados para la sucursal del pedido en: ${areas}. Configúralos en Comercialización › Revisores de pedidos por sucursal (y que tengan el permiso de validar esa área).`
                     });
                 }
                 this.cargarPedido();

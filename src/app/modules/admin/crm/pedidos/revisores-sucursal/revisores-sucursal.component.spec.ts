@@ -3,11 +3,11 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
-import { RevisoresSucursalDialogComponent } from './revisores-sucursal-dialog.component';
+import { RevisoresSucursalComponent } from './revisores-sucursal.component';
 import { PedidosService } from '../pedidos.service';
 import { RevisoresPedidos } from '../pedidos.types';
 
-describe('RevisoresSucursalDialogComponent', () => {
+describe('RevisoresSucursalComponent', () => {
     const datos: RevisoresPedidos = {
         sucursales: [
             { unidadId: 1, nombre: 'Querétaro', revisores: [{ id: 5, usuarioId: 20, nombre: 'Ana', email: 'ana@jr.com', areas: ['Sucursal'] }] },
@@ -21,10 +21,10 @@ describe('RevisoresSucursalDialogComponent', () => {
 
     function crear(servicio: jasmine.SpyObj<PedidosService>) {
         TestBed.configureTestingModule({
-            imports: [RevisoresSucursalDialogComponent, NoopAnimationsModule, MatIconTestingModule],
+            imports: [RevisoresSucursalComponent, NoopAnimationsModule, MatIconTestingModule],
             providers: [{ provide: PedidosService, useValue: servicio }]
         });
-        const fixture = TestBed.createComponent(RevisoresSucursalDialogComponent);
+        const fixture = TestBed.createComponent(RevisoresSucursalComponent);
         fixture.detectChanges();
         return { fixture, component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
     }

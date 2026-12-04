@@ -190,6 +190,20 @@ describe('Navigation Data (mock-api)', () => {
     });
 });
 
+describe('Navigation Data: Revisores de pedidos por sucursal', () => {
+    const buscar = (items: FuseNavigationItem[]): FuseNavigationItem[] =>
+        items.flatMap((i) => [i, ...(i.children ? buscar(i.children) : [])]);
+    it('Va_justo_despues_de_Pedidos_y_solo_lo_ve_quien_tiene_la_vista', () => {
+        const hijos = defaultNavigation.find((i) => i.id === 'comercializacion')!.children!.map((h) => h.id);
+        expect(hijos.indexOf('comercializacion.pedidos-revisores')).toBe(hijos.indexOf('comercializacion.pedidos') + 1);
+        // Tener Pedidos no basta: es un módulo aparte que se asigna al rol
+        const soloPedidos = filtrarMenuPorVistas(defaultNavigation, ['comercializacion.pedidos']);
+        expect(buscar(soloPedidos).map((i) => i.id)).not.toContain('comercializacion.pedidos-revisores');
+        const con = filtrarMenuPorVistas(defaultNavigation, ['comercializacion.pedidos-revisores']);
+        expect(buscar(con).map((i) => i.id)).toContain('comercializacion.pedidos-revisores');
+    });
+});
+
 describe('Navigation Data: Catálogo de Prospectos', () => {
     const buscar = (items: FuseNavigationItem[]): FuseNavigationItem[] =>
         items.flatMap((i) => [i, ...(i.children ? buscar(i.children) : [])]);

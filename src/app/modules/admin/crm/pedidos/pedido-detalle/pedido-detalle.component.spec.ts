@@ -383,7 +383,7 @@ describe('PedidoDetalleComponent (F3)', () => {
 
         expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({
             icon: 'warning',
-            text: jasmine.stringMatching(/Revisores por sucursal/)
+            text: jasmine.stringMatching(/Revisores de pedidos por sucursal/)
         }));
         flush();
     }));

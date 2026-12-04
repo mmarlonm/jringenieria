@@ -1,7 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -13,16 +12,19 @@ import { PedidosService } from '../pedidos.service';
 import { RevisorPedido, RevisoresPedidos, SucursalRevisores } from '../pedidos.types';
 
 /**
- * Pedidos › Revisores por sucursal: a quién le llegan los avisos de «Falta tu revisión» de los pedidos de cada sucursal.
- * Solo reciben aviso los configurados aquí que además tengan el permiso de validar el área (pedidos.validar.*).
+ * Comercialización › Revisores de pedidos por sucursal (módulo propio; vista «comercializacion.pedidos-revisores»
+ * asignada al rol desde Seguridad › Roles): a quién le llegan los avisos de «Falta tu revisión» de los pedidos de cada
+ * sucursal. Solo reciben aviso los configurados aquí que además tengan el permiso de validar el área (pedidos.validar.*).
  */
 @Component({
-    selector: 'app-revisores-sucursal-dialog',
+    selector: 'app-revisores-sucursal',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule, MatTooltipModule],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule, MatTooltipModule],
     template: `
-        <h2 mat-dialog-title>Revisores de pedidos por sucursal</h2>
-        <mat-dialog-content class="flex flex-col gap-4 min-w-[320px] sm:min-w-[640px]">
+        <div class="flex flex-col flex-auto min-w-0 bg-card dark:bg-transparent p-4 sm:p-6 md:p-8 gap-4">
+            <div class="pb-4 border-b">
+                <div class="text-3xl font-extrabold tracking-tight">Revisores de pedidos por sucursal</div>
+            </div>
             <div class="text-sm text-secondary">
                 Los avisos de «Falta tu revisión» (correo y campanita) solo llegan a quienes estén en la sucursal del pedido
                 y tengan el permiso de validar el área. Si una sucursal no tiene a nadie, a nadie le llega.
@@ -73,13 +75,10 @@ import { RevisorPedido, RevisoresPedidos, SucursalRevisores } from '../pedidos.t
                     </div>
                 </div>
             </ng-container>
-        </mat-dialog-content>
-        <mat-dialog-actions align="end">
-            <button mat-button mat-dialog-close type="button">Cerrar</button>
-        </mat-dialog-actions>
+        </div>
     `
 })
-export class RevisoresSucursalDialogComponent implements OnInit {
+export class RevisoresSucursalComponent implements OnInit {
     datos: RevisoresPedidos | null = null;
     cargando = true;
     guardando = false;

@@ -1,5 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -26,7 +25,6 @@ import {
     SucursalOpcion
 } from '../pedidos.types';
 import { AbrirCalendarioDirective } from 'app/shared/directives/abrir-calendario.directive';
-import { RevisoresSucursalDialogComponent } from '../revisores-sucursal-dialog/revisores-sucursal-dialog.component';
 
 @Component({
     selector: 'app-pedidos-list',
@@ -60,9 +58,6 @@ export class PedidosListComponent implements OnInit {
     kpis: PedidoKpis | null = null;
     catalogos: PedidoCatalogos | null = null;
     sucursales: SucursalOpcion[] = [];
-    /** Admin o con pedidos.revisores: el API responde 403 a los demás. */
-    puedeConfigurarRevisores = false;
-    private readonly _dialog = inject(MatDialog);
 
     columnasMostradas: string[] = [
         'folio',
@@ -99,17 +94,6 @@ export class PedidosListComponent implements OnInit {
         this.cargarCatalogos();
         this.cargarSucursales();
         this.cargarDatos();
-        this._pedidosService.obtenerRevisores().subscribe({
-            next: () => {
-                this.puedeConfigurarRevisores = true;
-                this._cdr.markForCheck();
-            },
-            error: () => {}
-        });
-    }
-
-    abrirRevisores(): void {
-        this._dialog.open(RevisoresSucursalDialogComponent, { width: '760px', maxWidth: '95vw' });
     }
 
     cargarSucursales(): void {
