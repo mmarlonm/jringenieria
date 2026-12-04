@@ -687,10 +687,14 @@ export class TableroComprasComponent implements OnInit, OnDestroy {
 
         if (estadoFinal === 2) {
             // OPEN ANTICIPO DIALOG
+            // Se pueden registrar varios anticipos: el API los suma a los anteriores. Se propone el saldo que falta.
+            const anticiposPrevios = row.anticipos || [];
+            const totalPrevio = anticiposPrevios.reduce((acc: number, a: any) => acc + (a.monto || 0), 0);
+            const saldo = Math.round(((row.monto || 0) - totalPrevio) * 100) / 100;
             const dialogRef = this._dialog.open(AnticipoDialogComponent, {
                 width: '100%',
                 maxWidth: '500px',
-                data: { monto: row.monto },
+                data: { monto: saldo > 0 ? saldo : row.monto, anticiposPrevios, moneda: row.moneda },
                 autoFocus: false
             });
 

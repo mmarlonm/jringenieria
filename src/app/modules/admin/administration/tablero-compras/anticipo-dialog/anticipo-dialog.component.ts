@@ -40,6 +40,13 @@ import { DateTime } from 'luxon';
 
             <!-- Content -->
             <form [formGroup]="anticipoForm" (ngSubmit)="onSave()" class="flex flex-col p-6 space-y-4">
+                <div *ngIf="anticiposPrevios.length > 0" data-testid="anticipos-previos"
+                     class="p-3 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
+                    Ya hay {{ anticiposPrevios.length }} anticipo(s) registrado(s) por
+                    <span class="font-bold">{{ totalPrevio | currency:'':'symbol':'1.2-2' }} {{ data.moneda || '' }}</span>.
+                    Este anticipo se suma a los anteriores.
+                </div>
+
                 <div class="flex flex-col sm:flex-row gap-4">
                     <mat-form-field appearance="outline" class="flex-auto">
                         <mat-label>Monto del Anticipo</mat-label>
@@ -116,6 +123,14 @@ import { DateTime } from 'luxon';
 export class AnticipoDialogComponent implements OnInit {
     anticipoForm: FormGroup;
     archivos: File[] = [];
+
+    get anticiposPrevios(): any[] {
+        return this.data?.anticiposPrevios || [];
+    }
+
+    get totalPrevio(): number {
+        return this.anticiposPrevios.reduce((acc, a) => acc + (a?.monto || 0), 0);
+    }
 
     constructor(
         public dialogRef: MatDialogRef<AnticipoDialogComponent>,
