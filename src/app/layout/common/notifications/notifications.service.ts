@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Notification } from 'app/layout/common/notifications/notifications.types';
+import { AvisosEscritorioService } from 'app/layout/common/notifications/avisos-escritorio.service';
+import { AuthUtils } from 'app/core/auth/auth.utils';
 import { environment } from 'environments/environment';
-import { map, Observable, ReplaySubject, switchMap, take, tap } from 'rxjs';
+import { map, Observable, ReplaySubject, Subscription, switchMap, take, tap, timer } from 'rxjs';
 
 /** Pantallas a las que lleva una notificación de RRHH (el API guarda el tipo como «RRHH.{destino}»). */
 const RUTAS_RRHH: Record<string, string> = {
@@ -20,17 +22,28 @@ export class NotificationsService {
     private apiUrl = `${environment.apiUrl}/Notificacion`;
     private _notifications: ReplaySubject<Notification[]> = new ReplaySubject<Notification[]>(1);
     private readonly STORAGE_KEY = 'notificacionesHoy';
+    /** Cada cuánto se revisan las pendientes: pedidos, prospectos, compras… no llegan por el hub. */
+    static readonly REVISAR_CADA_MS = 60_000;
+    private _revision?: Subscription;
 
-    constructor(private _httpClient: HttpClient) {
+    constructor(private _httpClient: HttpClient, private _avisos: AvisosEscritorioService) {
         this._loadFromLocalStorage();
         this._initializeWithCurrentUser();
+    }
+
+    /** Empieza a revisar las pendientes cada minuto (se puede llamar muchas veces: arranca una sola). */
+    iniciarRevisionPeriodica(): void {
+        this._revision ??= timer(NotificationsService.REVISAR_CADA_MS, NotificationsService.REVISAR_CADA_MS)
+            .subscribe(() => this._initializeWithCurrentUser());
     }
 
     private _initializeWithCurrentUser(): void {
         const storedData = JSON.parse(localStorage.getItem('userInformation') || '{}');
         const userId = storedData?.usuario?.id;
-        if (userId) {
-            this.getPendingNotifications(userId).subscribe();
+        const token = localStorage.getItem('accessToken');
+        // Con el token vencido no se pregunta: un 401 cierra la sesión y recarga la página.
+        if (userId && token && !AuthUtils.isTokenExpired(token)) {
+            this.getPendingNotifications(userId).subscribe({ error: () => {} });
         }
     }
 
@@ -93,6 +106,8 @@ export class NotificationsService {
 
                 localStorage.setItem(this.STORAGE_KEY, JSON.stringify(finalNotifications));
                 this._notifications.next(finalNotifications.filter(n => n.view));
+                // Las de chat ya sonaron al llegar por el hub (con otro id): aquí no se repiten.
+                this._avisos.avisar(fetchedNotifications.filter(n => n.tipo !== 'Chat'), true);
             })
         );
     }
@@ -299,6 +314,7 @@ export class NotificationsService {
             const updated = [notification, ...notifications];
             this._notifications.next(updated);
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updated));
+            this._avisos.avisar([notification]);
         });
     }
 
