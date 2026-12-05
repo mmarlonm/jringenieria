@@ -378,4 +378,68 @@ describe('RequerimientoConvertirCotizacionDialogComponent', () => {
     subj.next(resultadoOk);
     subj.complete();
   });
+
+  describe('Técnico-comercial: el folio de CONTPAQ es opcional', () => {
+    const reqTecnico = { ...baseReq, rutaAtencion: 'Técnica', seguimientoProyectoId: 42 } as Requerimiento;
+
+    it('Sin_folio_convierte_y_pide_crear_la_cotizacion_en_el_portal', async () => {
+      reqService.convertirACotizacion.and.returnValue(of({ ...resultadoOk, folioContpaq: null } as any));
+      crear(reqTecnico);
+
+      expect(component.tipoControl.value).toBe('CT');
+      expect(fixture.nativeElement.textContent).toContain('(opcional)');
+      expect(q('ayuda-folio-ct')).not.toBeNull();
+      expect((q('btn-buscar') as HTMLButtonElement).disabled).toBeTrue();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
+
+      await component.convertir();
+
+      expect((Swal.fire as jasmine.Spy).calls.mostRecent().args[0].text).toContain('sin folio de CONTPAQ');
+      expect(reqService.buscarFolioContpaq).not.toHaveBeenCalled();
+      expect(reqService.convertirACotizacion).toHaveBeenCalledWith({
+        requerimientoId: 57,
+        tipo: 'CT',
+        cotizacionProductosId: null
+      });
+      expect(dialogRef.close).toHaveBeenCalled();
+    });
+
+    it('Si_escribe_un_folio_debe_buscarlo_y_elegirlo_como_antes', async () => {
+      reqService.buscarFolioContpaq.and.returnValue(of({ folio: '1234', coincidencias: [coincidencia1] }));
+      reqService.convertirACotizacion.and.returnValue(of(resultadoOk));
+      crear(reqTecnico);
+
+      component.folioControl.setValue('1234');
+      fixture.detectChanges();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeTrue();
+
+      component.buscar();
+      fixture.detectChanges();
+      await component.convertir();
+
+      expect(reqService.convertirACotizacion).toHaveBeenCalledWith({ requerimientoId: 57, tipo: 'CT', cotizacionProductosId: 311 });
+    });
+
+    it('Al_cambiar_a_Comercial_el_folio_vuelve_a_ser_obligatorio', () => {
+      crear(reqTecnico);
+      component.tipoControl.setValue('CS');
+      fixture.detectChanges();
+
+      expect(component.folioControl.hasError('required')).toBeTrue();
+      expect(q('ayuda-folio')).not.toBeNull();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeTrue();
+
+      component.tipoControl.setValue('CT');
+      fixture.detectChanges();
+      expect(component.folioControl.valid).toBeTrue();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
+    });
+
+    it('El_tipo_se_elige_antes_que_el_folio', () => {
+      crear(reqTecnico);
+      const tipo = q('select-tipo') as HTMLElement;
+      const folio = q('input-folio') as HTMLElement;
+      expect(tipo.compareDocumentPosition(folio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
 });

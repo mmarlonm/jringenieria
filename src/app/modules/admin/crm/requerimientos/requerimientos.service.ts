@@ -94,7 +94,8 @@ export interface CotizacionVinculada {
 export interface ConvertirRequerimientoDto {
   requerimientoId: number;
   tipo: TipoCotizacionSgc;
-  cotizacionProductosId: number;
+  /** `null` solo en Técnico-comercial: el API crea la cotización en el portal, en borrador, sin folio de CONTPAQ. */
+  cotizacionProductosId: number | null;
 }
 
 export interface ConvertirRequerimientoResultado {

@@ -59,7 +59,7 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
 
   readonly folioControl = new FormControl<string>('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(PATRON_FOLIO)]
+    validators: [Validators.pattern(PATRON_FOLIO)]
   });
   readonly tipoControl: FormControl<TipoCotizacionSgc>;
 
@@ -81,9 +81,28 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
   ) {
     this.tipoSugerido = RequerimientoConvertirCotizacionDialogComponent.sugerirTipo(data.requerimiento);
     this.tipoControl = new FormControl<TipoCotizacionSgc>(this.tipoSugerido, { nonNullable: true });
+    this.ajustarFolioSegunTipo();
 
     // Si se edita el folio, lo que se mostró ya no corresponde: se descarta para no convertir otro documento.
     this.suscripciones.add(this.folioControl.valueChanges.subscribe(() => this.descartarResultados()));
+    this.suscripciones.add(this.tipoControl.valueChanges.subscribe(() => this.ajustarFolioSegunTipo()));
+  }
+
+  /** Técnico-comercial: la cotización se arma en el portal, así que el folio de CONTPAQ es opcional. */
+  get folioOpcional(): boolean {
+    return this.tipoControl.value === 'CT';
+  }
+
+  /** CT sin folio escrito: se crea la cotización en el portal en lugar de vincular una de CONTPAQ. */
+  get sinFolio(): boolean {
+    return this.folioOpcional && !this.folioControl.value.trim();
+  }
+
+  private ajustarFolioSegunTipo(): void {
+    this.folioControl.setValidators(
+      this.folioOpcional ? [Validators.pattern(PATRON_FOLIO)] : [Validators.required, Validators.pattern(PATRON_FOLIO)]
+    );
+    this.folioControl.updateValueAndValidity({ emitEvent: false });
   }
 
   ngOnDestroy(): void {
@@ -97,12 +116,12 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
   }
 
   get puedeBuscar(): boolean {
-    return this.folioControl.valid && !this.buscando && !this.convirtiendo;
+    return this.folioControl.valid && !!this.folioControl.value.trim() && !this.buscando && !this.convirtiendo;
   }
 
   get puedeConvertir(): boolean {
-    return !!this.seleccionada
-      && !this.seleccionada.yaVinculadaARequerimiento
+    const conDocumento = !!this.seleccionada && !this.seleccionada.yaVinculadaARequerimiento;
+    return (this.sinFolio || conDocumento)
       && !this.cotizacionExistente
       && !this.convirtiendo
       && !this.buscando;
@@ -140,15 +159,19 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
   }
 
   async convertir(): Promise<void> {
-    if (!this.puedeConvertir || !this.seleccionada) {
+    if (!this.puedeConvertir) {
       return;
     }
+    const sinFolio = this.sinFolio;
+    const elegida = sinFolio ? null : this.seleccionada;
     this.bloquear(true);
     this.errorMensaje = null;
 
     const confirmacion = await Swal.fire({
       title: '¿Convertir a cotización?',
-      text: 'Se vinculará la cotización sincronizada de CONTPAQ a este requerimiento.',
+      text: sinFolio
+        ? 'Se creará la cotización técnico-comercial en el portal, en borrador, sin folio de CONTPAQ.'
+        : 'Se vinculará la cotización sincronizada de CONTPAQ a este requerimiento.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Sí, convertir',
@@ -159,11 +182,10 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
       return;
     }
 
-    const elegida = this.seleccionada;
     this.reqService.convertirACotizacion({
       requerimientoId: this.data.requerimiento.id,
       tipo: this.tipoControl.value,
-      cotizacionProductosId: elegida.cotizacionProductosId
+      cotizacionProductosId: elegida?.cotizacionProductosId ?? null
     }).subscribe({
       next: (resultado) => {
         this.dialogRef.close({ convertido: true, resultado });

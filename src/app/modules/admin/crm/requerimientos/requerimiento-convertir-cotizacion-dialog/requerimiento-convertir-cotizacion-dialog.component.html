@@ -20,9 +20,19 @@
       <span *ngIf="cotizacionExistente.folioContpaq"> (CONTPAQ {{ cotizacionExistente.folioContpaq }})</span>.
     </div>
 
+    <!-- El tipo va primero: de él depende si el folio de CONTPAQ es obligatorio -->
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Tipo de cotización</mat-label>
+      <mat-select data-testid="select-tipo" [formControl]="tipoControl">
+        <mat-option *ngFor="let t of tipos" [value]="t.codigo">
+          {{ t.nombre }}<span *ngIf="t.codigo === tipoSugerido"> (sugerido)</span>
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
     <div class="flex flex-col sm:flex-row sm:items-start gap-2" data-testid="fila-folio">
       <mat-form-field appearance="outline" class="w-full sm:flex-1" subscriptSizing="dynamic">
-        <mat-label>Folio de CONTPAQ</mat-label>
+        <mat-label>Folio de CONTPAQ<span *ngIf="folioOpcional"> (opcional)</span></mat-label>
         <input matInput data-testid="input-folio" [formControl]="folioControl" maxlength="30"
                placeholder="Ej. 1234" autocomplete="off" (keyup.enter)="buscar()" />
         <mat-error *ngIf="folioControl.hasError('required')">Escribe el folio</mat-error>
@@ -36,8 +46,12 @@
       </button>
     </div>
     <!-- La ayuda va FUERA del campo: dentro, su texto largo se desbordaba y se encimaba con lo de abajo -->
-    <p data-testid="ayuda-folio" class="text-xs text-slate-500 mt-1 mb-4">
+    <p *ngIf="!folioOpcional" data-testid="ayuda-folio" class="text-xs text-slate-500 mt-1 mb-4">
       Escribe el folio de la cotización en CONTPAQ. Debe estar ya sincronizada.
+    </p>
+    <p *ngIf="folioOpcional" data-testid="ayuda-folio-ct" class="text-xs text-slate-500 mt-1 mb-4">
+      Técnico-comercial: si la dejas sin folio, se crea la cotización en el portal, en borrador, para armarla ahí.
+      Si ya existe en CONTPAQ, escribe su folio y búscala para vincularla.
     </p>
 
     <!-- Resultado de la búsqueda -->
@@ -78,14 +92,6 @@
       </div>
     </ng-container>
 
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Tipo de cotización</mat-label>
-      <mat-select data-testid="select-tipo" [formControl]="tipoControl">
-        <mat-option *ngFor="let t of tipos" [value]="t.codigo">
-          {{ t.nombre }}<span *ngIf="t.codigo === tipoSugerido"> (sugerido)</span>
-        </mat-option>
-      </mat-select>
-    </mat-form-field>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="!px-3 sm:!px-6 gap-2 pt-4">
