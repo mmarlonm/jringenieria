@@ -156,19 +156,13 @@ export class ControlEjecucionComponent implements OnInit, AfterViewInit {
     ngOnInit(): void {
         this._setupFilterPredicate();
 
-        // Cargar rango de fecha por defecto de localStorage, sino calcular el del mes corriente
+        // La fecha inicial se recuerda; la final siempre es hoy, para no quedarse viendo un rango viejo.
         const savedStart = localStorage.getItem('controlEjecucion_fechaInicio');
-        const savedEnd = localStorage.getItem('controlEjecucion_fechaFin');
-
-        if (savedStart && savedEnd) {
-            this.fechaInicio = new Date(savedStart + 'T00:00:00');
-            this.fechaFin = new Date(savedEnd + 'T00:00:00');
-        } else {
-            const now = new Date();
-            const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-            this.fechaInicio = firstDay;
-            this.fechaFin = now;
-        }
+        const now = new Date();
+        const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        this.fechaInicio = savedStart ? new Date(savedStart + 'T00:00:00') : new Date(now.getFullYear(), now.getMonth(), 1);
+        this.fechaFin = hoy;
+        localStorage.removeItem('controlEjecucion_fechaFin');
 
         this.getSeguimientos();
     }
@@ -186,7 +180,6 @@ export class ControlEjecucionComponent implements OnInit, AfterViewInit {
 
         // Guardar filtros en local storage
         if (start) localStorage.setItem('controlEjecucion_fechaInicio', start);
-        if (end) localStorage.setItem('controlEjecucion_fechaFin', end);
 
         // Obtener el ID de usuario registrado desde localStorage
         const userObjStr = localStorage.getItem('userInformation');

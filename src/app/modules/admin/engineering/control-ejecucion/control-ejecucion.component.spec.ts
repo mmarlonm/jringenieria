@@ -69,4 +69,21 @@ describe('ControlEjecucionComponent', () => {
         expect(tooltipDir.message).toContain('11:30');
         expect(tooltipDir.message).toContain('Modificación de ruta eléctrica');
     });
+
+    it('La_fecha_fin_siempre_es_hoy_aunque_haya_una_guardada_y_la_inicial_se_recuerda', () => {
+        localStorage.setItem('controlEjecucion_fechaInicio', '2026-10-01');
+        localStorage.setItem('controlEjecucion_fechaFin', '2026-10-31');
+        engineeringServiceMock.getSeguimientosEjecucion.calls.reset();
+
+        component.ngOnInit();
+
+        const hoy = new Date();
+        const fin = component.fechaFin as Date;
+        expect([fin.getFullYear(), fin.getMonth(), fin.getDate()]).toEqual([hoy.getFullYear(), hoy.getMonth(), hoy.getDate()]);
+        expect((component.fechaInicio as Date).getDate()).toBe(1);
+        expect((component.fechaInicio as Date).getMonth()).toBe(9);
+        expect(localStorage.getItem('controlEjecucion_fechaFin')).toBeNull();
+        expect(engineeringServiceMock.getSeguimientosEjecucion).toHaveBeenCalled();
+        localStorage.removeItem('controlEjecucion_fechaInicio');
+    });
 });
