@@ -16,28 +16,44 @@ export type PermisoWindows = 'granted' | 'denied' | 'default' | 'no-soportado';
 export const SONIDOS_AVISO: { id: SonidoAviso; nombre: string }[] = [
     { id: 'campanita', nombre: 'Campanita' },
     { id: 'gota', nombre: 'Gota' },
-    { id: 'tres-tonos', nombre: 'Tres tonos' }
+    { id: 'tres-tonos', nombre: 'Marimba' } // el id se queda para no perder lo ya elegido
 ];
 
 interface Tono {
     frecuencia: number;
-    /** Si viene, la nota se desliza hasta esta frecuencia. */
+    /** Si viene, la nota se desliza hasta esta frecuencia (en `deslizar` segundos). */
     hasta?: number;
+    deslizar?: number;
     tipo: OscillatorType;
     inicio: number;
+    /** Cuánto tarda en apagarse; las notas largas suenan a campana, las cortas a golpe. */
     duracion: number;
+    /** Volumen de la nota (0–1) antes del compresor. */
+    volumen: number;
+    /** Sobretonos [múltiplo de la frecuencia, volumen relativo]: dan el timbre de campana o marimba. */
+    armonicos?: [number, number][];
 }
 
+/** Volumen general: alto, pero el compresor evita que se sature al juntarse varias notas. */
+const VOLUMEN = 0.9;
+
 const MELODIAS: Record<SonidoAviso, Tono[]> = {
+    // Carillón de dos notas (Mi6 → Si6) con sobretonos de campana y cola larga
     campanita: [
-        { frecuencia: 880, tipo: 'sine', inicio: 0, duracion: 0.25 }, // A5
-        { frecuencia: 1318.5, tipo: 'sine', inicio: 0.12, duracion: 0.35 } // E6
+        { frecuencia: 1318.5, tipo: 'sine', inicio: 0, duracion: 1.1, volumen: 0.55, armonicos: [[2.76, 0.3], [5.4, 0.12]] },
+        { frecuencia: 1975.5, tipo: 'sine', inicio: 0.16, duracion: 1.4, volumen: 0.5, armonicos: [[2.76, 0.25], [5.4, 0.1]] }
     ],
-    gota: [{ frecuencia: 1400, hasta: 520, tipo: 'sine', inicio: 0, duracion: 0.2 }],
+    // Dos gotas que suben de tono, como agua cayendo
+    gota: [
+        { frecuencia: 620, hasta: 1500, deslizar: 0.09, tipo: 'sine', inicio: 0, duracion: 0.32, volumen: 0.7, armonicos: [[2, 0.15]] },
+        { frecuencia: 820, hasta: 1980, deslizar: 0.08, tipo: 'sine', inicio: 0.17, duracion: 0.38, volumen: 0.6, armonicos: [[2, 0.12]] }
+    ],
+    // Arpegio de marimba Do–Mi–Sol–Do
     'tres-tonos': [
-        { frecuencia: 1046.5, tipo: 'triangle', inicio: 0, duracion: 0.22 }, // C6
-        { frecuencia: 1318.5, tipo: 'triangle', inicio: 0.1, duracion: 0.22 }, // E6
-        { frecuencia: 1568, tipo: 'triangle', inicio: 0.2, duracion: 0.32 } // G6
+        { frecuencia: 1046.5, tipo: 'sine', inicio: 0, duracion: 0.55, volumen: 0.5, armonicos: [[4, 0.22], [10, 0.05]] },
+        { frecuencia: 1318.5, tipo: 'sine', inicio: 0.09, duracion: 0.55, volumen: 0.5, armonicos: [[4, 0.22], [10, 0.05]] },
+        { frecuencia: 1568, tipo: 'sine', inicio: 0.18, duracion: 0.6, volumen: 0.5, armonicos: [[4, 0.2], [10, 0.05]] },
+        { frecuencia: 2093, tipo: 'sine', inicio: 0.27, duracion: 0.9, volumen: 0.45, armonicos: [[4, 0.18]] }
     ]
 };
 
@@ -152,20 +168,36 @@ export class AvisosEscritorioService {
         try {
             const ctx = this.prepararAudio();
             if (!ctx) return;
+            // Salida: volumen general → compresor (sube lo suave y evita la saturación) → bocinas
+            const compresor = ctx.createDynamicsCompressor();
+            compresor.threshold.value = -14;
+            compresor.knee.value = 10;
+            compresor.ratio.value = 6;
+            compresor.attack.value = 0.002;
+            compresor.release.value = 0.2;
+            const general = ctx.createGain();
+            general.gain.value = VOLUMEN;
+            general.connect(compresor);
+            compresor.connect(ctx.destination);
+
             for (const t of MELODIAS[s]) {
-                const inicio = ctx.currentTime + t.inicio;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.type = t.tipo;
-                osc.frequency.setValueAtTime(t.frecuencia, inicio);
-                if (t.hasta) osc.frequency.exponentialRampToValueAtTime(t.hasta, inicio + t.duracion);
-                gain.gain.setValueAtTime(0, inicio);
-                gain.gain.linearRampToValueAtTime(0.18, inicio + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, inicio + t.duracion);
-                osc.start(inicio);
-                osc.stop(inicio + t.duracion);
+                const inicio = ctx.currentTime + 0.01 + t.inicio;
+                for (const [multiplo, relativo] of [[1, 1], ...(t.armonicos ?? [])] as [number, number][]) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(general);
+                    osc.type = t.tipo;
+                    osc.frequency.setValueAtTime(t.frecuencia * multiplo, inicio);
+                    if (t.hasta) osc.frequency.exponentialRampToValueAtTime(t.hasta * multiplo, inicio + (t.deslizar ?? t.duracion));
+                    // Los sobretonos se apagan antes que la nota, como en una campana real
+                    const caida = multiplo === 1 ? t.duracion : t.duracion * 0.45;
+                    gain.gain.setValueAtTime(0.0001, inicio);
+                    gain.gain.exponentialRampToValueAtTime(t.volumen * relativo, inicio + 0.006);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, inicio + caida);
+                    osc.start(inicio);
+                    osc.stop(inicio + caida + 0.02);
+                }
             }
         } catch {
             // sin audio no se rompe nada

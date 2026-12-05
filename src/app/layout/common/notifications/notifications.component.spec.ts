@@ -59,7 +59,7 @@ describe('NotificationsComponent: avisos de Windows y sonido', () => {
     it('Muestra_los_tres_sonidos_y_elegir_uno_lo_toca_y_lo_marca', () => {
         const { fixture, q } = montar('granted');
         const botones = Array.from(document.querySelectorAll('[data-testid="sonido"]')) as HTMLElement[];
-        expect(botones.map((b) => b.textContent!.trim())).toEqual(['Campanita', 'Gota', 'Tres tonos']);
+        expect(botones.map((b) => b.textContent!.trim())).toEqual(['Campanita', 'Gota', 'Marimba']);
         expect(botones[0].getAttribute('aria-checked')).toBe('true');
 
         botones[2].click();

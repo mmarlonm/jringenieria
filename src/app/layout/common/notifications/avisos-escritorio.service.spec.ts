@@ -129,6 +129,20 @@ describe('AvisosEscritorioService (sonido y aviso de Windows)', () => {
         for (const s of ['campanita', 'gota', 'tres-tonos'] as const) expect(() => (servicio as any).sonar(s)).not.toThrow();
     });
 
+    it('Los_tres_sonidos_suenan_fuerte_sin_saturarse', async () => {
+        sonar.and.callThrough();
+        for (const s of ['campanita', 'gota', 'tres-tonos'] as const) {
+            const ctx = new OfflineAudioContext(1, 44100 * 2, 44100);
+            (servicio as any).audio = ctx;
+            (servicio as any).sonar(s);
+            const datos = (await ctx.startRendering()).getChannelData(0);
+            let pico = 0;
+            for (const v of datos) pico = Math.max(pico, Math.abs(v));
+            expect(pico).withContext(s).toBeGreaterThan(0.4); // antes rondaba 0.18
+            expect(pico).withContext(s).toBeLessThanOrEqual(1);
+        }
+    });
+
     it('Probar_suena_y_manda_un_aviso_de_prueba_a_Windows', () => {
         expect(servicio.probar()).toBeTrue();
         expect(sonar).toHaveBeenCalled();
