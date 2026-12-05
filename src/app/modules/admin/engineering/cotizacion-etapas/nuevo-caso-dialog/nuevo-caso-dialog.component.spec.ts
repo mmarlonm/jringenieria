@@ -75,6 +75,10 @@ describe('NuevoCasoDialogComponent', () => {
         expect(component).toBeTruthy();
     });
 
+    it('Tableros_aparece_como_tipo_de_requisicion', () => {
+        expect(component.tiposProyecto).toContain('Tableros');
+    });
+
     it('el formulario es invalido sin solicitante, sucursal, titulo o descripcion y no permite enviar', () => {
         component.form.patchValue({
             idSolicitante: null,

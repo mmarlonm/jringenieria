@@ -201,3 +201,34 @@ describe('LeadsComponent: ver detalle', () => {
     expect(tabla.querySelector('button[matTooltip*="Convertir en Requerimiento"]')).toBeNull();
   });
 });
+
+describe('LeadsComponent: ocultar filtros', () => {
+  function crear(): LeadsComponent {
+    return new LeadsComponent(
+      jasmine.createSpyObj<LeadsService>('LeadsService', ['getLeads']),
+      jasmine.createSpyObj<UsersService>('UsersService', ['getUsers']),
+      jasmine.createSpyObj<MatDialog>('MatDialog', ['open']),
+      jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']),
+      jasmine.createSpyObj<Router>('Router', ['navigate']),
+      jasmine.createSpyObj<ChangeDetectorRef>('ChangeDetectorRef', ['markForCheck', 'detectChanges'])
+    );
+  }
+
+  it('empieza con los filtros visibles y sin filtros activos', () => {
+    const c = crear();
+    expect(c.mostrarFiltros).toBeTrue();
+    expect(c.filtrosActivos).toBe(0);
+  });
+
+  it('cuenta los filtros aplicados para mostrarlos en la pestañita', () => {
+    const c = crear();
+    c.searchControl.setValue('  acme ');
+    c.fuenteControl.setValue('Web');
+    c.agenteControl.setValue(3 as any);
+    c.fechaControl.setValue(new Date(2026, 11, 5));
+    expect(c.filtrosActivos).toBe(4);
+
+    c.searchControl.setValue('   ');
+    expect(c.filtrosActivos).toBe(3);
+  });
+});

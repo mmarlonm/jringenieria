@@ -21,6 +21,7 @@ import { LeadSeguimientoDialogComponent } from './lead-seguimiento-dialog/lead-s
 import { LeadVerDialogComponent } from './lead-ver-dialog/lead-ver-dialog.component';
 import { debounceTime } from 'rxjs/operators';
 import Swal from 'sweetalert2';
+import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
 
 @Component({
   selector: 'app-leads',
@@ -40,7 +41,8 @@ import Swal from 'sweetalert2';
     MatButtonToggleModule,
     MatSnackBarModule,
     MatDatepickerModule,
-    MatNativeDateModule
+    MatNativeDateModule,
+    FiltrosColapsablesComponent
   ],
   templateUrl: './leads.component.html',
   styles: [`
@@ -110,6 +112,18 @@ export class LeadsComponent implements OnInit {
   sucursalControl = new FormControl('Todos');
   agenteControl = new FormControl('Todos');
   fechaControl = new FormControl<Date | null>(null);
+  mostrarFiltros = true;
+
+  /** Filtros aplicados (se ve en la pestañita cuando el panel está oculto). */
+  get filtrosActivos(): number {
+    return [
+      (this.searchControl.value || '').trim() !== '',
+      this.fuenteControl.value !== 'Todos',
+      this.sucursalControl.value !== 'Todos',
+      this.agenteControl.value !== 'Todos',
+      !!this.fechaControl.value
+    ].filter(Boolean).length;
+  }
 
   displayedColumns = [
     'id', 'nombreContacto', 'empresa', 'telefono', 'email', 

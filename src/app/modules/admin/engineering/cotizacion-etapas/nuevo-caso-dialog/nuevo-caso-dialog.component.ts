@@ -67,7 +67,8 @@ export class NuevoCasoDialogComponent implements OnInit, OnDestroy {
         'Instalación',
         'Estudios y Pruebas',
         'Gestiones y trámites',
-        'Proyectos llave en mano'
+        'Proyectos llave en mano',
+        'Tableros'
     ];
 
     private readonly _unsubscribeAll = new Subject<void>();

@@ -169,7 +169,8 @@
     </div>
 
     <!-- Filters Section -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 mt-6">
+    <app-filtros-colapsables [(abierto)]="mostrarFiltros" clave="crm-leads" [activos]="filtrosActivos" class="mt-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4">
       <!-- Search Input -->
       <mat-form-field class="fuse-mat-dense fuse-mat-rounded w-full" subscriptSizing="dynamic">
         <mat-icon matPrefix svgIcon="heroicons_solid:magnifying-glass" class="icon-size-5"></mat-icon>
@@ -229,6 +230,7 @@
         <span>Coincidencias: {{ filteredLeads.length }} leads</span>
       </div>
     </div>
+    </app-filtros-colapsables>
   </div>
 
   <!-- Main View Area -->

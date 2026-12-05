@@ -150,7 +150,8 @@ export const TIPOS_PROYECTO: string[] = [
   'Instalación',
   'Estudios y Pruebas',
   'Gestiones y trámites',
-  'Proyectos llave en mano'
+  'Proyectos llave en mano',
+  'Tableros'
 ];
 
 export interface CreateRequerimientoDto {
