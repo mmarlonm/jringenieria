@@ -139,6 +139,14 @@
                   (click)="verDetalle(q, $event)">
             <mat-icon class="icon-size-4">visibility</mat-icon>
           </button>
+          <button *ngIf="puedeConvertirAPedido(q)" mat-icon-button type="button" color="primary"
+                  [attr.data-testid]="'convertir-pedido-' + q.cotizacionProductosId"
+                  matTooltip="Convertir a pedido"
+                  aria-label="Convertir a pedido"
+                  [disabled]="convirtiendoAPedido === q.cotizacionProductosId"
+                  (click)="convertirAPedido(q, $event)">
+            <mat-icon class="icon-size-4">shopping_cart_checkout</mat-icon>
+          </button>
           <button *ngIf="puedeEliminar(q)" mat-icon-button type="button" color="warn"
                   [attr.data-testid]="'eliminar-tarjeta-' + q.cotizacionProductosId"
                   matTooltip="Eliminar"

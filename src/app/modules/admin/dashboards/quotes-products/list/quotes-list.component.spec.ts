@@ -12,6 +12,7 @@ import { ResumenSgc } from '../quotes-products.types';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import Swal from 'sweetalert2';
+import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
 
 registerLocaleData(localeEs);
 
@@ -114,6 +115,7 @@ describe('QuoteListComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: {} },
         { provide: MatDialog, useValue: mockDialog },
+        { provide: PedidosService, useValue: jasmine.createSpyObj('PedidosService', ['convertirDesdeCotizacion']) },
       ],
     }).compileComponents();
 

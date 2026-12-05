@@ -9,6 +9,9 @@ import { TipoCotizacionSgc } from '../../quotes-products.types';
 import { CotizacionDetalleDialogComponent } from '../../cotizacion-detalle-dialog/cotizacion-detalle-dialog.component';
 import { IngenieriaCasoDialogComponent } from '../../dialogs/ingenieria-caso-dialog/ingenieria-caso-dialog.component';
 import { QuotesBoardComponent } from './quotes-board.component';
+import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
+import { Router } from '@angular/router';
+import Swal from 'sweetalert2';
 
 function cot(id: number, over: any = {}): any {
   return {
@@ -29,6 +32,8 @@ describe('QuotesBoardComponent', () => {
   let ingenieria: jasmine.Spy;
   let descargarIng: jasmine.Spy;
   let mockDialog: any;
+  let pedidos: jasmine.SpyObj<PedidosService>;
+  let router: jasmine.SpyObj<Router>;
   let respuestas: Partial<Record<TipoCotizacionSgc, (page: number) => Observable<any>>>;
 
   beforeEach(() => {
@@ -47,9 +52,14 @@ describe('QuotesBoardComponent', () => {
     ingenieria = jasmine.createSpy('getIngenieriaTecnicoComercial').and.returnValue(of([]));
     descargarIng = jasmine.createSpy('descargarArchivoIngenieria').and.returnValue(of(new Blob(['test'], { type: 'application/pdf' })));
 
+    pedidos = jasmine.createSpyObj<PedidosService>('PedidosService', ['convertirDesdeCotizacion']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+
     TestBed.configureTestingModule({
       imports: [QuotesBoardComponent, NoopAnimationsModule, MatIconTestingModule, HttpClientTestingModule],
       providers: [
+        { provide: PedidosService, useValue: pedidos },
+        { provide: Router, useValue: router },
         {
           provide: QuotesService,
           useValue: {
@@ -78,6 +88,47 @@ describe('QuotesBoardComponent', () => {
     fixture.componentRef.setInput('hasta', hasta);
     fixture.detectChanges();
   }
+
+  describe('Convertir a pedido desde la tarjeta', () => {
+    beforeEach(() => {
+      respuestas.CS = () => pagina([cot(5), cot(6), cot(7)]);
+      resumen.and.returnValue(of([
+        { cotizacionProductosId: 5, folio: 'COT-2026-0005', tipo: 'CS', etapa: 'Ganada', puedeConvertirAPedido: true },
+        { cotizacionProductosId: 6, folio: 'COT-2026-0006', tipo: 'CS', etapa: 'EnSeguimiento', puedeConvertirAPedido: false },
+        { cotizacionProductosId: 7, folio: 'COT-2026-0007', tipo: 'CS', etapa: 'Ganada', puedeConvertirAPedido: true, pedido: { id: 70, folio: 'PED-70' } }
+      ]));
+    });
+
+    it('Solo_aparece_en_las_ganadas_sin_pedido', () => {
+      iniciar();
+      expect(q('[data-testid="convertir-pedido-5"]')).not.toBeNull();
+      expect(q('[data-testid="convertir-pedido-6"]')).toBeNull();
+      expect(q('[data-testid="convertir-pedido-7"]')).toBeNull();
+    });
+
+    it('Al_confirmar_crea_el_pedido_y_abre_su_pantalla_sin_abrir_la_cotizacion', async () => {
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+      pedidos.convertirDesdeCotizacion.and.returnValue(of({ id: 88 } as any));
+      const abrir = jasmine.createSpy('abrir');
+      component.abrir.subscribe(abrir);
+      iniciar();
+
+      (q('[data-testid="convertir-pedido-5"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(pedidos.convertirDesdeCotizacion).toHaveBeenCalledWith(5);
+      expect(router.navigate).toHaveBeenCalledWith(['/crm/pedidos', 88]);
+      expect(abrir).not.toHaveBeenCalled();
+    });
+
+    it('Si_cancela_no_convierte', async () => {
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+      iniciar();
+      (q('[data-testid="convertir-pedido-5"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(pedidos.convertirDesdeCotizacion).not.toHaveBeenCalled();
+    });
+  });
 
   it('Pide_una_pagina_por_columna_con_su_tipo_y_el_rango', () => {
     iniciar();

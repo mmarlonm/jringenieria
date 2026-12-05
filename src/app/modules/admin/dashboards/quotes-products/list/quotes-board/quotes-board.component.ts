@@ -6,6 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { QuotesService } from '../../quotes-products.service';
+import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
+import Swal from 'sweetalert2';
 import { TipoCotizacionSgc, CotizacionIngenieriaCasoDto } from '../../quotes-products.types';
 import { EtapaChipComponent } from '../../sgc/etapa-chip/etapa-chip.component';
 import { EstatusChipComponent } from '../../sgc/estatus-chip/estatus-chip.component';
@@ -70,7 +72,49 @@ export class QuotesBoardComponent implements OnInit, OnChanges {
   /** Una respuesta tardía de una carga vieja no debe pisar a la nueva. */
   private readonly solicitudes: Record<TipoCotizacionSgc, number> = { CS: 0, CT: 0, CE: 0 };
 
-  constructor(private quotesService: QuotesService, private cdr: ChangeDetectorRef, private dialog: MatDialog, private router: Router) { }
+  /** Id de la cotización que se está convirtiendo (evita el doble clic). */
+  convirtiendoAPedido: number | null = null;
+
+  constructor(
+    private quotesService: QuotesService,
+    private cdr: ChangeDetectorRef,
+    private dialog: MatDialog,
+    private router: Router,
+    private pedidosService: PedidosService
+  ) { }
+
+  /** Solo cotizaciones aprobadas por el cliente que aún no tienen pedido (el API exige la etapa «Ganada»). */
+  puedeConvertirAPedido(q: any): boolean {
+    return q?.puedeConvertirAPedido === true && !q?.pedido;
+  }
+
+  async convertirAPedido(q: any, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (!this.puedeConvertirAPedido(q) || this.convirtiendoAPedido) return;
+
+    const confirmacion = await Swal.fire({
+      title: '¿Convertir a pedido?',
+      text: `Se creará el pedido con los datos de la cotización ${this.textoFolio(q)}.`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, convertir a pedido',
+      cancelButtonText: 'Cancelar'
+    });
+    if (!confirmacion.isConfirmed) return;
+
+    this.convirtiendoAPedido = q.cotizacionProductosId;
+    this.pedidosService.convertirDesdeCotizacion(q.cotizacionProductosId).subscribe({
+      next: (pedido) => {
+        this.convirtiendoAPedido = null;
+        this.router.navigate(['/crm/pedidos', pedido.id]);
+      },
+      error: (err) => {
+        this.convirtiendoAPedido = null;
+        this.cdr.markForCheck();
+        Swal.fire({ icon: 'error', title: 'Error al convertir a pedido', text: err?.error?.mensaje || 'No se pudo convertir a pedido.' });
+      }
+    });
+  }
 
   irAPedido(pedidoId: number, $event?: MouseEvent): void {
     if ($event) $event.stopPropagation();
