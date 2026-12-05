@@ -166,13 +166,13 @@ describe('Catálogo de Prospectos: diálogo de seguimiento', () => {
         const { servicio, ref, c } = preparar(ProspectoSeguimientoDialogComponent, data);
         servicio.agregarSeguimiento.and.returnValue(of({ id: 4 } as any));
         c.form.patchValue({
-            fechaSeguimiento: new Date(2026, 10, 3, 22, 0), medio: 'Visita', resultado: '  Visita a planta ', acuerdos: ' ', proximoSeguimiento: new Date(2026, 11, 3)
+            fechaSeguimiento: new Date(2026, 10, 3, 22, 0), medio: 'Visita', resultado: '  Visita a planta ', acuerdos: ' ', proximoSeguimiento: new Date(2099, 11, 3) // lejos: el mínimo del datepicker es «hoy + 1»
         });
 
         c.guardar();
 
         expect(servicio.agregarSeguimiento).toHaveBeenCalledWith(4, {
-            fechaSeguimiento: '2026-11-03', medio: 'Visita', resultado: 'Visita a planta', acuerdos: null, proximoSeguimiento: '2026-12-03'
+            fechaSeguimiento: '2026-11-03', medio: 'Visita', resultado: 'Visita a planta', acuerdos: null, proximoSeguimiento: '2099-12-03'
         });
         expect(ref.close).toHaveBeenCalledWith({ id: 4 } as any);
     });
