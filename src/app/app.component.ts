@@ -17,6 +17,7 @@ import { UserTrackerService } from "./core/tracker/user-tracker.service";
 import { ProfileService } from "app/modules/admin/pages/profile/profile.services";
 import { BirthdayModalComponent } from "app/shared/components/birthday-modal/birthday-modal.component";
 import { NotificationsService } from "app/layout/common/notifications/notifications.service";
+import { AvisosEscritorioService } from "app/layout/common/notifications/avisos-escritorio.service";
 
 @Component({
   selector: "app-root",
@@ -45,6 +46,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private _userService = inject(UserService);
   private _profileService = inject(ProfileService);
   private _notificationsService = inject(NotificationsService);
+  private _avisosEscritorio = inject(AvisosEscritorioService);
 
   private birthdayChecked = false;
 
@@ -130,6 +132,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this._notificacionesChatService.startConnection();
       this._activitySignalRService.startConnection(); // Hub antiguo (opcional)
       this._notificationsService.iniciarRevisionPeriodica(); // sonido + aviso de Windows para lo que no llega por el hub
+      this._avisosEscritorio.invitarAActivar(); // pide el permiso de Windows (una vez por sesión, con botón)
 
       this.subscribeToPresence();
     }

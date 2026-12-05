@@ -48,6 +48,59 @@
             </div>
         </div>
 
+        <!-- Avisos: permiso de Windows y sonido -->
+        <div class="shrink-0 border-b bg-gray-50 px-4 py-3 text-sm dark:bg-card" data-testid="ajustes-avisos">
+            @switch (permisoWindows) {
+                @case ('default') {
+                    <div class="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900" data-testid="aviso-pedir-permiso">
+                        <mat-icon class="shrink-0 text-current icon-size-5" [svgIcon]="'heroicons_outline:bell-alert'"></mat-icon>
+                        <span class="flex-auto leading-tight">Activa los avisos de Windows para enterarte aunque el portal esté minimizado.</span>
+                        <button mat-flat-button color="primary" class="!h-8 !min-h-8 shrink-0 !px-3" (click)="activarAvisos()" data-testid="boton-activar-avisos">Activar</button>
+                    </div>
+                }
+                @case ('denied') {
+                    <div class="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 leading-tight text-red-800" data-testid="aviso-bloqueados">
+                        <mat-icon class="shrink-0 text-current icon-size-5" [svgIcon]="'heroicons_outline:no-symbol'"></mat-icon>
+                        <span>El navegador tiene bloqueados los avisos del portal. Da clic en el candado junto a la dirección › Notificaciones › Permitir y recarga la página.</span>
+                    </div>
+                }
+                @case ('granted') {
+                    <div class="flex items-center gap-2 text-emerald-700" data-testid="aviso-activos">
+                        <mat-icon class="shrink-0 text-current icon-size-5" [svgIcon]="'heroicons_outline:check-circle'"></mat-icon>
+                        <span class="flex-auto">Avisos de Windows activados</span>
+                        <button mat-stroked-button class="!h-8 !min-h-8 shrink-0 !px-3 text-xs" (click)="probarAviso()" data-testid="boton-probar-aviso">Probar</button>
+                    </div>
+                    @if (pruebaEnviada) {
+                        <p class="mt-1 text-xs leading-tight text-secondary" data-testid="ayuda-windows">
+                            ¿No apareció? En Windows ve a Configuración › Sistema › Notificaciones: que tu navegador esté activado y «No molestar» apagado.
+                        </p>
+                    }
+                }
+                @default {
+                    <p class="text-secondary">Este navegador no muestra avisos de Windows; solo sonará el portal.</p>
+                }
+            }
+            <div class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Sonido de los avisos">
+                <mat-icon class="text-secondary icon-size-4" [svgIcon]="'heroicons_outline:speaker-wave'"></mat-icon>
+                <span class="text-secondary">Sonido:</span>
+                @for (s of sonidos; track s.id) {
+                    <button
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="s.id === sonidoActual"
+                        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors"
+                        [ngClass]="s.id === sonidoActual ? 'border-primary bg-primary-50 font-semibold text-primary' : 'border-gray-300 hover:border-primary'"
+                        [matTooltip]="'Escuchar y usar'"
+                        (click)="elegirSonido(s.id)"
+                        data-testid="sonido"
+                    >
+                        <mat-icon class="text-current icon-size-3" [svgIcon]="'heroicons_outline:play'"></mat-icon>
+                        {{ s.nombre }}
+                    </button>
+                }
+            </div>
+        </div>
+
         <!-- Content -->
         <div
             class="bg-card relative flex flex-auto flex-col divide-y overflow-y-auto sm:max-h-120"

@@ -17,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { NotificationsService } from 'app/layout/common/notifications/notifications.service';
+import { AvisosEscritorioService, PermisoWindows, SONIDOS_AVISO, SonidoAviso } from 'app/layout/common/notifications/avisos-escritorio.service';
 import { Notification } from 'app/layout/common/notifications/notifications.types';
 // ...imports sin cambios
 import { Subject, takeUntil } from 'rxjs';
@@ -46,6 +47,10 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
     notifications: Notification[] = [];
     unreadCount: number = 0;
+    readonly sonidos = SONIDOS_AVISO;
+    permisoWindows: PermisoWindows;
+    sonidoActual: SonidoAviso;
+    pruebaEnviada = false;
     private _overlayRef: OverlayRef;
     private _unsubscribeAll: Subject<any> = new Subject<any>();
 
@@ -53,8 +58,12 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         private _changeDetectorRef: ChangeDetectorRef,
         private _notificationsService: NotificationsService,
         private _overlay: Overlay,
-        private _viewContainerRef: ViewContainerRef
-    ) {}
+        private _viewContainerRef: ViewContainerRef,
+        private _avisos: AvisosEscritorioService
+    ) {
+        this.permisoWindows = _avisos.permiso;
+        this.sonidoActual = _avisos.sonido;
+    }
 
     ngOnInit(): void {
         this._notificationsService.notifications$
@@ -85,6 +94,8 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         if (!this._overlayRef) {
             this._createOverlay();
         }
+        // el permiso pudo cambiar desde el candado del navegador
+        this.permisoWindows = this._avisos.permiso;
 
         this._overlayRef.attach(
             new TemplatePortal(this._notificationsPanel, this._viewContainerRef)
@@ -93,6 +104,26 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
     closePanel(): void {
         this._overlayRef.detach();
+    }
+
+    /** Pide el permiso de Windows con el clic del usuario (sin clic el navegador lo esconde o lo ignora). */
+    activarAvisos(): void {
+        this._avisos.pedirPermiso().then((p) => {
+            this.permisoWindows = p;
+            if (p === 'granted') this.probarAviso();
+            this._changeDetectorRef.markForCheck();
+        });
+    }
+
+    probarAviso(): void {
+        this._avisos.probar();
+        this.pruebaEnviada = true;
+        this._changeDetectorRef.markForCheck();
+    }
+
+    elegirSonido(s: SonidoAviso): void {
+        this._avisos.elegirSonido(s);
+        this.sonidoActual = s;
     }
 
     markAllAsRead(): void {

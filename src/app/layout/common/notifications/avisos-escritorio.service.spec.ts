@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
 import { AvisosEscritorioService } from './avisos-escritorio.service';
 import { Notification } from './notifications.types';
 
@@ -15,15 +17,19 @@ describe('AvisosEscritorioService (sonido y aviso de Windows)', () => {
     let sonar: jasmine.Spy;
     let avisos: any[];
     let permiso: string;
+    let snackBar: jasmine.SpyObj<MatSnackBar>;
+    let accion: Subject<void>;
     const original = Object.getOwnPropertyDescriptor(window, 'Notification');
 
     beforeEach(() => {
         localStorage.removeItem(CLAVE);
+        localStorage.removeItem('notificacionesSonido');
+        sessionStorage.removeItem('avisosWindowsInvitado');
         avisos = [];
         permiso = 'granted';
         class AvisoFalso {
             static get permission() { return permiso; }
-            static requestPermission = jasmine.createSpy('requestPermission').and.resolveTo('granted');
+            static requestPermission = jasmine.createSpy('requestPermission').and.callFake(async () => (permiso = 'granted'));
             onclick: (() => void) | null = null;
             close = jasmine.createSpy('close');
             constructor(public titulo: string, public opciones: any) { avisos.push(this); }
@@ -31,13 +37,18 @@ describe('AvisosEscritorioService (sonido y aviso de Windows)', () => {
         Object.defineProperty(window, 'Notification', { value: AvisoFalso, configurable: true, writable: true });
 
         router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
-        TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }] });
+        accion = new Subject<void>();
+        snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+        snackBar.open.and.returnValue({ onAction: () => accion.asObservable() } as any);
+        TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }, { provide: MatSnackBar, useValue: snackBar }] });
         servicio = TestBed.inject(AvisosEscritorioService);
         sonar = spyOn(servicio as any, 'sonar');
     });
 
     afterEach(() => {
         localStorage.removeItem(CLAVE);
+        localStorage.removeItem('notificacionesSonido');
+        sessionStorage.removeItem('avisosWindowsInvitado');
         if (original) Object.defineProperty(window, 'Notification', original);
     });
 
@@ -96,9 +107,58 @@ describe('AvisosEscritorioService (sonido y aviso de Windows)', () => {
         expect(avisos.length).toBe(0);
     });
 
-    it('El_primer_clic_pide_permiso_si_aun_no_se_ha_decidido', () => {
+    it('Activar_pide_el_permiso_del_navegador_y_si_ya_se_decidio_no_vuelve_a_preguntar', async () => {
         permiso = 'default';
-        servicio.habilitar();
+        expect(servicio.permiso).toBe('default');
+        expect(await servicio.pedirPermiso()).toBe('granted');
+        expect(await servicio.pedirPermiso()).toBe('granted');
+        expect((window.Notification as any).requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('Hay_tres_sonidos_el_elegido_se_guarda_y_suena_para_oirlo', () => {
+        expect(servicio.sonido).toBe('campanita');
+        servicio.elegirSonido('gota');
+        expect(servicio.sonido).toBe('gota');
+        expect(sonar).toHaveBeenCalledWith('gota');
+        localStorage.setItem('notificacionesSonido', 'inventado');
+        expect(servicio.sonido).toBe('campanita');
+    });
+
+    it('Los_tres_sonidos_se_pueden_tocar_sin_errores', () => {
+        sonar.and.callThrough();
+        for (const s of ['campanita', 'gota', 'tres-tonos'] as const) expect(() => (servicio as any).sonar(s)).not.toThrow();
+    });
+
+    it('Probar_suena_y_manda_un_aviso_de_prueba_a_Windows', () => {
+        expect(servicio.probar()).toBeTrue();
+        expect(sonar).toHaveBeenCalled();
+        expect(avisos[0].titulo).toBe('Así se verán tus avisos');
+        permiso = 'denied';
+        expect(servicio.probar()).toBeFalse();
+    });
+
+    it('El_aviso_de_Windows_va_sin_etiquetas_HTML', async () => {
+        await servicio.avisar([noti('11', { title: '<b>Pedido</b> PED-1', description: 'Falta <i>tu</i>  revisión' })]);
+        expect(avisos[0].titulo).toBe('Pedido PED-1');
+        expect(avisos[0].opciones.body).toBe('Falta tu revisión');
+    });
+
+    it('Sin_permiso_decidido_lo_ofrece_una_vez_por_sesion_y_el_boton_lo_pide', async () => {
+        permiso = 'default';
+        servicio.invitarAActivar();
+        servicio.invitarAActivar();
+        expect(snackBar.open).toHaveBeenCalledTimes(1);
+        expect(snackBar.open.calls.mostRecent().args[1]).toBe('Activar');
+
+        accion.next();
+        await Promise.resolve();
+        await Promise.resolve();
         expect((window.Notification as any).requestPermission).toHaveBeenCalled();
+    });
+
+    it('Con_el_permiso_ya_decidido_no_molesta', () => {
+        permiso = 'denied';
+        servicio.invitarAActivar();
+        expect(snackBar.open).not.toHaveBeenCalled();
     });
 });
