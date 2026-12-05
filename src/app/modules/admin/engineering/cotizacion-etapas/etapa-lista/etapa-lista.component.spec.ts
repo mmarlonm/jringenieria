@@ -6,6 +6,8 @@ import { ActivatedRoute } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { CotizacionEtapasListItemDto } from '../cotizacion-etapas.models';
+import { LigarLeadDialogComponent } from '../ligar-lead-dialog/ligar-lead-dialog.component';
+import Swal from 'sweetalert2';
 
 describe('EtapaListaComponent', () => {
     let component: EtapaListaComponent;
@@ -47,7 +49,7 @@ describe('EtapaListaComponent', () => {
     ];
 
     function setup(etapaNumber: number) {
-        serviceMock = jasmine.createSpyObj('CotizacionEtapasService', ['listar', 'obtener']);
+        serviceMock = jasmine.createSpyObj('CotizacionEtapasService', ['listar', 'obtener', 'ligarLead']);
         dialogMock = jasmine.createSpyObj('MatDialog', ['open']);
 
         serviceMock.listar.and.returnValue(of(mockProyectos));
@@ -188,7 +190,7 @@ describe('EtapaListaComponent', () => {
         ];
 
         function setupConCasos(etapaNumber: number, casos: CotizacionEtapasListItemDto[] = mockCasosKpis) {
-            serviceMock = jasmine.createSpyObj('CotizacionEtapasService', ['listar', 'obtener']);
+            serviceMock = jasmine.createSpyObj('CotizacionEtapasService', ['listar', 'obtener', 'ligarLead']);
             dialogMock = jasmine.createSpyObj('MatDialog', ['open']);
             serviceMock.listar.and.returnValue(of(casos));
 
@@ -311,6 +313,57 @@ describe('EtapaListaComponent', () => {
             const chip = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="chip-en-cambio"]');
             expect(chip).not.toBeNull();
             expect(chip?.textContent?.trim()).toBe('En cambio');
+        });
+    });
+    describe('Casos sin lead (Solicitud de cliente)', () => {
+        function conLista(items: CotizacionEtapasListItemDto[]): void {
+            serviceMock.listar.and.returnValue(of(items));
+            component.cargarCasos();
+            fixture.detectChanges();
+        }
+        const el = (): HTMLElement => fixture.nativeElement;
+
+        it('marca y ofrece ligar solo los casos sin lead y no cancelados', () => {
+            setup(1);
+            conLista([
+                { ...mockProyectos[0], leadId: null },
+                { ...mockProyectos[1], leadId: 50, requerimientoFolio: 'REQ-2026-0001' }
+            ]);
+            expect(el().querySelector('[data-testid="ligar-lead-1"]')).not.toBeNull();
+            expect(el().querySelector('[data-testid="ligar-lead-2"]')).toBeNull();
+            expect(el().querySelectorAll('[data-testid="chip-sin-lead"]').length).toBe(1);
+
+            conLista([{ ...mockProyectos[0], leadId: null, cancelado: true }]);
+            expect(el().querySelector('[data-testid="ligar-lead-1"]')).toBeNull();
+        });
+
+        it('en otras etapas no se ofrece', () => {
+            setup(2);
+            expect(el().querySelector('[data-testid^="ligar-lead-"]')).toBeNull();
+        });
+
+        it('al elegir un lead lo liga, avisa y recarga la lista sin abrir el expediente', () => {
+            setup(1);
+            conLista([{ ...mockProyectos[0], leadId: null }]);
+            dialogMock.open.and.returnValue({ afterClosed: () => of({ leadId: 50 }) } as any);
+            serviceMock.ligarLead.and.returnValue(of({ leadId: 50, requerimientoId: 9, requerimientoFolio: 'REQ-2026-0009' }));
+            spyOn(Swal, 'fire').and.resolveTo({} as any);
+            serviceMock.listar.calls.reset();
+
+            (el().querySelector('[data-testid="ligar-lead-1"]') as HTMLButtonElement).click();
+
+            expect(dialogMock.open).toHaveBeenCalledTimes(1);
+            expect(dialogMock.open.calls.mostRecent().args[0]).toBe(LigarLeadDialogComponent);
+            expect(serviceMock.ligarLead).toHaveBeenCalledWith(1, 50);
+            expect(serviceMock.listar).toHaveBeenCalled();
+        });
+
+        it('si cierra el diálogo sin elegir no liga nada', () => {
+            setup(1);
+            conLista([{ ...mockProyectos[0], leadId: null }]);
+            dialogMock.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
+            (el().querySelector('[data-testid="ligar-lead-1"]') as HTMLButtonElement).click();
+            expect(serviceMock.ligarLead).not.toHaveBeenCalled();
         });
     });
 });

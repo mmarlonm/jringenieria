@@ -10,7 +10,8 @@ import {
     CrearCasoDto,
     GuardarEtapaDto,
     CambiarEstatusDto,
-    AutorizacionClienteDto
+    AutorizacionClienteDto,
+    LigarLeadResultadoDto
 } from './cotizacion-etapas.models';
 
 @Injectable({
@@ -53,6 +54,11 @@ export class CotizacionEtapasService {
             etapaDestino,
             motivo
         });
+    }
+
+    /** Casos sin lead: `leadId` null crea el lead con los datos del caso; si no, liga uno existente (requerimiento puente). */
+    ligarLead(id: number, leadId: number | null): Observable<LigarLeadResultadoDto> {
+        return this._http.post<LigarLeadResultadoDto>(`${this._baseUrl}/${id}/ligar-lead`, { leadId });
     }
 
     autorizacionCliente(id: number, dto: AutorizacionClienteDto): Observable<CotizacionEtapasDetalleDto> {

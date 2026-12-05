@@ -19,6 +19,8 @@ import { CotizacionEtapasListItemDto, ESTATUS_ETAPA } from '../cotizacion-etapas
 import { EtapaConfig, obtenerEtapaConfig } from '../etapas.config';
 import { NuevoCasoDialogComponent } from '../nuevo-caso-dialog/nuevo-caso-dialog.component';
 import { EtapaDetalleDialogComponent } from '../etapa-detalle-dialog/etapa-detalle-dialog.component';
+import { LigarLeadDialogComponent, LigarLeadDialogResultado } from '../ligar-lead-dialog/ligar-lead-dialog.component';
+import Swal from 'sweetalert2';
 
 @Component({
     selector: 'app-etapa-lista',
@@ -262,6 +264,47 @@ export class EtapaListaComponent implements OnInit, OnDestroy {
                 if (modificado) {
                     this.cargarCasos();
                 }
+            });
+    }
+
+    /** Solo en Solicitud de cliente: casos anteriores al proceso comercial que aún no tienen lead. */
+    sinLead(row: CotizacionEtapasListItemDto): boolean {
+        return this.etapaNumero === 1 && !row.cancelado && !row.leadId;
+    }
+
+    ligandoLead: number | null = null;
+
+    ligarLead(row: CotizacionEtapasListItemDto): void {
+        if (this.ligandoLead) return;
+        const ref = this._dialog.open(LigarLeadDialogComponent, {
+            width: '640px',
+            maxWidth: '95vw',
+            data: { idSeguimiento: row.idSeguimiento, empresa: row.empresa, solicitanteNombre: row.solicitanteNombre }
+        });
+        ref.afterClosed()
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((res: LigarLeadDialogResultado | undefined) => {
+                if (!res) return;
+                this.ligandoLead = row.idSeguimiento;
+                this._service.ligarLead(row.idSeguimiento, res.leadId)
+                    .pipe(takeUntil(this._unsubscribeAll))
+                    .subscribe({
+                        next: (r) => {
+                            this.ligandoLead = null;
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Caso ligado al lead',
+                                text: `Lead #${r.leadId} · requerimiento ${r.requerimientoFolio}.`,
+                                timer: 2500,
+                                showConfirmButton: false
+                            });
+                            this.cargarCasos();
+                        },
+                        error: (err) => {
+                            this.ligandoLead = null;
+                            Swal.fire({ icon: 'error', title: 'No se pudo ligar', text: err?.error?.mensaje || 'Error al ligar el lead.' });
+                        }
+                    });
             });
     }
 

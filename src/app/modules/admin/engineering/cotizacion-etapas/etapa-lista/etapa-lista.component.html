@@ -170,6 +170,10 @@
                             <span class="font-medium text-slate-800 dark:text-slate-100 line-clamp-1">
                                 {{ row.titulo }}
                             </span>
+                            <span *ngIf="sinLead(row)" data-testid="chip-sin-lead"
+                                  class="self-start mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                Sin lead
+                            </span>
                         </div>
                     </td>
                 </ng-container>
@@ -247,7 +251,20 @@
                 <!-- Acciones Column -->
                 <ng-container matColumnDef="acciones">
                     <th mat-header-cell *matHeaderCellDef class="w-20 text-center font-bold">Detalle</th>
-                    <td mat-cell *matCellDef="let row" class="text-center">
+                    <td mat-cell *matCellDef="let row" class="text-center whitespace-nowrap">
+                        <button
+                            *ngIf="sinLead(row)"
+                            mat-icon-button
+                            type="button"
+                            class="text-purple-600"
+                            [attr.data-testid]="'ligar-lead-' + row.idSeguimiento"
+                            [disabled]="ligandoLead === row.idSeguimiento"
+                            matTooltip="Crear o ligar lead"
+                            aria-label="Crear o ligar lead"
+                            (click)="$event.stopPropagation(); ligarLead(row)"
+                        >
+                            <mat-icon>person_add</mat-icon>
+                        </button>
                         <button
                             mat-icon-button
                             color="primary"

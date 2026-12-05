@@ -28,6 +28,15 @@ export interface CotizacionEtapasListItemDto {
     fechaRegistro: string;
     cancelado: boolean;
     enCambioIngenieria?: boolean;
+    /** Requerimiento que llevó al caso; null en los casos anteriores al proceso comercial. */
+    requerimientoFolio?: string | null;
+    leadId?: number | null;
+}
+
+export interface LigarLeadResultadoDto {
+    leadId: number;
+    requerimientoId: number;
+    requerimientoFolio: string;
 }
 
 export interface CotizacionEtapaArchivoVersionDto {
