@@ -90,6 +90,7 @@ describe('QuoteListComponent', () => {
       getUnidadesDeNegocio: jasmine.createSpy('getUnidadesDeNegocio').and.returnValue(
         of([{ unidadId: 1, nombre: 'Matriz' }, { unidadId: 2, nombre: 'Sucursal Norte' }])
       ),
+      getAlcanceSucursal: jasmine.createSpy('getAlcanceSucursal').and.returnValue(of({ verTodas: true, unidadId: 1, unidadNombre: 'Matriz' })),
     };
 
     mockChatService = {
@@ -132,6 +133,39 @@ describe('QuoteListComponent', () => {
   afterEach(() => {
     localStorage.removeItem('cotizaciones.vista');
     localStorage.removeItem('cotizaciones.unidadId');
+  });
+
+  describe('Sucursal según el permiso especial', () => {
+    function crearCon(alcance: any) {
+      mockQuotesService.getAlcanceSucursal.and.returnValue(of(alcance));
+      mockQuotesService.getQuotesPorRango.calls.reset();
+      mockQuotesService.getKpis.calls.reset();
+      const f = TestBed.createComponent(QuoteListComponent);
+      f.componentInstance.vista = 'lista';
+      f.detectChanges();
+      return f;
+    }
+
+    it('Sin_permiso_se_fija_en_su_sucursal_y_no_se_puede_cambiar', async () => {
+      const f = crearCon({ verTodas: false, unidadId: 2, unidadNombre: 'Sucursal Norte' });
+      await f.whenStable();
+      f.detectChanges();
+
+      expect(f.componentInstance.sucursalFija).toBeTrue();
+      expect(f.componentInstance.unidadIdSeleccionada).toBe(2);
+      expect(mockQuotesService.getQuotesPorRango.calls.mostRecent().args[5]).toBe(2);
+      expect(mockQuotesService.getKpis.calls.mostRecent().args[2]).toBe(2);
+      const select = f.nativeElement.querySelector('[data-testid="select-sucursal"]');
+      expect(select.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('Con_permiso_puede_elegir_cualquier_sucursal_o_todas', () => {
+      const f = crearCon({ verTodas: true, unidadId: 2, unidadNombre: 'Sucursal Norte' });
+      expect(f.componentInstance.sucursalFija).toBeFalse();
+      expect(f.componentInstance.unidadIdSeleccionada).toBeNull();
+      const select = f.nativeElement.querySelector('[data-testid="select-sucursal"]');
+      expect(select.getAttribute('aria-disabled')).toBe('false');
+    });
   });
 
   describe('Vista tablero y lista', () => {

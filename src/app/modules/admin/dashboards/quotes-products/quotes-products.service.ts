@@ -92,6 +92,11 @@ export class QuotesService {
     return this.http.get<any>(`${environment.apiUrl}/Proyecto/unidades-negocio`);
   }
 
+  /** Qué sucursales puede ver el usuario: sin el permiso especial, solo la suya (el API la aplica igual). */
+  getAlcanceSucursal(): Observable<{ verTodas: boolean; unidadId: number | null; unidadNombre: string | null }> {
+    return this.http.get<any>(`${environment.apiUrl}/CotizacionProductos/alcance-sucursal`);
+  }
+
   iniciarProceso(id: number): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/${id}/iniciar-proceso`, {});
   }

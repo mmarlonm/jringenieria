@@ -122,6 +122,8 @@ export class QuoteListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly CLAVE_SUCURSAL = 'cotizaciones.unidadId';
   unidadesDeNegocio: any[] = [];
   unidadIdSeleccionada: number | null = null;
+  /** Sin el permiso «Ver cotizaciones de todas las sucursales» la sucursal queda fija en la del usuario. */
+  sucursalFija = false;
   kpis: CotizacionListadoKpis | null = null;
 
   // Vista: tablero por tipo (Comercial / Técnico-comercial / Estratégica) o la lista de siempre. Se recuerda por navegador.
@@ -162,6 +164,7 @@ export class QuoteListComponent implements OnInit, AfterViewInit, OnDestroy {
     const guardadaSucursal = localStorage.getItem(this.CLAVE_SUCURSAL);
     this.unidadIdSeleccionada = guardadaSucursal ? Number(guardadaSucursal) : null;
     this.cargarUnidades();
+    this.cargarAlcanceSucursal();
     this.cargarKpis();
     // El tablero pide sus propias páginas; la lista solo se carga cuando se está viendo.
     if (this.vista === 'lista') {
@@ -179,6 +182,20 @@ export class QuoteListComponent implements OnInit, AfterViewInit, OnDestroy {
       error: () => {
         this.unidadesDeNegocio = [];
       }
+    });
+  }
+
+  /** Si el usuario solo puede ver su sucursal, se fija en ella y se recarga lo que ya se pidió con otra. */
+  cargarAlcanceSucursal(): void {
+    this.quotesService.getAlcanceSucursal().subscribe({
+      next: (a) => {
+        this.sucursalFija = !!a && !a.verTodas && a.unidadId != null;
+        if (this.sucursalFija && this.unidadIdSeleccionada !== a.unidadId) {
+          this.onSucursalChange(a.unidadId);
+        }
+        this._changeDetectorRef.markForCheck();
+      },
+      error: () => { /* sin respuesta, el API restringe de todos modos */ }
     });
   }
 

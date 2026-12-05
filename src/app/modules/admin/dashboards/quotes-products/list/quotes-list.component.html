@@ -61,7 +61,8 @@
             <div class="w-full sm:w-48">
               <mat-form-field class="fuse-mat-dense fuse-mat-rounded w-full" subscriptSizing="dynamic">
                 <span matPrefix class="text-secondary mr-2 text-sm font-medium">Sucursal</span>
-                <mat-select [(ngModel)]="unidadIdSeleccionada" (selectionChange)="onSucursalChange($event.value)" placeholder="Todas" data-testid="select-sucursal">
+                <mat-select [(ngModel)]="unidadIdSeleccionada" (selectionChange)="onSucursalChange($event.value)" placeholder="Todas" data-testid="select-sucursal"
+                            [disabled]="sucursalFija" [matTooltip]="sucursalFija ? 'Solo puedes ver las cotizaciones de tu sucursal' : ''">
                   <mat-option [value]="null">Todas</mat-option>
                   <mat-option *ngFor="let u of unidadesDeNegocio" [value]="u.unidadId ?? u.id">{{ u.nombre }}</mat-option>
                 </mat-select>
