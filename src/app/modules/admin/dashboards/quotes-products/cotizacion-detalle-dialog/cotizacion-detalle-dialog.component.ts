@@ -51,6 +51,11 @@ export class CotizacionDetalleDialogComponent implements OnInit {
 
   casoIngenieria: CotizacionIngenieriaCasoDto | null = null;
 
+  /** Desde Cotizaciones solo se ve el PDF de la cotización; lo demás de la etapa 5 se queda en Ingeniería. */
+  get pdfsIngenieria(): any[] {
+    return (this.casoIngenieria?.archivos || []).filter((a: any) => /\.pdf$/i.test((a?.nombreArchivo || '').trim()));
+  }
+
   esInformativa = false;
   procesoRefresco = 0;
   procesoIniciado = false;

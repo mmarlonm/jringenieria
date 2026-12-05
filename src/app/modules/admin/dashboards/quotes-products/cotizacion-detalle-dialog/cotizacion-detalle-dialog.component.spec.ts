@@ -718,7 +718,7 @@ describe('CotizacionDetalleDialogComponent', () => {
     }));
   });
 
-  it('Cotizacion_ligada_muestra_seccion_Ingenieria_con_sus_archivos', () => {
+  it('Cotizacion_ligada_muestra_seccion_Ingenieria_solo_con_el_PDF_de_la_cotizacion', () => {
     crearComponente();
     quotesService.getIngenieriaTecnicoComercial.and.returnValue(of([
       {
@@ -727,7 +727,8 @@ describe('CotizacionDetalleDialogComponent', () => {
         titulo: 'Proyecto Automatización',
         montoTotalEstimado: 250000,
         archivos: [
-          { id: 1, nombreArchivo: 'Cotizacion_Ingenieria.xlsx', revision: 1, version: 1, revisionAutorizada: false, fechaSubida: '2026-11-20T10:00:00Z' }
+          { id: 1, nombreArchivo: 'Cotizacion_Ingenieria.pdf', revision: 1, version: 1, revisionAutorizada: false, fechaSubida: '2026-11-20T10:00:00Z' },
+          { id: 2, nombreArchivo: 'Costos_internos.xlsx', revision: 1, version: 1, revisionAutorizada: false, fechaSubida: '2026-11-20T09:00:00Z' }
         ]
       }
     ]));
@@ -737,7 +738,10 @@ describe('CotizacionDetalleDialogComponent', () => {
     const seccion = fixture.nativeElement.querySelector('[data-testid="seccion-ingenieria-tecnico-comercial"]');
     expect(seccion).not.toBeNull();
     expect(seccion.textContent).toContain('Ingeniería (cotización técnico-comercial) #46');
-    expect(seccion.textContent).toContain('Cotizacion_Ingenieria.xlsx');
+    expect(seccion.textContent).toContain('PDF de la cotización');
+    expect(seccion.textContent).toContain('Cotizacion_Ingenieria.pdf');
+    expect(seccion.textContent).not.toContain('Costos_internos.xlsx');
+    expect(seccion.querySelectorAll('.fila-archivo-ingenieria').length).toBe(1);
     expect(seccion.textContent).toContain('Sin autorizar');
 
     spyOn(window.URL, 'createObjectURL').and.returnValue('blob:fake');

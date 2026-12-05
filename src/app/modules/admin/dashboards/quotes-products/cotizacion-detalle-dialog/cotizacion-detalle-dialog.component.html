@@ -253,9 +253,9 @@
         </div>
       </div>
 
-      <!-- Lista de archivos de la etapa 5 -->
-      <div *ngIf="casoIngenieria.archivos && casoIngenieria.archivos.length > 0" class="mt-2 space-y-2">
-        <span class="text-xs font-bold text-slate-600 dark:text-slate-400 block">Archivos de la etapa 5:</span>
+      <!-- PDF de la cotización (etapa 5); los archivos de trabajo se quedan en Ingeniería -->
+      <div *ngIf="pdfsIngenieria.length > 0" class="mt-2 space-y-2">
+        <span class="text-xs font-bold text-slate-600 dark:text-slate-400 block">PDF de la cotización:</span>
         <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
             <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-500 uppercase font-medium">
@@ -268,7 +268,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr *ngFor="let a of casoIngenieria.archivos" class="fila-archivo-ingenieria">
+              <tr *ngFor="let a of pdfsIngenieria" class="fila-archivo-ingenieria">
                 <td class="px-3 py-2 font-medium">{{ a.nombreArchivo }}</td>
                 <td class="px-3 py-2">R{{ a.revision }}</td>
                 <td class="px-3 py-2">v{{ a.version }}</td>
@@ -402,13 +402,14 @@
     class="flex-none flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
     <button *ngIf="sgcRes?.puedeConvertirAPedido"
             mat-flat-button
-            color="accent"
+            color="primary"
             type="button"
+            class="!h-10 !rounded-xl !px-4 shadow-sm"
             data-testid="btn-convertir-pedido"
             [disabled]="convirtiendoAPedido"
             (click)="convertirAPedido()">
-      <mat-icon class="mr-1.5 icon-size-4">shopping_cart</mat-icon>
-      Convertir a pedido
+      <mat-icon class="icon-size-5 mr-1.5" svgIcon="heroicons_outline:shopping-bag"></mat-icon>
+      <span>Convertir a pedido</span>
     </button>
     <button mat-stroked-button type="button" data-testid="btn-cerrar" (click)="cerrar()">
       Cerrar
