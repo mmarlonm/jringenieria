@@ -54,6 +54,8 @@ export class NotificationsService {
     /** A dónde lleva cada tipo de notificación; lo que no tiene pantalla propia abre la tarea (lo histórico). */
     private enlaceDe(item: { tipo?: string; referenciaId?: number }): string {
         if (item.tipo?.startsWith('RRHH.')) return RUTAS_RRHH[item.tipo.slice(5)] ?? '/rrhh/mis-solicitudes';
+        // PDF de la etapa 5 para Comercial: se ve en el tablero de Cotizaciones (ReferenciaId es el caso, no la cotización).
+        if (item.tipo === 'CotizacionPdf') return '/dashboards/quote-products';
         if (item.tipo?.startsWith('Cotizacion')) {
             const etapa = item.tipo.replace('Cotizacion', '');
             switch (etapa) {
@@ -68,6 +70,7 @@ export class NotificationsService {
         switch (item.tipo) {
             case 'CotProducto': return `/dashboards/quote-products/${item.referenciaId}`;
             case 'Requerimiento': return '/crm/requerimientos';
+            case 'Lead': return '/crm/leads';
             case 'Prospecto': return '/crm/catalogo-prospectos/' + item.referenciaId;
             case 'Pedido': return '/crm/pedidos/' + item.referenciaId;
             case 'Compra': return '/administration/tablero-compras';

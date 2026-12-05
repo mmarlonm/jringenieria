@@ -18,6 +18,7 @@ import { ProfileService } from "app/modules/admin/pages/profile/profile.services
 import { BirthdayModalComponent } from "app/shared/components/birthday-modal/birthday-modal.component";
 import { NotificationsService } from "app/layout/common/notifications/notifications.service";
 import { AvisosEscritorioService } from "app/layout/common/notifications/avisos-escritorio.service";
+import { BadgesMenuService } from "app/layout/common/notifications/badges-menu.service";
 
 @Component({
   selector: "app-root",
@@ -47,6 +48,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private _profileService = inject(ProfileService);
   private _notificationsService = inject(NotificationsService);
   private _avisosEscritorio = inject(AvisosEscritorioService);
+  private _badgesMenu = inject(BadgesMenuService);
 
   private birthdayChecked = false;
 
@@ -133,6 +135,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this._activitySignalRService.startConnection(); // Hub antiguo (opcional)
       this._notificationsService.iniciarRevisionPeriodica(); // sonido + aviso de Windows para lo que no llega por el hub
       this._avisosEscritorio.invitarAActivar(); // pide el permiso de Windows (una vez por sesión, con botón)
+      this._badgesMenu.iniciar(); // badge con los avisos sin leer en cada módulo del menú
 
       this.subscribeToPresence();
     }

@@ -64,6 +64,7 @@ import {
 import {
     NotificationsComponent
 } from 'app/layout/common/notifications/notifications.component';
+import { AvisosModuloComponent } from 'app/layout/common/notifications/avisos-modulo.component';
 import {
     QuickChatComponent
 } from 'app/layout/common/quick-chat/quick-chat.component';
@@ -123,7 +124,8 @@ import { ChatIaService } from 'app/core/services/chat-ia.service';
         MatMenuModule,
         MatProgressSpinnerModule,
         CommonModule,
-        ServerStatusIndicatorComponent
+        ServerStatusIndicatorComponent,
+        AvisosModuloComponent
     ],
 })
 export class ClassyLayoutComponent implements OnInit, OnDestroy {
