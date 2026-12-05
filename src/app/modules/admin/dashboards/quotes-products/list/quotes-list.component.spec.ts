@@ -13,6 +13,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import Swal from 'sweetalert2';
 import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
+import { CotizacionEtapasService } from 'app/modules/admin/engineering/cotizacion-etapas/cotizacion-etapas.service';
 
 registerLocaleData(localeEs);
 
@@ -117,6 +118,7 @@ describe('QuoteListComponent', () => {
         { provide: ActivatedRoute, useValue: {} },
         { provide: MatDialog, useValue: mockDialog },
         { provide: PedidosService, useValue: jasmine.createSpyObj('PedidosService', ['convertirDesdeCotizacion']) },
+        { provide: CotizacionEtapasService, useValue: jasmine.createSpyObj('CotizacionEtapasService', ['autorizacionCliente']) },
       ],
     }).compileComponents();
 

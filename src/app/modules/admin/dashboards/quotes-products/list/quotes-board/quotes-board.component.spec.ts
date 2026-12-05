@@ -12,6 +12,7 @@ import { QuotesBoardComponent } from './quotes-board.component';
 import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
+import { CotizacionEtapasService } from 'app/modules/admin/engineering/cotizacion-etapas/cotizacion-etapas.service';
 
 function cot(id: number, over: any = {}): any {
   return {
@@ -34,6 +35,7 @@ describe('QuotesBoardComponent', () => {
   let mockDialog: any;
   let pedidos: jasmine.SpyObj<PedidosService>;
   let router: jasmine.SpyObj<Router>;
+  let etapas: jasmine.SpyObj<CotizacionEtapasService>;
   let respuestas: Partial<Record<TipoCotizacionSgc, (page: number) => Observable<any>>>;
 
   beforeEach(() => {
@@ -54,12 +56,14 @@ describe('QuotesBoardComponent', () => {
 
     pedidos = jasmine.createSpyObj<PedidosService>('PedidosService', ['convertirDesdeCotizacion']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    etapas = jasmine.createSpyObj<CotizacionEtapasService>('CotizacionEtapasService', ['autorizacionCliente']);
 
     TestBed.configureTestingModule({
       imports: [QuotesBoardComponent, NoopAnimationsModule, MatIconTestingModule, HttpClientTestingModule],
       providers: [
         { provide: PedidosService, useValue: pedidos },
         { provide: Router, useValue: router },
+        { provide: CotizacionEtapasService, useValue: etapas },
         {
           provide: QuotesService,
           useValue: {
@@ -127,6 +131,62 @@ describe('QuotesBoardComponent', () => {
       (q('[data-testid="convertir-pedido-5"]') as HTMLButtonElement).click();
       await fixture.whenStable();
       expect(pedidos.convertirDesdeCotizacion).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Respuesta del cliente en técnico-comercial', () => {
+    const caso = (id: number, estatusEtapa5: number, over: any = {}): any =>
+      ({ idSeguimiento: id, titulo: 'Tablero ' + id, empresa: 'ACME', montoTotalEstimado: 1000, estatusEtapa5, archivos: [], ...over });
+
+    it('Solo_se_ofrece_cuando_JR_ya_autorizo_la_propuesta', () => {
+      ingenieria.and.returnValue(of([caso(10, 6), caso(11, 2)]));
+      iniciar();
+      expect(q('[data-testid="cliente-autorizo-10"]')).not.toBeNull();
+      expect(q('[data-testid="cliente-rechazo-10"]')).not.toBeNull();
+      expect(q('[data-testid="cliente-autorizo-11"]')).toBeNull();
+    });
+
+    it('Tambien_en_la_tarjeta_de_la_cotizacion_ligada_al_caso', () => {
+      respuestas.CT = () => pagina([cot(101)]);
+      ingenieria.and.returnValue(of([caso(12, 6, { cotizacionProductosId: 101 })]));
+      iniciar();
+      const tarjeta = q('[data-testid="tarjeta-101"]')!.parentElement as HTMLElement;
+      expect(tarjeta.querySelector('[data-testid="cliente-rechazo-12"]')).not.toBeNull();
+    });
+
+    it('Autorizada_manda_fecha_y_referencia_y_recarga', async () => {
+      ingenieria.and.returnValue(of([caso(10, 6)]));
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: { fecha: '2026-12-01', referencia: 'OC-1', observaciones: null } } as any);
+      etapas.autorizacionCliente.and.returnValue(of({} as any));
+      iniciar();
+      ingenieria.calls.reset();
+
+      (q('[data-testid="cliente-autorizo-10"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(etapas.autorizacionCliente).toHaveBeenCalledWith(10, { resultado: 3, fecha: '2026-12-01', referencia: 'OC-1', observaciones: null });
+      expect(ingenieria).toHaveBeenCalled();
+    });
+
+    it('Rechazada_manda_el_motivo', async () => {
+      ingenieria.and.returnValue(of([caso(10, 6)]));
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: '  Eligió otro proveedor ' } as any);
+      etapas.autorizacionCliente.and.returnValue(of({} as any));
+      iniciar();
+
+      (q('[data-testid="cliente-rechazo-10"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(etapas.autorizacionCliente).toHaveBeenCalledWith(10, { resultado: 4, fecha: null, referencia: null, observaciones: 'Eligió otro proveedor' });
+    });
+
+    it('Si_cancela_no_registra', async () => {
+      ingenieria.and.returnValue(of([caso(10, 6)]));
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+      iniciar();
+      (q('[data-testid="cliente-rechazo-10"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(etapas.autorizacionCliente).not.toHaveBeenCalled();
     });
   });
 

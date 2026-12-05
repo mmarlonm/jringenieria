@@ -7,6 +7,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { QuotesService } from '../../quotes-products.service';
 import { PedidosService } from 'app/modules/admin/crm/pedidos/pedidos.service';
+import { CotizacionEtapasService } from 'app/modules/admin/engineering/cotizacion-etapas/cotizacion-etapas.service';
+import { AutorizacionClienteDto } from 'app/modules/admin/engineering/cotizacion-etapas/cotizacion-etapas.models';
+import { fechaLocalISO } from 'app/modules/admin/engineering/cotizacion-etapas/cotizacion-etapas.utils';
 import Swal from 'sweetalert2';
 import { TipoCotizacionSgc, CotizacionIngenieriaCasoDto } from '../../quotes-products.types';
 import { EtapaChipComponent } from '../../sgc/etapa-chip/etapa-chip.component';
@@ -80,8 +83,79 @@ export class QuotesBoardComponent implements OnInit, OnChanges {
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog,
     private router: Router,
-    private pedidosService: PedidosService
+    private pedidosService: PedidosService,
+    private etapasService: CotizacionEtapasService
   ) { }
+
+  /** Caso de Ingeniería cuya cotización (etapa 5) ya autorizó JR (estatus 6) y espera la respuesta del cliente. */
+  esperaRespuestaCliente(caso: CotizacionIngenieriaCasoDto | null | undefined): boolean {
+    return caso?.estatusEtapa5 === 6;
+  }
+
+  /** El caso de Ingeniería ligado a la tarjeta, solo si espera la respuesta del cliente. */
+  casoDeCotizacion(q: any): CotizacionIngenieriaCasoDto | null {
+    if (!q?.casoIngenieriaId) return null;
+    return this.casosIngenieria.find(c => c.idSeguimiento === q.casoIngenieriaId && this.esperaRespuestaCliente(c)) ?? null;
+  }
+
+  /** Id del caso cuya respuesta del cliente se está guardando (evita el doble clic). */
+  registrandoCliente: number | null = null;
+
+  async registrarRespuestaCliente(caso: CotizacionIngenieriaCasoDto, autorizo: boolean, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (this.registrandoCliente) return;
+    const hoy = fechaLocalISO(new Date());
+    const valor = (id: string): string =>
+      ((Swal.getPopup()?.querySelector('#' + id) as HTMLInputElement | null)?.value ?? '').trim();
+
+    const r = autorizo
+      ? await Swal.fire({
+          title: `Autorizada por el cliente · Ingeniería #${caso.idSeguimiento}`,
+          html: `<input id="cli-fecha" type="date" class="swal2-input" max="${hoy}" value="${hoy}" aria-label="Fecha de autorización">`
+            + '<input id="cli-ref" class="swal2-input" placeholder="Referencia (OC, correo…)" aria-label="Referencia">'
+            + '<textarea id="cli-obs" class="swal2-textarea" placeholder="Observaciones" aria-label="Observaciones"></textarea>',
+          showCancelButton: true,
+          confirmButtonText: 'Registrar',
+          cancelButtonText: 'Cancelar',
+          preConfirm: () => {
+            const fecha = valor('cli-fecha');
+            if (!fecha) return Swal.showValidationMessage('La fecha de autorización es obligatoria.');
+            if (fecha > hoy) return Swal.showValidationMessage('La fecha de autorización no puede ser futura.');
+            return { fecha, referencia: valor('cli-ref') || null, observaciones: valor('cli-obs') || null };
+          }
+        })
+      : await Swal.fire({
+          title: 'Rechazada por el cliente',
+          text: `Ingeniería #${caso.idSeguimiento}`,
+          input: 'textarea',
+          inputLabel: 'Motivo',
+          inputPlaceholder: '¿Por qué no la autorizó el cliente?',
+          showCancelButton: true,
+          confirmButtonText: 'Registrar',
+          cancelButtonText: 'Cancelar',
+          inputValidator: (v) => (v || '').trim() ? null : 'El motivo es obligatorio.'
+        });
+    if (!r.isConfirmed) return;
+
+    const dto: AutorizacionClienteDto = autorizo
+      ? { resultado: 3, fecha: r.value.fecha, referencia: r.value.referencia, observaciones: r.value.observaciones }
+      : { resultado: 4, fecha: null, referencia: null, observaciones: String(r.value).trim() };
+
+    this.registrandoCliente = caso.idSeguimiento;
+    this.etapasService.autorizacionCliente(caso.idSeguimiento, dto).subscribe({
+      next: () => {
+        this.registrandoCliente = null;
+        Swal.fire({ icon: 'success', title: autorizo ? 'Autorización registrada' : 'Rechazo registrado',
+          text: 'Se avisó a Ingeniería.', timer: 2000, showConfirmButton: false });
+        this.recargarTodo();
+      },
+      error: (err) => {
+        this.registrandoCliente = null;
+        this.cdr.markForCheck();
+        Swal.fire({ icon: 'error', title: 'No se pudo registrar', text: err?.error?.mensaje || 'Error al registrar la respuesta del cliente.' });
+      }
+    });
+  }
 
   /** Solo cotizaciones aprobadas por el cliente que aún no tienen pedido (el API exige la etapa «Ganada»). */
   puedeConvertirAPedido(q: any): boolean {
