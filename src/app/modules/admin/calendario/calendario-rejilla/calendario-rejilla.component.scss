@@ -1,0 +1,58 @@
+/* Colores de cada evento a partir del color del calendario (--c). */
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+}
+
+.evento,
+.banda {
+    background: color-mix(in srgb, var(--c) 18%, var(--fondo-evento, white));
+    color: color-mix(in srgb, var(--c) 62%, #111);
+    border-left: 4px solid var(--c);
+}
+
+:host-context(.dark) {
+    --fondo-evento: #1f2937;
+
+    .evento,
+    .banda {
+        color: color-mix(in srgb, var(--c) 45%, white);
+    }
+}
+
+.evento {
+    transition: box-shadow 0.15s;
+
+    &:hover {
+        box-shadow: 0 8px 20px -8px var(--c);
+        z-index: 3;
+    }
+
+    &:focus-visible,
+    &.seleccionado {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--fondo-evento, white), 0 0 0 4px var(--c);
+        z-index: 4;
+    }
+}
+
+.columna {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--px) - 1px), rgba(128, 144, 160, 0.25) calc(var(--px) - 1px), rgba(128, 144, 160, 0.25) var(--px));
+}
+
+.linea-ahora {
+    border-top: 2px solid #e5484d;
+    z-index: 5;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: -5px;
+        top: -6px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e5484d;
+    }
+}

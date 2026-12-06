@@ -1,0 +1,49 @@
+<div class="flex flex-col h-full min-h-0 bg-card rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <!-- Cabecera de días -->
+    <div class="grid border-b border-gray-200 dark:border-gray-800" [style.grid-template-columns]="'56px repeat(' + columnas.length + ', minmax(0, 1fr))'">
+        <div></div>
+        <div *ngFor="let c of columnas" class="px-2.5 pt-2.5 pb-2">
+            <div class="text-xs font-semibold capitalize" [class.text-primary]="c.hoy" [class.text-secondary]="!c.hoy">{{ c.nombre }}</div>
+            <div class="mt-0.5 w-10 h-10 -ml-2 grid place-items-center rounded-xl text-[22px] font-extrabold leading-none"
+                 [class.bg-primary]="c.hoy" [class.text-on-primary]="c.hoy">{{ c.fecha.getDate() }}</div>
+        </div>
+    </div>
+
+    <!-- Todo el día -->
+    <div *ngIf="bandas.length" class="grid border-b border-gray-200 dark:border-gray-800 py-1.5"
+         [style.grid-template-columns]="'56px repeat(' + columnas.length + ', minmax(0, 1fr))'">
+        <small class="text-[10.5px] text-secondary px-2.5 py-1.5" style="grid-row: 1; grid-column: 1">Todo el día</small>
+        <div *ngFor="let b of bandas" class="banda h-6 mx-1 my-0.5 px-2 rounded-md text-xs font-semibold flex items-center truncate"
+             [attr.data-testid]="'banda-' + b.evento.id" [style.--c]="b.evento.color" [style.grid-column]="b.gridColumn" style="grid-row: 1"
+             [title]="b.evento.titulo">{{ b.evento.titulo }}</div>
+    </div>
+
+    <!-- Horas -->
+    <div #scroll class="flex-auto min-h-0 overflow-y-auto relative">
+        <div class="grid relative" [style.grid-template-columns]="'56px repeat(' + columnas.length + ', minmax(0, 1fr))'">
+            <div>
+                <div *ngFor="let h of horas" class="text-right pr-2.5 text-[11px] text-secondary tabular-nums -translate-y-[7px]" [style.height.px]="px">
+                    <span *ngIf="h > 0">{{ etiquetaHora(h) }}</span>
+                </div>
+            </div>
+
+            <div *ngFor="let c of columnas" class="columna relative border-l border-gray-200 dark:border-gray-800"
+                 [attr.data-testid]="'columna-' + c.clave" [ngClass]="c.hoy ? 'bg-primary-50 dark:bg-primary-900/10' : ''"
+                 [style.height.px]="px * 24" [style.--px]="px + 'px'" (click)="alClicColumna($any($event), c.fecha)">
+                <button *ngFor="let x of c.colocados; trackBy: trackEvento" type="button"
+                        class="evento absolute text-left rounded-[10px] px-2 py-1 text-xs leading-tight overflow-hidden"
+                        [class.seleccionado]="x.evento.id === seleccionadoId"
+                        [attr.data-testid]="'evento-' + x.evento.id"
+                        [style.--c]="x.evento.color"
+                        [style.top.px]="x.arriba" [style.height.px]="x.alto"
+                        [style.left]="'calc(' + (x.columna / x.columnas * 100) + '% + 3px)'"
+                        [style.width]="'calc(' + (100 / x.columnas) + '% - 6px)'"
+                        (click)="elegir.emit(x.evento)">
+                    <b class="block font-bold text-[12.5px] truncate">{{ x.evento.titulo }}</b>
+                    <span *ngIf="x.alto >= 38" class="opacity-80 text-[11.5px] tabular-nums">{{ horaCorta(x.evento.inicio) }} – {{ horaCorta(x.evento.fin) }}</span>
+                </button>
+                <div *ngIf="c.lineaAhora !== null" data-testid="linea-ahora" class="linea-ahora absolute left-0 right-0 pointer-events-none" [style.top.px]="c.lineaAhora"></div>
+            </div>
+        </div>
+    </div>
+</div>
