@@ -1,0 +1,35 @@
+<h2 mat-dialog-title>{{ titulo }}</h2>
+<mat-dialog-content class="!pt-2">
+    @if (data.modo === 'grupo') {
+        <input
+            class="mb-3 w-full rounded-lg border px-3 py-2"
+            type="text"
+            maxlength="100"
+            placeholder="Nombre del grupo"
+            data-testid="grupo-nombre"
+            [(ngModel)]="nombre"
+        />
+    }
+    <input class="mb-2 w-full rounded-lg border px-3 py-2" type="search" placeholder="Buscar" data-testid="contacto-buscar" [(ngModel)]="busqueda" />
+    <div class="max-h-80 min-w-72 overflow-y-auto">
+        @for (c of visibles; track c.id) {
+            <button type="button" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-gray-100" [attr.data-testid]="'contacto-' + c.id" (click)="elegir(c)">
+                <app-chat-avatar [nombre]="c.nombre" [foto]="c.foto" [tamano]="36"></app-chat-avatar>
+                <span class="flex-auto truncate">{{ c.nombre }}</span>
+                @if (data.modo !== 'directo' && seleccion.includes(c.id)) {
+                    <mat-icon class="text-primary icon-size-5" [svgIcon]="'heroicons_solid:check-circle'"></mat-icon>
+                }
+            </button>
+        } @empty {
+            <p class="py-4 text-center text-secondary">No hay personas para mostrar.</p>
+        }
+    </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button (click)="cancelar()">Cancelar</button>
+    @if (data.modo !== 'directo') {
+        <button mat-flat-button color="primary" data-testid="dialogo-aceptar" [disabled]="!valido" (click)="aceptar()">
+            {{ data.modo === 'grupo' ? 'Crear grupo' : 'Agregar' }}
+        </button>
+    }
+</mat-dialog-actions>

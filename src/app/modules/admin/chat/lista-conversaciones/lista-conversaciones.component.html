@@ -1,0 +1,63 @@
+<div class="flex h-full flex-col">
+    <div class="flex items-center gap-1 px-4 pb-2 pt-4">
+        <h2 class="flex-auto text-xl font-semibold">Chat</h2>
+        <button mat-icon-button matTooltip="Nuevo chat" aria-label="Nuevo chat" data-testid="nuevo-chat" (click)="nuevoChat()">
+            <mat-icon [svgIcon]="'heroicons_outline:pencil-square'"></mat-icon>
+        </button>
+        <button mat-icon-button matTooltip="Nuevo grupo" aria-label="Nuevo grupo" data-testid="nuevo-grupo" (click)="nuevoGrupo()">
+            <mat-icon [svgIcon]="'heroicons_outline:user-group'"></mat-icon>
+        </button>
+    </div>
+
+    <div class="flex gap-1 px-4 pb-2" role="tablist">
+        <button type="button" role="tab" class="rounded-full px-3 py-1 text-sm" data-testid="pestana-chats"
+            [class]="pestana === 'chats' ? 'bg-primary-100 font-semibold text-primary-800' : 'text-secondary hover:bg-gray-100'"
+            (click)="pestana = 'chats'">Chats</button>
+        <button type="button" role="tab" class="rounded-full px-3 py-1 text-sm" data-testid="pestana-pendientes"
+            [class]="pestana === 'pendientes' ? 'bg-primary-100 font-semibold text-primary-800' : 'text-secondary hover:bg-gray-100'"
+            (click)="verPendientes()">Mis pendientes</button>
+    </div>
+
+    @if (pestana === 'chats') {
+        <div class="px-4 pb-2">
+            <input class="w-full rounded-lg border px-3 py-1.5 text-sm" type="search" placeholder="Buscar" data-testid="chat-buscar" [(ngModel)]="busqueda" />
+        </div>
+        <div class="flex-auto overflow-y-auto">
+            @for (c of filtrar((store.conversaciones$ | async) ?? []); track c.id) {
+                <button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-hover"
+                    [class.bg-primary-50]="c.id === seleccionada" [attr.data-testid]="'conversacion-' + c.id" (click)="elegir.emit(c.id)">
+                    <app-chat-avatar [nombre]="c.nombre" [foto]="c.foto" [grupo]="c.esGrupo" [tamano]="44"></app-chat-avatar>
+                    <span class="min-w-0 flex-auto">
+                        <span class="flex items-baseline gap-2">
+                            <span class="flex-auto truncate font-medium" [class.font-bold]="c.noLeidos > 0">{{ c.nombre }}</span>
+                            <span class="shrink-0 text-xs text-secondary">{{ hora(c.ultimoMensajeEn) }}</span>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="flex-auto truncate text-sm text-secondary">{{ c.ultimoMensaje }}</span>
+                            @if (c.silenciado) {
+                                <mat-icon class="shrink-0 text-secondary icon-size-4" [svgIcon]="'heroicons_outline:speaker-x-mark'"></mat-icon>
+                            }
+                            @if (c.noLeidos > 0) {
+                                <span class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium text-white"
+                                    [class]="c.silenciado ? 'bg-gray-400' : 'bg-teal-600'" [attr.data-testid]="'no-leidos-' + c.id">{{ c.noLeidos }}</span>
+                            }
+                        </span>
+                    </span>
+                </button>
+            } @empty {
+                <p class="px-4 py-8 text-center text-secondary">Aún no tienes conversaciones. Empieza con «Nuevo chat».</p>
+            }
+        </div>
+    } @else {
+        <div class="flex-auto overflow-y-auto">
+            @for (p of (store.misPendientes$ | async) ?? []; track p.id) {
+                <button type="button" class="flex w-full flex-col px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-hover" [attr.data-testid]="'mi-pendiente-' + p.id" (click)="elegir.emit(p.chatId)">
+                    <span class="font-medium" [class.line-through]="p.hecho">{{ p.texto }}</span>
+                    <span class="text-xs text-secondary">{{ p.chatNombre }}@if (p.fechaLimite) { · límite {{ p.fechaLimite }} }</span>
+                </button>
+            } @empty {
+                <p class="px-4 py-8 text-center text-secondary">No tienes pendientes asignados.</p>
+            }
+        </div>
+    }
+</div>

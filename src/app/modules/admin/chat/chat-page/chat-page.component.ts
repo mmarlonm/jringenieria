@@ -1,9 +1,55 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { combineLatest, Subscription } from 'rxjs';
+import { ChatAvatarComponent } from '../avatar/chat-avatar.component';
+import { ChatStore } from '../chat.store';
+import { ChatConversacion } from '../chat.types';
+import { ConversacionComponent } from '../conversacion/conversacion.component';
+import { ListaConversacionesComponent } from '../lista-conversaciones/lista-conversaciones.component';
 
-/** Página `/chat` (el contenido llega en las tareas siguientes). */
+/** Página `/chat`: lista · conversación · (panel de pendientes, miembros y archivos). */
 @Component({
     selector: 'app-chat-page',
     standalone: true,
-    template: `<div class="p-6 text-xl font-medium" data-testid="chat-page">Chat</div>`
+    imports: [MatButtonModule, MatIconModule, ChatAvatarComponent, ConversacionComponent, ListaConversacionesComponent],
+    templateUrl: './chat-page.component.html'
 })
-export class ChatPageComponent {}
+export class ChatPageComponent implements OnInit, OnDestroy {
+    chatId?: number;
+    pestana: 'pendientes' | 'miembros' | 'archivos' = 'pendientes';
+    panelAbierto = true;
+    conversacion?: ChatConversacion;
+    private _sub?: Subscription;
+
+    constructor(
+        private _store: ChatStore,
+        private _route: ActivatedRoute,
+        private _router: Router
+    ) {}
+
+    ngOnInit(): void {
+        this._sub = combineLatest([this._route.queryParamMap, this._store.conversaciones$]).subscribe(([q, lista]) => {
+            const c = Number(q.get('c'));
+            this.chatId = c > 0 ? c : undefined;
+            if (q.get('p') === '1') {
+                this.pestana = 'pendientes';
+                this.panelAbierto = true;
+            }
+            this.conversacion = lista.find((x) => x.id === this.chatId);
+        });
+    }
+
+    ngOnDestroy(): void {
+        this._sub?.unsubscribe();
+    }
+
+    elegir(id: number): void {
+        this._router.navigate([], { queryParams: { c: id, p: null }, queryParamsHandling: 'merge' });
+    }
+
+    volver(): void {
+        this._router.navigate([], { queryParams: { c: null, p: null }, queryParamsHandling: 'merge' });
+    }
+}

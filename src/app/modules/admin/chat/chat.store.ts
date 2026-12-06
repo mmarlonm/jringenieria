@@ -60,6 +60,11 @@ export class ChatStore {
         return document.visibilityState === 'visible';
     }
 
+    /** Mi id de usuario (para distinguir mis mensajes en la pantalla). */
+    get yoId(): number {
+        return this.yo;
+    }
+
     private get yo(): number {
         try {
             return Number(JSON.parse(localStorage.getItem('userInformation') || '{}')?.usuario?.id) || 0;
