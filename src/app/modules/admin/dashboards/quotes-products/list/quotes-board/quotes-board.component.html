@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 flex-auto min-h-0 overflow-auto" data-testid="tablero-cotizaciones">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 sm:flex-auto sm:min-h-0 sm:overflow-auto" data-testid="tablero-cotizaciones">
   <div *ngFor="let col of columnas" [attr.data-testid]="'columna-' + col.tipo"
        class="flex flex-col min-h-0 bg-gray-50/50 dark:bg-gray-900/10 p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
 
@@ -22,7 +22,7 @@
       No se pudo cargar la información del SGC; se muestran los datos base.
     </div>
 
-    <div class="space-y-3 overflow-y-auto min-h-0 flex-1">
+    <div class="space-y-3 sm:overflow-y-auto sm:min-h-0 sm:flex-1">
       <!-- Grupo «De Ingeniería (n)» solo en columna CT -->
       <div *ngIf="col.tipo === 'CT' && casosIngenieriaVisibles.length > 0"
            data-testid="grupo-ingenieria-tecnico-comercial"

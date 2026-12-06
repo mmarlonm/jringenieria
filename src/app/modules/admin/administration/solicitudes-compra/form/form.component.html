@@ -1,9 +1,9 @@
-<div class="absolute inset-0 flex flex-col overflow-hidden p-0 md:p-6 bg-card">
+<div class="absolute inset-0 flex flex-col overflow-y-auto sm:overflow-hidden p-0 md:p-6 bg-card">
     <h1 class="text-xl sm:text-2xl font-bold mb-2 sm:mb-4 px-4 sm:px-0 pt-4 sm:pt-0">
         {{ isEdit ? "Editar Solicitud de Compra" : "Nueva Solicitud de Compra" }}
     </h1>
 
-    <mat-tab-group class="h-full flex-1 overflow-hidden">
+    <mat-tab-group class="flex-none sm:h-full sm:flex-1 sm:overflow-hidden">
         <!-- TAB 1: Información General -->
         <mat-tab label="Información General">
             <div class="p-0 sm:p-4">

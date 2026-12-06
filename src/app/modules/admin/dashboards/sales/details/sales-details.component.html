@@ -1,9 +1,9 @@
-<div class="absolute inset-0 flex flex-col overflow-hidden p-6">
+<div class="absolute inset-0 flex flex-col overflow-y-auto sm:overflow-hidden p-3 sm:p-6">
   <h1 class="text-2xl font-bold mb-4">
     {{ ventaId ? 'Editar Venta' : 'Nueva Venta' }}
   </h1>
 
-  <mat-tab-group class="h-full flex-1 overflow-hidden">
+  <mat-tab-group class="flex-none sm:h-full sm:flex-1 sm:overflow-hidden">
     <mat-tab label="Información General">
       <form [formGroup]="salesForm" class="flex flex-col gap-4 overflow-auto">
 

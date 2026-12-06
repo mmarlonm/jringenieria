@@ -1,4 +1,4 @@
-<div class="absolute inset-0 flex min-w-0 flex-col overflow-hidden bg-card">
+<div class="absolute inset-0 flex min-w-0 flex-col overflow-y-auto sm:overflow-hidden bg-card">
     <!-- Header -->
     <div class="flex-none flex flex-col px-6 py-5 sm:px-10 border-b bg-white dark:bg-transparent">
         <div class="flex flex-wrap items-center gap-3">
@@ -54,9 +54,9 @@
     </div>
 
     <!-- Main Content -->
-    <div class="flex flex-col flex-auto overflow-hidden p-3 sm:p-5">
-        <div class="flex flex-col flex-auto shadow-sm bg-card rounded-2xl overflow-hidden border min-h-0">
-            <div class="flex-auto overflow-y-auto overflow-x-auto">
+    <div class="flex flex-col flex-none sm:flex-auto sm:overflow-hidden p-3 sm:p-5">
+        <div class="flex flex-col flex-none sm:flex-auto shadow-sm bg-card rounded-2xl overflow-hidden border sm:min-h-0">
+            <div class="flex-none sm:flex-auto overflow-y-auto overflow-x-auto">
             <table mat-table [dataSource]="filteredSolicitudes$ | async" matSort class="w-full">
                 <!-- Creado Por -->
                 <ng-container matColumnDef="nombreUsuarioCreacion">
