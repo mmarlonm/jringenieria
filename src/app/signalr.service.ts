@@ -12,7 +12,6 @@ const EVENTOS_CHAT: EventoChat[] = ["ChatMensaje", "ChatLeido", "ChatActualizado
 })
 export class SignalRService {
   private hubConnection: signalR.HubConnection | null = null;
-  private mensajeRecibidoSubject = new ReplaySubject<any>(1);
   public connectionEstablished = new ReplaySubject<boolean>(1);
   private apiUrl = `${environment.apiUrlSignal}`;
 
@@ -81,18 +80,6 @@ export class SignalRService {
     }, 60000);
   }
 
-  public unirseAlChat(chatId: number): void {
-    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
-      this.hubConnection.invoke("UnirseAlChat", chatId).catch(() => { });
-    }
-  }
-
-  public salirDelChat(chatId: number): void {
-    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
-      this.hubConnection.invoke("SalirDelChat", chatId).catch(() => { });
-    }
-  }
-
   /** Un evento del chat. Sigue valiendo aunque la conexión se cree o se reconecte después. */
   public evento$<T = any>(nombre: EventoChat): Observable<T> {
     return this.sujetoDe(nombre).asObservable();
@@ -107,26 +94,10 @@ export class SignalRService {
     return s;
   }
 
-  public onMensajeRecibido(): Observable<any> {
-    return this.mensajeRecibidoSubject.asObservable();
-  }
-
   private registerSignalRHandlers(): void {
     if (!this.hubConnection || this.isHandlerRegistered) return;
     this.isHandlerRegistered = true;
 
-    const handler = (mensaje: any) => {
-      // console.log('📡 [SignalRService] Mensaje RAW recibido:', mensaje);
-      try {
-        this.mensajeRecibidoSubject.next(mensaje);
-      } catch (err) {
-        // console.error('❌ [SignalRService] Error emitiendo mensaje:', err);
-      }
-    };
-
-    this.hubConnection.on("MensajeRecibido", handler);
-    this.hubConnection.on("NuevoMensaje", handler);
-    this.hubConnection.on("ReceiveMessage", handler);
     for (const nombre of EVENTOS_CHAT) {
       this.hubConnection.on(nombre, (datos: any) => this.sujetoDe(nombre).next(datos));
     }
