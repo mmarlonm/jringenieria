@@ -218,4 +218,65 @@ describe('ChatStore', () => {
         eventos['ChatActualizado'].next({ chatId: 10 });
         expect(api.conversaciones).toHaveBeenCalledTimes(1);
     });
+
+    it('ChatActualizado solo recarga los miembros de esa conversación', () => {
+        api.miembros.and.returnValue(of([]));
+        crear();
+        store.cargarMiembros(10);
+        store.cargarMiembros(11);
+        api.miembros.calls.reset();
+        eventos['ChatActualizado'].next({ chatId: 10 });
+        expect(api.miembros.calls.allArgs()).toEqual([[10]]);
+    });
+
+    it('reiniciar olvida conversaciones, mensajes y pendientes del usuario anterior', async () => {
+        api.mensajes.and.returnValue(of([msg(1, 10)]));
+        crear();
+        store.abrir(10);
+        expect((await firstValueFrom(store.mensajes$(10))).length).toBe(1);
+        eventos['ChatPendiente'].next({ id: 1, chatId: 10, chatNombre: 'x', texto: 'x', asignadoAId: YO, asignadoANombre: 'Yo', creadoPorId: 2, hecho: false });
+
+        store.reiniciar();
+        expect(await firstValueFrom(store.mensajes$(10))).toEqual([]);
+        expect(await convs()).toEqual([]);
+        expect(await firstValueFrom(store.misPendientes$)).toEqual([]);
+
+        api.mensajes.calls.reset();
+        store.abrir(10); // otro usuario: debe volver a pedir al servidor
+        expect(api.mensajes).toHaveBeenCalledTimes(1);
+    });
+
+    it('al reconectar trae lo que llegó durante el corte y marca leído lo que se está viendo', async () => {
+        api.mensajes.and.returnValue(of([msg(1, 10)]));
+        crear();
+        store.abrir(10);
+        store.mostrar(10, true);
+        lista = [conv(10, { noLeidos: 2 }), conv(11)]; // lo que el servidor cuenta al volver
+        api.mensajes.and.returnValue(of([msg(1, 10), msg(2, 10), msg(3, 10)]));
+        api.leido.calls.reset();
+        conectado.next(true);
+        expect((await firstValueFrom(store.mensajes$(10))).map(m => m.id)).toEqual([1, 2, 3]);
+        expect(api.leido).toHaveBeenCalledWith(10, 3);
+        expect(await total()).toBe(0);
+    });
+
+    it('ChatLeido atrasado no pone en cero y pide la cuenta real al servidor', async () => {
+        lista = [conv(10, { noLeidos: 1 })];
+        crear();
+        eventos['ChatMensaje'].next(msg(60, 10)); // recibido aquí, sin leer
+        expect(await total()).toBe(2);
+        api.conversaciones.calls.reset();
+        eventos['ChatLeido'].next({ chatId: 10, hastaMensajeId: 50 }); // la otra pestaña solo había leído hasta el 50
+        expect(api.conversaciones).toHaveBeenCalledTimes(1);
+        expect(await total()).toBe(1); // la cuenta del servidor, no 0
+        eventos['ChatLeido'].next({ chatId: 10, hastaMensajeId: 60 });
+        expect(await total()).toBe(0);
+    });
+
+    it('un pendiente en vivo usa el nombre de la conversación de quien lo recibe', async () => {
+        lista = [conv(10, { nombre: 'Ana Asesora' })];
+        crear();
+        eventos['ChatPendiente'].next({ id: 1, chatId: 10, chatNombre: 'Beto Bravo', texto: 'x', asignadoAId: YO, asignadoANombre: 'Yo', creadoPorId: 2, hecho: false });
+        expect((await firstValueFrom(store.misPendientes$))[0].chatNombre).toBe('Ana Asesora');
+    });
 });

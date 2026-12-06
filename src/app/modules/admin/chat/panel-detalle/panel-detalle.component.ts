@@ -120,7 +120,7 @@ export class PanelDetalleComponent implements OnChanges, OnDestroy {
     }
 
     quitar(m: ChatMiembro): void {
-        Swal.fire({ title: `¿Quitar a ${m.nombre}?`, icon: 'question', showCancelButton: true, confirmButtonText: 'Quitar', cancelButtonText: 'Cancelar' }).then((r) => {
+        Swal.fire({ titleText: `¿Quitar a ${m.nombre}?`, icon: 'question', showCancelButton: true, confirmButtonText: 'Quitar', cancelButtonText: 'Cancelar' }).then((r) => {
             if (r.isConfirmed) this._store.quitarMiembro(this.chatId, m.usuarioId).subscribe();
         });
     }
@@ -148,7 +148,7 @@ export class PanelDetalleComponent implements OnChanges, OnDestroy {
             a.href = url;
             a.download = m.archivo?.nombre ?? 'archivo';
             a.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000); // revocar de inmediato cancela la descarga en algunos navegadores
         });
     }
 }

@@ -30,6 +30,8 @@ export class ChatStore {
     private _mis = new BehaviorSubject<ChatPendiente[]>([]);
     /** Cuántas vistas (página, panel) están mostrando cada conversación. */
     private _mostradas = new Map<number, number>();
+    /** Id del último mensaje ajeno que llegó por conversación (para no limpiar de más al leer en otra pestaña). */
+    private _ultimoAjeno = new Map<number, number>();
     private _iniciado = false;
 
     readonly conversaciones$: Observable<ChatConversacion[]> = this._convs.asObservable();
@@ -46,14 +48,49 @@ export class ChatStore {
         if (this._iniciado) return;
         this._iniciado = true;
         this.cargarConversaciones();
-        this._hub.connectionEstablished.pipe(filter(Boolean)).subscribe(() => this.cargarConversaciones());
+        this._hub.connectionEstablished.pipe(filter(Boolean)).subscribe(() => this.alReconectar());
         this._hub.evento$<ChatMensaje>('ChatMensaje').subscribe((m) => this.alLlegarMensaje(m));
-        this._hub.evento$<{ chatId: number; hastaMensajeId: number }>('ChatLeido').subscribe((e) => this.poner(e.chatId, { noLeidos: 0 }));
-        this._hub.evento$<{ chatId: number }>('ChatActualizado').subscribe(() => this.alActualizarse());
+        this._hub.evento$<{ chatId: number; hastaMensajeId: number }>('ChatLeido').subscribe((e) => this.alLeerEnOtraPestana(e.chatId, e.hastaMensajeId));
+        this._hub.evento$<{ chatId: number }>('ChatActualizado').subscribe((e) => this.alActualizarse(e?.chatId));
         this._hub.evento$<ChatPendiente>('ChatPendiente').subscribe((p) => this.alCambiarPendiente(p));
         document.addEventListener('visibilitychange', () => {
             if (this.pestanaVisible()) [...this._mostradas.keys()].forEach((id) => this.marcarLeida(id));
         });
+    }
+
+    /** Olvida todo lo del usuario actual (al cerrar sesión): el siguiente en entrar no debe ver nada ajeno. */
+    reiniciar(): void {
+        this._convs.next([]);
+        this._mis.next([]);
+        [this._mensajes, this._pendientes, this._miembros].forEach((m) => m.forEach((s) => s.next([])));
+        this._cargadas.clear();
+        this._cargando.clear();
+        this._hayMas.clear();
+        this._ultimoAjeno.clear();
+    }
+
+    /** Al volver la conexión: cuentas del servidor, lo que llegó durante el corte y lo que se está viendo queda leído. */
+    private alReconectar(): void {
+        this.cargarConversaciones().subscribe({
+            next: () => [...this._cargadas].forEach((id) => this.refrescar(id)),
+            error: () => undefined
+        });
+    }
+
+    private refrescar(chatId: number): void {
+        this._api.mensajes(chatId).subscribe({
+            next: (l) => {
+                const s = this.sujeto(this._mensajes, chatId);
+                s.next(this.mezclar(s.value, l));
+                this.marcarLeida(chatId);
+            },
+            error: () => undefined
+        });
+    }
+
+    private alLeerEnOtraPestana(chatId: number, hastaMensajeId: number): void {
+        if (hastaMensajeId >= (this._ultimoAjeno.get(chatId) ?? 0)) this.poner(chatId, { noLeidos: 0 });
+        else this.cargarConversaciones();
     }
 
     protected pestanaVisible(): boolean {
@@ -113,7 +150,7 @@ export class ChatStore {
     cargarMiembros(chatId: number): void {
         this._api.miembros(chatId).subscribe({
             next: (l) => this.sujeto(this._miembros, chatId).next(l),
-            error: () => this._miembros.delete(chatId)
+            error: () => undefined
         });
     }
 
@@ -205,6 +242,7 @@ export class ChatStore {
         this.agregarMensaje(m);
         const c = this._convs.value.find((x) => x.id === m.chatId);
         const ajeno = m.remitenteId !== this.yo && m.tipo !== 'sistema';
+        if (ajeno) this._ultimoAjeno.set(m.chatId, Math.max(m.id, this._ultimoAjeno.get(m.chatId) ?? 0));
 
         if (!c) {
             // Una conversación nueva: el servidor ya cuenta sus no leídos; solo falta avisar.
@@ -277,7 +315,10 @@ export class ChatStore {
         return this._api.cambiarPendiente(pendienteId, hecho).pipe(tap((p) => this.alCambiarPendiente(p)));
     }
 
-    private alCambiarPendiente(p: ChatPendiente): void {
+    private alCambiarPendiente(recibido: ChatPendiente): void {
+        // El evento trae el nombre visto por quien actuó; en un uno a uno el mío es el de la otra persona.
+        const nombre = this._convs.value.find((c) => c.id === recibido.chatId)?.nombre;
+        const p = nombre ? { ...recibido, chatNombre: nombre } : recibido;
         const s = this._pendientes.get(p.chatId);
         if (s) {
             s.next(this.ordenarPendientes(this.upsert(s.value, p)));
@@ -302,9 +343,10 @@ export class ChatStore {
 
     // ── Apoyo ────────────────────────────────────────────────────────
 
-    private alActualizarse(): void {
+    private alActualizarse(chatId?: number): void {
         this.cargarConversaciones();
-        [...this._miembros.keys()].forEach((id) => this.cargarMiembros(id));
+        const ids = chatId != null ? [...this._miembros.keys()].filter((id) => id === chatId) : [...this._miembros.keys()];
+        ids.forEach((id) => this.cargarMiembros(id));
     }
 
     private agregarConversacion(c: ChatConversacion): void {

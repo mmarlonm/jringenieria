@@ -1,11 +1,12 @@
 import { HttpClient } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Injectable, Injector } from "@angular/core";
 import { AuthUtils } from "app/core/auth/auth.utils";
 import { UserService } from "app/core/user/user.service";
 import { environment } from "environments/environment";
 import { Observable, of, switchMap, throwError, from } from "rxjs";
 import { PresenceService } from "app/presence.service";
 import { SignalRService } from "app/signalr.service";
+import { ChatStore } from "app/modules/admin/chat/chat.store";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -15,6 +16,7 @@ export class AuthService {
   private _userService = inject(UserService);
   private _presenceService = inject(PresenceService);
   private _signalRService = inject(SignalRService);
+  private _injector = inject(Injector);
 
   private tokenWatcherInterval: any;
 
@@ -82,6 +84,7 @@ export class AuthService {
     localStorage.removeItem("userInformation");
     this._authenticated = false;
 
+    this._injector.get(ChatStore).reiniciar(); // el siguiente usuario en esta pestaña no debe ver el chat de este
     this._presenceService.stopConnection();
     this._signalRService.stopConnection();
     this.stopTokenWatcher(); // ⬅️ Detiene el watcher

@@ -3,6 +3,7 @@ import { TestBed, ComponentFixture, fakeAsync, tick } from '@angular/core/testin
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { BehaviorSubject, of } from 'rxjs';
+import Swal from 'sweetalert2';
 import { ChatStore } from '../chat.store';
 import { ChatMensaje } from '../chat.types';
 import { ConversacionComponent } from './conversacion.component';
@@ -127,6 +128,28 @@ describe('ConversacionComponent', () => {
         fixture.detectChanges();
         expect(el().querySelector('[data-testid="menu-mensaje-1"]')).toBeNull();
         expect(el().querySelector('[data-testid="mensaje-1"]')?.textContent).toContain('Ana creó el grupo');
+    });
+
+    it('al cambiar de chat libera las miniaturas del anterior', () => {
+        store.descargar.and.returnValue(of(new Blob(['x'], { type: 'image/png' })));
+        const revocar = spyOn(URL, 'revokeObjectURL');
+        lista.next([msg(5, '2026-12-05T15:00:00Z', { tipo: 'archivo', contenido: '', archivo: { nombre: 'a.png', tamano: 1, tipo: 'image/png' } })]);
+        fixture.detectChanges();
+        const anterior = fixture.componentInstance.miniaturas[5];
+        expect(anterior).toBeTruthy();
+        cambiar(2, 1);
+        expect(revocar).toHaveBeenCalledOnceWith(anterior);
+        expect(fixture.componentInstance.miniaturas[5]).not.toBe(anterior); // el mock repite la lista: se vuelve a pedir, ya sin la vieja
+    });
+
+    it('no sube un archivo de más de 20 MB y avisa antes', () => {
+        const fire = spyOn(Swal, 'fire').and.resolveTo({} as any);
+        const grande = new File([new Uint8Array(1)], 'grande.bin');
+        Object.defineProperty(grande, 'size', { value: 21 * 1024 * 1024 });
+        const entrada = { files: [grande], value: 'x' } as unknown as HTMLInputElement;
+        fixture.componentInstance.adjuntar({ target: entrada } as unknown as Event);
+        expect(store.enviarArchivo).not.toHaveBeenCalled();
+        expect(fire).toHaveBeenCalled();
     });
 
     it('irA resalta el mensaje cargado 2 segundos y avisa si no está', fakeAsync(() => {

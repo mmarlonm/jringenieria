@@ -145,6 +145,16 @@ describe('PanelDetalleComponent', () => {
         expect(store.quitarMiembro).toHaveBeenCalledWith(1, 5);
     });
 
+    it('quitar a un miembro no interpreta su nombre como HTML', () => {
+        miembros.next([miembro(5, 'Yo', true), miembro(2, '<img src=x onerror=alert(1)>')]);
+        const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        montar({ soyAdmin: true }, 'miembros');
+        q('quitar-2')!.click();
+        const opciones = fire.calls.mostRecent().args[0] as any;
+        expect(opciones.title).toBeUndefined(); // SweetAlert2 inserta `title` como HTML
+        expect(opciones.titleText).toContain('<img');
+    });
+
     it('agregar personas abre el diálogo excluyendo a los miembros y las suma', () => {
         miembros.next([miembro(5, 'Yo', true), miembro(2, 'Beto')]);
         dialog.open.and.returnValue({ afterClosed: () => of({ usuarioIds: [9] }) } as any);

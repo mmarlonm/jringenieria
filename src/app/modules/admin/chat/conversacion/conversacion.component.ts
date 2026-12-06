@@ -9,6 +9,8 @@ import { ChatMensaje } from '../chat.types';
 
 type Elemento = { dia: string } | { m: ChatMensaje; nombre: boolean };
 
+const TAMANO_MAXIMO = 20 * 1024 * 1024;
+
 const clave = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
 /** Mensajes de una conversación y la caja para escribir. No lleva encabezado: lo pone quien la usa. */
@@ -51,6 +53,7 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
         const anterior = c['chatId'].previousValue as number | undefined;
         if (anterior != null) this.store.mostrar(anterior, false);
         this._suscripcion?.unsubscribe();
+        this.liberarMiniaturas();
         this.elementos = [];
         this._primero = this._ultimo = undefined;
         this._suscripcion = this.store.mensajes$(this.chatId).subscribe((l) => this.construir(l));
@@ -61,7 +64,13 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
     ngOnDestroy(): void {
         this._suscripcion?.unsubscribe();
         if (this.chatId != null) this.store.mostrar(this.chatId, false);
+        this.liberarMiniaturas();
+    }
+
+    private liberarMiniaturas(): void {
         Object.values(this.miniaturas).forEach((u) => URL.revokeObjectURL(u));
+        this.miniaturas = {};
+        this._pedidas.clear();
     }
 
     /** Lleva la vista al mensaje y lo resalta 2 s; `false` si no está entre los cargados. */
@@ -153,7 +162,7 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
                 a.href = url;
                 a.download = m.archivo?.nombre ?? 'archivo';
                 a.click();
-                URL.revokeObjectURL(url);
+                setTimeout(() => URL.revokeObjectURL(url), 1000); // revocar de inmediato cancela la descarga en algunos navegadores
             },
             error: () => this.error('No se pudo descargar el archivo.')
         });
@@ -164,6 +173,10 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
         const archivo = entrada.files?.[0];
         entrada.value = '';
         if (!archivo) return;
+        if (archivo.size > TAMANO_MAXIMO) {
+            this.error('El archivo no puede pasar de 20 MB.');
+            return;
+        }
         this.store.enviarArchivo(this.chatId, archivo).subscribe({ error: (e) => this.error(this.mensajeDe(e, 'No se pudo enviar el archivo.')) });
     }
 
