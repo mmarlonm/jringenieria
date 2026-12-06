@@ -1,5 +1,5 @@
 import { SimpleChange } from '@angular/core';
-import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { TestBed, ComponentFixture, fakeAsync, tick } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { BehaviorSubject, of } from 'rxjs';
@@ -128,4 +128,14 @@ describe('ConversacionComponent', () => {
         expect(el().querySelector('[data-testid="menu-mensaje-1"]')).toBeNull();
         expect(el().querySelector('[data-testid="mensaje-1"]')?.textContent).toContain('Ana creó el grupo');
     });
+
+    it('irA resalta el mensaje cargado 2 segundos y avisa si no está', fakeAsync(() => {
+        lista.next([msg(1, '2026-12-05T15:00:00Z'), msg(2, '2026-12-05T15:01:00Z')]);
+        fixture.detectChanges();
+        expect(fixture.componentInstance.irA(2)).toBeTrue();
+        expect(fixture.componentInstance.resaltado).toBe(2);
+        tick(2000);
+        expect(fixture.componentInstance.resaltado).toBeUndefined();
+        expect(fixture.componentInstance.irA(999)).toBeFalse();
+    }));
 });

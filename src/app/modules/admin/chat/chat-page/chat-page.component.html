@@ -16,7 +16,7 @@
                     <mat-icon [svgIcon]="'heroicons_outline:information-circle'"></mat-icon>
                 </button>
             </header>
-            <app-chat-conversacion class="min-h-0 flex-auto" [chatId]="chatId" [esGrupo]="!!conversacion?.esGrupo"></app-chat-conversacion>
+            <app-chat-conversacion class="min-h-0 flex-auto" [chatId]="chatId" [esGrupo]="!!conversacion?.esGrupo" (marcarPendiente)="marcar($event)"></app-chat-conversacion>
         } @else {
             <div class="flex flex-auto flex-col items-center justify-center text-secondary">
                 <mat-icon class="icon-size-12" [svgIcon]="'heroicons_outline:chat-bubble-left-right'"></mat-icon>
@@ -24,4 +24,10 @@
             </div>
         }
     </section>
+
+    @if (chatId && panelAbierto) {
+        <aside class="fixed inset-y-0 right-0 z-20 w-80 max-w-full border-l bg-card shadow-lg lg:static lg:shrink-0 lg:shadow-none" data-testid="panel-detalle">
+            <app-chat-panel-detalle class="block h-full" [chatId]="chatId" [pestana]="pestana" (irAMensaje)="irAMensaje($event)" (salio)="volver()"></app-chat-panel-detalle>
+        </aside>
+    }
 </div>

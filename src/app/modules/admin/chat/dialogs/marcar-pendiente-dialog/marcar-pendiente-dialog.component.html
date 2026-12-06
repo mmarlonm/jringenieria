@@ -1,0 +1,23 @@
+<h2 mat-dialog-title>Marcar pendiente</h2>
+<mat-dialog-content class="flex flex-col gap-1 !pt-2">
+    <mat-form-field class="w-full">
+        <mat-label>Pendiente</mat-label>
+        <textarea matInput rows="3" maxlength="500" data-testid="pendiente-texto" [(ngModel)]="texto"></textarea>
+    </mat-form-field>
+    <mat-form-field class="w-full">
+        <mat-label>Asignar a</mat-label>
+        <mat-select data-testid="pendiente-asignado" [(ngModel)]="asignadoAId">
+            @for (m of data.miembros; track m.usuarioId) {
+                <mat-option [value]="m.usuarioId">{{ m.nombre }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    <mat-form-field class="w-full">
+        <mat-label>Fecha límite (opcional)</mat-label>
+        <input matInput type="date" data-testid="pendiente-fecha" [min]="hoy" [(ngModel)]="fechaLimite" />
+    </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button (click)="cancelar()">Cancelar</button>
+    <button mat-flat-button color="primary" data-testid="pendiente-aceptar" [disabled]="!valido" (click)="aceptar()">Crear pendiente</button>
+</mat-dialog-actions>

@@ -1,0 +1,86 @@
+<div class="flex h-full flex-col">
+    <div class="flex shrink-0 gap-1 border-b px-3 py-2" role="tablist">
+        @for (p of pestanas; track p.id) {
+            <button type="button" role="tab" class="rounded-full px-3 py-1 text-sm" [attr.data-testid]="'panel-pestana-' + p.id"
+                [class]="pestana === p.id ? 'bg-primary-100 font-semibold text-primary-800' : 'text-secondary hover:bg-gray-100'"
+                (click)="pestana = p.id">{{ p.texto }}</button>
+        }
+    </div>
+
+    <div class="flex-auto overflow-y-auto p-3">
+        @switch (pestana) {
+            @case ('pendientes') {
+                @for (p of abiertos; track p.id) {
+                    <div class="mb-2 flex items-start gap-2 rounded-lg border px-2 py-2">
+                        <input type="checkbox" class="mt-1" [attr.data-testid]="'pendiente-' + p.id" [checked]="p.hecho" [disabled]="!puedeCambiar(p)" (change)="cambiar(p, $any($event.target).checked)" />
+                        <div class="min-w-0 flex-auto">
+                            <button type="button" class="block w-full text-left" [attr.data-testid]="'pendiente-texto-' + p.id" [disabled]="!p.mensajeId" (click)="p.mensajeId && irAMensaje.emit(p.mensajeId)">{{ p.texto }}</button>
+                            <div class="text-xs text-secondary">Para {{ p.asignadoANombre }}
+                                @if (p.fechaLimite) {
+                                    · @if (vencido(p)) { <span class="font-semibold text-red-600" [attr.data-testid]="'vencido-' + p.id">Vencido {{ fecha(p.fechaLimite) }}</span> } @else { límite {{ fecha(p.fechaLimite) }} }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                } @empty {
+                    <p class="py-6 text-center text-secondary">No hay pendientes abiertos. Marca un mensaje desde su menú (⋮).</p>
+                }
+                @if (hechos.length) {
+                    <button type="button" class="mt-2 text-sm font-medium text-primary" data-testid="alternar-hechos" (click)="verHechos = !verHechos">Hechos ({{ hechos.length }})</button>
+                    @if (verHechos) {
+                        @for (p of hechos; track p.id) {
+                            <div class="mt-2 flex items-start gap-2 rounded-lg border px-2 py-2 text-secondary">
+                                <input type="checkbox" class="mt-1" checked [attr.data-testid]="'pendiente-' + p.id" [disabled]="!puedeCambiar(p)" (change)="cambiar(p, $any($event.target).checked)" />
+                                <span class="line-through">{{ p.texto }}</span>
+                            </div>
+                        }
+                    }
+                }
+            }
+            @case ('miembros') {
+                <button type="button" class="mb-3 flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left hover:bg-gray-100" data-testid="silenciar" (click)="silenciar()">
+                    <span>Silenciar avisos</span>
+                    <span class="text-sm font-medium" [class]="conversacion?.silenciado ? 'text-teal-700' : 'text-secondary'">{{ conversacion?.silenciado ? 'Activado' : 'Desactivado' }}</span>
+                </button>
+                @if (esGrupo) {
+                    @if (soyAdmin) {
+                        <div class="mb-2 flex gap-2">
+                            <button mat-stroked-button class="!h-8 !min-h-8 text-xs" data-testid="renombrar" (click)="renombrar()">Renombrar</button>
+                            <button mat-stroked-button class="!h-8 !min-h-8 text-xs" data-testid="agregar-miembros" (click)="agregar()">Agregar personas</button>
+                        </div>
+                    }
+                    @for (m of miembros; track m.usuarioId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                            <app-chat-avatar [nombre]="m.nombre" [foto]="m.foto" [tamano]="32"></app-chat-avatar>
+                            <span class="min-w-0 flex-auto truncate">{{ m.nombre }}@if (m.usuarioId === yo) { (tú) }</span>
+                            @if (m.esAdmin) { <span class="rounded-full bg-gray-100 px-2 text-xs">Admin</span> }
+                            @if (soyAdmin && m.usuarioId !== yo) {
+                                <button mat-icon-button class="!h-7 !w-7" aria-label="Quitar del grupo" [attr.data-testid]="'quitar-' + m.usuarioId" (click)="quitar(m)">
+                                    <mat-icon class="icon-size-4" [svgIcon]="'heroicons_outline:user-minus'"></mat-icon>
+                                </button>
+                            }
+                        </div>
+                    }
+                    <button mat-stroked-button color="warn" class="mt-4 w-full" data-testid="salir-grupo" (click)="salir()">Salir del grupo</button>
+                } @else {
+                    @for (m of miembros; track m.usuarioId) {
+                        <div class="flex items-center gap-2 py-1.5">
+                            <app-chat-avatar [nombre]="m.nombre" [foto]="m.foto" [tamano]="32"></app-chat-avatar>
+                            <span class="truncate">{{ m.nombre }}</span>
+                        </div>
+                    }
+                }
+            }
+            @case ('archivos') {
+                @for (m of archivos; track m.id) {
+                    <button type="button" class="mb-2 flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left hover:bg-gray-100" [attr.data-testid]="'archivo-' + m.id" (click)="bajar(m)">
+                        <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:document-arrow-down'"></mat-icon>
+                        <span class="min-w-0"><span class="block truncate font-medium">{{ m.archivo!.nombre }}</span><span class="text-xs text-secondary">{{ m.remitenteNombre }} · {{ tamano(m.archivo!.tamano) }}</span></span>
+                    </button>
+                } @empty {
+                    <p class="py-6 text-center text-secondary">Aún no hay archivos en esta conversación.</p>
+                }
+            }
+        }
+    </div>
+</div>

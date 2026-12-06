@@ -64,6 +64,19 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
         Object.values(this.miniaturas).forEach((u) => URL.revokeObjectURL(u));
     }
 
+    /** Lleva la vista al mensaje y lo resalta 2 s; `false` si no está entre los cargados. */
+    irA(mensajeId: number): boolean {
+        const nodo = this.lista?.nativeElement.querySelector(`#chat-msg-${mensajeId}`);
+        if (!nodo) return false;
+        nodo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        this.resaltado = mensajeId;
+        setTimeout(() => {
+            this.resaltado = undefined;
+            this._cdr.markForCheck();
+        }, 2000);
+        return true;
+    }
+
     // ── Construcción de la lista ─────────────────────────────────────
 
     private construir(l: ChatMensaje[]): void {
