@@ -1,0 +1,63 @@
+<div class="flex flex-col gap-5 p-4">
+    <button type="button" data-testid="btn-nuevo" (click)="nuevo.emit()"
+            class="flex items-center justify-center gap-2 rounded-2xl bg-primary text-on-primary font-bold py-3 px-4 shadow-md hover:-translate-y-px transition-transform">
+        <mat-icon class="icon-size-5 text-current" [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+        Nuevo evento
+    </button>
+
+    <!-- Mini mes -->
+    <div>
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold">{{ tituloMes }}</span>
+            <span class="flex">
+                <button type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 grid place-items-center" aria-label="Mes anterior" (click)="moverMes(-1)">
+                    <mat-icon class="icon-size-4" [svgIcon]="'heroicons_outline:chevron-left'"></mat-icon>
+                </button>
+                <button type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 grid place-items-center" aria-label="Mes siguiente" (click)="moverMes(1)">
+                    <mat-icon class="icon-size-4" [svgIcon]="'heroicons_outline:chevron-right'"></mat-icon>
+                </button>
+            </span>
+        </div>
+        <div class="grid grid-cols-7 gap-0.5 text-center text-xs">
+            <b *ngFor="let l of iniciales" class="py-1 font-medium text-secondary">{{ l }}</b>
+            <button *ngFor="let d of dias" type="button" data-testid="mini-dia"
+                    class="py-1.5 rounded-lg"
+                    [class.en-semana]="d.enSemana" [class.fuera-del-mes]="!d.delMes" [class.hoy]="d.hoy"
+                    [ngClass]="{
+                        'bg-primary text-on-primary font-bold': d.hoy,
+                        'bg-primary-50 dark:bg-primary-900/30': d.enSemana && !d.hoy,
+                        'text-gray-400': !d.delMes && !d.hoy,
+                        'hover:bg-gray-100 dark:hover:bg-gray-800': !d.hoy
+                    }"
+                    (click)="irA.emit(d.fecha)">{{ d.fecha.getDate() }}</button>
+        </div>
+    </div>
+
+    <div *ngIf="misCalendarios.length" data-testid="seccion-mis">
+        <div class="text-xs font-bold text-secondary mb-1">Mis calendarios</div>
+        <label *ngFor="let c of misCalendarios" data-testid="calendario"
+               class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800">
+            <input type="checkbox" class="sr-only peer" [checked]="c.seleccionado" (change)="alternar.emit(c)">
+            <span class="w-4 h-4 rounded-[5px] border-2 grid place-items-center shrink-0 peer-focus-visible:ring-2 peer-focus-visible:ring-primary"
+                  [style.border-color]="c.color">
+                <span *ngIf="c.seleccionado" class="w-2 h-2 rounded-sm" [style.background]="c.color"></span>
+            </span>
+            <span class="truncate" [class.text-secondary]="!c.seleccionado">{{ c.nombre }}</span>
+            <span class="ml-auto text-xs text-secondary tabular-nums">{{ conteos[c.id] ?? 0 }}</span>
+        </label>
+    </div>
+
+    <div *ngIf="delEquipo.length" data-testid="seccion-equipo">
+        <div class="text-xs font-bold text-secondary mb-1">Del equipo</div>
+        <label *ngFor="let c of delEquipo" data-testid="calendario"
+               class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800">
+            <input type="checkbox" class="sr-only peer" [checked]="c.seleccionado" (change)="alternar.emit(c)">
+            <span class="w-4 h-4 rounded-[5px] border-2 grid place-items-center shrink-0 peer-focus-visible:ring-2 peer-focus-visible:ring-primary"
+                  [style.border-color]="c.color">
+                <span *ngIf="c.seleccionado" class="w-2 h-2 rounded-sm" [style.background]="c.color"></span>
+            </span>
+            <span class="truncate" [class.text-secondary]="!c.seleccionado">{{ c.nombre }}</span>
+            <span class="ml-auto text-xs text-secondary tabular-nums">{{ conteos[c.id] ?? 0 }}</span>
+        </label>
+    </div>
+</div>
