@@ -1,0 +1,28 @@
+<div class="h-full overflow-y-auto px-3 pb-6 bg-card rounded-2xl border border-gray-200 dark:border-gray-800">
+    <div *ngIf="!grupos.length" data-testid="agenda-vacia" class="py-16 text-center text-secondary text-sm">
+        No hay eventos en esta semana.
+    </div>
+
+    <ng-container *ngFor="let g of grupos">
+        <div class="sticky top-0 z-[2] bg-card pt-4 pb-2 px-2 flex items-baseline gap-2.5 text-sm text-secondary" [attr.data-testid]="'dia-' + g.clave">
+            <b class="text-base text-default font-extrabold">{{ g.titulo }}</b>
+            <span *ngIf="g.etiqueta === 'Hoy'" class="bg-primary text-on-primary text-[11px] font-bold px-2 py-0.5 rounded-full">Hoy</span>
+            <span *ngIf="g.etiqueta === 'Mañana'">Mañana</span>
+        </div>
+
+        <button *ngFor="let e of g.eventos" type="button" [attr.data-testid]="'fila-' + e.id"
+                class="fila w-full text-left grid grid-cols-[64px_4px_1fr] gap-3 items-center px-3 py-2.5 rounded-2xl border border-transparent hover:bg-gray-50 dark:hover:bg-gray-800"
+                [class.seleccionado]="e.id === seleccionadoId" [class.pasado]="terminado(e)" [style.--c]="e.color"
+                (click)="elegir.emit(e)">
+            <div class="text-sm font-bold tabular-nums">
+                <ng-container *ngIf="!e.esTodoElDia; else todoDia">{{ horaCorta(e.inicio) }}<small class="block text-xs font-medium text-secondary">{{ duracion(e) }}</small></ng-container>
+                <ng-template #todoDia><small class="text-xs font-medium text-secondary">Todo el día</small></ng-template>
+            </div>
+            <i class="self-stretch rounded" [style.background]="e.color"></i>
+            <div class="min-w-0">
+                <div class="font-semibold leading-tight truncate">{{ e.titulo }}</div>
+                <div *ngIf="e.ubicacion" class="text-[13px] text-secondary mt-0.5 truncate">{{ e.ubicacion }}</div>
+            </div>
+        </button>
+    </ng-container>
+</div>
