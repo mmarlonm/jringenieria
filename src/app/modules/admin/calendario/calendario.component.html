@@ -13,14 +13,14 @@
                 <button mat-icon-button class="lg:hidden" aria-label="Calendarios" data-testid="btn-lateral" (click)="lateralAbierto = true">
                     <mat-icon [svgIcon]="'heroicons_outline:adjustments-horizontal'"></mat-icon>
                 </button>
-                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight capitalize m-0" data-testid="titulo-rango">{{ rangoTexto }}</h1>
+                <h1 class="min-w-0 truncate text-lg sm:text-xl xl:text-2xl font-extrabold tracking-tight capitalize m-0" data-testid="titulo-rango">{{ rangoTexto }}</h1>
                 <span *ngIf="cargando" class="text-sm text-secondary">Cargando…</span>
                 <span class="flex-auto"></span>
 
-                <div class="flex rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 text-[13.5px] font-semibold" role="group" aria-label="Vista">
+                <div class="order-last w-full sm:order-none sm:w-auto flex rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 text-[13.5px] font-semibold" role="group" aria-label="Vista">
                     <button type="button" *ngFor="let v of [{id: 'dia', t: 'Día'}, {id: 'semana', t: 'Semana'}, {id: 'agenda', t: 'Agenda'}]"
                             [attr.data-testid]="'vista-' + v.id" [attr.aria-pressed]="vista === v.id"
-                            class="px-3.5 py-1.5 rounded-[10px]"
+                            class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-[10px]"
                             [ngClass]="vista === v.id ? 'bg-card shadow-sm' : 'text-secondary'"
                             (click)="cambiarVista($any(v.id))">{{ v.t }}</button>
                 </div>
