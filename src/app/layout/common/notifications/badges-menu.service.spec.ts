@@ -1,6 +1,6 @@
 import { FuseNavigationItem } from '@fuse/components/navigation/navigation.types';
 import { Notification } from './notifications.types';
-import { aplicarBadges, contarPorRuta, rutaDeAviso } from './badges-menu.service';
+import { aplicarBadges, conteoConChat, contarPorRuta, rutaDeAviso } from './badges-menu.service';
 
 const aviso = (id: string, link: string, read = false): Notification =>
     ({ id, link, read, view: true, time: '2026-12-05T10:00:00Z' });
@@ -33,6 +33,20 @@ describe('Badges del menú', () => {
         aplicarBadges([grupo], contarPorRuta([aviso('2', '/crm/leads')]));
         expect(pedidos.badge).toBeUndefined();
         expect(grupo.badge?.title).toBe('1');
+    });
+
+    it('suma los no leídos del chat y los avisos de pendientes a la entrada Chat', () => {
+        const chat: FuseNavigationItem = { id: 'chat', type: 'basic', link: '/chat' };
+        const conteo = conteoConChat([aviso('1', '/chat?c=4&p=1'), aviso('2', '/crm/pedidos/1')], 3);
+        aplicarBadges([chat], conteo);
+        expect(chat.badge?.title).toBe('4');
+        expect(conteo.get('/crm/pedidos')).toBe(1);
+    });
+
+    it('sin no leídos del chat ni avisos, la entrada Chat no lleva badge', () => {
+        const chat: FuseNavigationItem = { id: 'chat', type: 'basic', link: '/chat' };
+        aplicarBadges([chat], conteoConChat([], 0));
+        expect(chat.badge).toBeUndefined();
     });
 
     it('no toca los badges que ya traía el menú', () => {

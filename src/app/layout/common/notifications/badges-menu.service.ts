@@ -4,6 +4,7 @@ import { combineLatest, filter, startWith, Subscription } from 'rxjs';
 import { FuseNavigationService } from '@fuse/components/navigation/navigation.service';
 import { FuseNavigationItem } from '@fuse/components/navigation/navigation.types';
 import { NavigationService } from 'app/core/navigation/navigation.service';
+import { ChatStore } from 'app/modules/admin/chat/chat.store';
 import { NotificationsService } from './notifications.service';
 import { Notification } from './notifications.types';
 
@@ -20,6 +21,13 @@ export function contarPorRuta(avisos: Notification[]): Map<string, number> {
         const ruta = !a.read && a.view !== false ? rutaDeAviso(a.link) : null;
         if (ruta) conteo.set(ruta, (conteo.get(ruta) ?? 0) + 1);
     }
+    return conteo;
+}
+
+/** Como `contarPorRuta`, más los mensajes sin leer del chat (que no pasan por la campana) en la ruta `/chat`. */
+export function conteoConChat(avisos: Notification[], chatNoLeidos: number): Map<string, number> {
+    const conteo = contarPorRuta(avisos);
+    if (chatNoLeidos > 0) conteo.set('/chat', (conteo.get('/chat') ?? 0) + chatNoLeidos);
     return conteo;
 }
 
@@ -52,6 +60,7 @@ export class BadgesMenuService {
     private _fuseNavigation = inject(FuseNavigationService);
     private _navigation = inject(NavigationService);
     private _notificaciones = inject(NotificationsService);
+    private _chat = inject(ChatStore);
     private _router = inject(Router);
     private _sub?: Subscription;
 
@@ -60,14 +69,15 @@ export class BadgesMenuService {
         this._sub ??= combineLatest([
             this._notificaciones.notifications$,
             this._navigation.navigation$,
-            this._router.events.pipe(filter(e => e instanceof NavigationEnd), startWith(null))
-        ]).subscribe(([avisos]) => setTimeout(() => this.aplicar(avisos))); // el menú recibe su input después
+            this._router.events.pipe(filter(e => e instanceof NavigationEnd), startWith(null)),
+            this._chat.noLeidosTotal$
+        ]).subscribe(([avisos, , , chatNoLeidos]) => setTimeout(() => this.aplicar(avisos, chatNoLeidos))); // el menú recibe su input después
     }
 
-    aplicar(avisos: Notification[]): void {
+    aplicar(avisos: Notification[], chatNoLeidos = 0): void {
         const menu = this._fuseNavigation.getComponent<any>('mainNavigation');
         if (!menu?.navigation) return;
-        aplicarBadges(menu.navigation, contarPorRuta(avisos));
+        aplicarBadges(menu.navigation, conteoConChat(avisos, chatNoLeidos));
         menu.refresh?.();
     }
 }

@@ -19,7 +19,7 @@ const MODULOS_CON_NOMBRE_EXACTO = [
 ];
 
 /** Entradas del menú que se muestran siempre, sin importar los permisos. */
-const SIEMPRE_VISIBLES = ['dashboards.identidad', 'dashboards.neural-graph', 'administracion.minutas'];
+const SIEMPRE_VISIBLES = ['dashboards.identidad', 'dashboards.neural-graph', 'administracion.minutas', 'chat'];
 
 /**
  * ¿La vista `permiso` habilita la entrada del menú `idItem`?

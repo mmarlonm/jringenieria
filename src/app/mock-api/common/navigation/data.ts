@@ -14,6 +14,17 @@ export const defaultNavigation: FuseNavigationItem[] = [
     },
 
     // ==========================================================================================
+    // CHAT DEL EQUIPO (uno a uno y grupos, con pendientes; lo ven todos)
+    // ==========================================================================================
+    {
+        id: 'chat',
+        title: 'Chat',
+        type: 'basic',
+        icon: 'heroicons_outline:chat-bubble-left-right',
+        link: '/chat'
+    },
+
+    // ==========================================================================================
     // NUESTRA IDENTIDAD (Directo raíz)
     // ==========================================================================================
     {

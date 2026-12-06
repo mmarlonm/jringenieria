@@ -86,6 +86,11 @@ describe('NotificationsService', () => {
     expect(enlace).toBe('/crm/catalogo-prospectos/17');
   });
 
+  it('Un_pendiente_del_chat_abre_el_chat_en_la_pestana_de_pendientes', () => {
+    const enlace = (service as any).enlaceDe({ tipo: 'ChatPendiente', referenciaId: 4 });
+    expect(enlace).toBe('/chat?c=4&p=1');
+  });
+
   it('Una_notificacion_CotProducto_navega_al_detalle_de_la_cotizacion', () => {
     const enlace = (service as any).enlaceDe({ tipo: 'CotProducto', referenciaId: 42 });
     expect(enlace).toBe('/dashboards/quote-products/42');

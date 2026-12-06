@@ -71,6 +71,7 @@ export class NotificationsService {
             case 'CotProducto': return `/dashboards/quote-products/${item.referenciaId}`;
             case 'Requerimiento': return '/crm/requerimientos';
             case 'Lead': return '/crm/leads';
+            case 'ChatPendiente': return `/chat?c=${item.referenciaId}&p=1`;
             case 'Prospecto': return '/crm/catalogo-prospectos/' + item.referenciaId;
             case 'Pedido': return '/crm/pedidos/' + item.referenciaId;
             case 'Compra': return '/administration/tablero-compras';

@@ -3,6 +3,11 @@ import { defaultNavigation } from './data';
 import { coincideVista, filtrarMenuPorVistas } from './navigation-filter';
 
 describe('filtro del menú por vistas', () => {
+    it('Chat se ve sin vistas asignadas', () => {
+        const ids = filtrarMenuPorVistas(defaultNavigation, []).map((i) => i.id);
+        expect(ids).toContain('chat');
+    });
+
     describe('coincideVista', () => {
         it('un nombre de vista igual al id del menú coincide', () => {
             expect(coincideVista('finanzas.bancos', 'finanzas.bancos')).toBeTrue();
@@ -117,11 +122,12 @@ describe('filtro del menú por vistas', () => {
             expect(ids(menu)).toContain('catalogs.clients');
         });
 
-        it('sin vistas solo quedan las tres entradas que siempre se muestran (SIEMPRE_VISIBLES)', () => {
+        it('sin vistas solo quedan las entradas que siempre se muestran (SIEMPRE_VISIBLES)', () => {
             const menu = filtrarMenuPorVistas(defaultNavigation, []);
 
             // «Nube de Minutas» se agregó a SIEMPRE_VISIBLES a propósito (commit bd03e5c5): la ven todos los usuarios
-            expect(hojas(menu)).toEqual(['dashboards.identidad', 'dashboards.neural-graph', 'administracion.minutas']);
+            // «Chat» (5-dic) también: es de todos, no se asigna desde Roles
+            expect(hojas(menu)).toEqual(['chat', 'dashboards.identidad', 'dashboards.neural-graph', 'administracion.minutas']);
         });
 
         it('quien solo tiene tickets de Administración no ve el módulo Ingeniería ni ingenieria.tickets', () => {
