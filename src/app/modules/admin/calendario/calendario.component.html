@@ -1,76 +1,99 @@
-<div class="flex h-full w-full min-h-0 bg-white dark:bg-gray-900">
+<div class="absolute inset-0 flex flex-col overflow-y-auto sm:overflow-hidden bg-card" data-testid="calendario-raiz">
+    <div class="flex flex-auto min-h-0">
 
-    <!-- Calendarios: propios y compartidos -->
-    <aside class="w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 p-4 overflow-y-auto">
-        <div *ngIf="misCalendarios.length">
-            <div class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Mis calendarios</div>
-            <label *ngFor="let c of misCalendarios" class="flex items-center gap-2 py-1.5 text-sm cursor-pointer">
-                <input type="checkbox" [checked]="c.seleccionado" (change)="alternarCalendario(c)">
-                <span class="w-3 h-3 rounded-sm shrink-0" [style.background]="c.color"></span>
-                <span class="truncate">{{ c.nombre }}</span>
-            </label>
-        </div>
+        <!-- Calendarios (escritorio ≥ 1280 px) -->
+        <aside class="hidden lg:block w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 overflow-y-auto">
+            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos"
+                                (alternar)="alternarCalendario($event)" (irA)="irA($event)" (nuevo)="abrirNuevoEvento()"></calendario-lateral>
+        </aside>
 
-        <div class="mt-5" *ngIf="otrosCalendarios.length">
-            <div class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Otros calendarios</div>
-            <label *ngFor="let c of otrosCalendarios" class="flex items-center gap-2 py-1.5 text-sm cursor-pointer">
-                <input type="checkbox" [checked]="c.seleccionado" (change)="alternarCalendario(c)">
-                <span class="w-3 h-3 rounded-sm shrink-0" [style.background]="c.color"></span>
-                <span class="truncate">{{ c.nombre }}</span>
-            </label>
-        </div>
-    </aside>
-
-    <!-- Semana -->
-    <section class="flex-auto min-w-0 flex flex-col">
-        <header class="flex items-center justify-between gap-4 px-6 py-4 border-b border-gray-200 dark:border-gray-800">
-            <div class="flex items-center gap-2">
-                <button mat-stroked-button (click)="irAHoy()">Hoy</button>
-                <button mat-icon-button (click)="cambiarSemana(-1)" aria-label="Semana anterior">
-                    <mat-icon [svgIcon]="'heroicons_outline:chevron-left'"></mat-icon>
+        <section class="flex-auto min-w-0 flex flex-col">
+            <!-- Encabezado -->
+            <header class="flex-none flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-6 py-3 border-b border-gray-200 dark:border-gray-800">
+                <button mat-icon-button class="lg:hidden" aria-label="Calendarios" data-testid="btn-lateral" (click)="lateralAbierto = true">
+                    <mat-icon [svgIcon]="'heroicons_outline:adjustments-horizontal'"></mat-icon>
                 </button>
-                <button mat-icon-button (click)="cambiarSemana(1)" aria-label="Semana siguiente">
-                    <mat-icon [svgIcon]="'heroicons_outline:chevron-right'"></mat-icon>
-                </button>
-            </div>
-            <div class="text-lg font-semibold capitalize">{{ rangoTexto }}</div>
-            <div class="flex items-center gap-3">
-                <div class="text-sm text-gray-500" *ngIf="cargando">Cargando…</div>
-                <button mat-flat-button color="primary" (click)="abrirNuevoEvento()">
-                    <mat-icon [svgIcon]="'heroicons_outline:plus'" class="mr-1"></mat-icon>
-                    Nuevo evento
-                </button>
-            </div>
-        </header>
+                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight capitalize m-0" data-testid="titulo-rango">{{ rangoTexto }}</h1>
+                <span *ngIf="cargando" class="text-sm text-secondary">Cargando…</span>
+                <span class="flex-auto"></span>
 
-        <div *ngIf="error" class="m-6 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 p-4 text-sm">
-            {{ error }}
-        </div>
-
-        <div *ngIf="!error" class="grid grid-cols-7 flex-auto min-h-0 overflow-hidden">
-            <div *ngFor="let d of dias" class="border-r border-gray-200 dark:border-gray-800 last:border-r-0 flex flex-col min-h-0">
-                <div class="px-3 py-2 border-b border-gray-200 dark:border-gray-800 text-center"
-                     [class.bg-blue-50]="d.clave === claveHoy">
-                    <div class="text-xs uppercase text-gray-500">{{ d.fecha | date: 'EEE' : '' : 'es-MX' }}</div>
-                    <div class="text-xl font-bold">{{ d.fecha.getDate() }}</div>
+                <div class="flex rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 text-[13.5px] font-semibold" role="group" aria-label="Vista">
+                    <button type="button" *ngFor="let v of [{id: 'dia', t: 'Día'}, {id: 'semana', t: 'Semana'}, {id: 'agenda', t: 'Agenda'}]"
+                            [attr.data-testid]="'vista-' + v.id" [attr.aria-pressed]="vista === v.id"
+                            class="px-3.5 py-1.5 rounded-[10px]"
+                            [ngClass]="vista === v.id ? 'bg-card shadow-sm' : 'text-secondary'"
+                            (click)="cambiarVista($any(v.id))">{{ v.t }}</button>
                 </div>
 
-                <div class="p-2 space-y-2 overflow-y-auto flex-auto cursor-pointer"
-                     (click)="abrirNuevoEvento(d.fecha)">
-                    <div *ngFor="let e of d.eventos"
-                         class="rounded-lg px-2.5 py-2 text-sm shadow-sm bg-gray-50 dark:bg-gray-800 border-l-4 cursor-pointer"
-                         [style.border-left-color]="e.color"
-                         (click)="abrirEvento(e); $event.stopPropagation()">
-                        <div class="font-mono text-xs text-gray-500" *ngIf="!e.esTodoElDia">
-                            {{ horaCorta(e.inicio) }} – {{ horaCorta(e.fin) }}
-                        </div>
-                        <div class="text-xs text-gray-500" *ngIf="e.esTodoElDia">Todo el día</div>
-                        <div class="font-semibold leading-snug">{{ e.titulo }}</div>
-                        <div class="text-xs text-gray-500 truncate" *ngIf="e.ubicacion">{{ e.ubicacion }}</div>
-                    </div>
-                    <div *ngIf="!d.eventos.length && !cargando" class="text-xs text-gray-400 text-center pt-4">Sin eventos</div>
+                <div class="flex items-center gap-1">
+                    <button mat-icon-button aria-label="Anterior" (click)="mover(-1)"><mat-icon [svgIcon]="'heroicons_outline:chevron-left'"></mat-icon></button>
+                    <button mat-stroked-button (click)="irAHoy()">Hoy</button>
+                    <button mat-icon-button aria-label="Siguiente" (click)="mover(1)"><mat-icon [svgIcon]="'heroicons_outline:chevron-right'"></mat-icon></button>
                 </div>
+
+                <button mat-flat-button color="primary" class="hidden sm:inline-flex lg:hidden" (click)="abrirNuevoEvento()">
+                    <mat-icon [svgIcon]="'heroicons_outline:plus'" class="mr-1"></mat-icon>Nuevo evento
+                </button>
+            </header>
+
+            <!-- Tira de la semana (celular) -->
+            <div *ngIf="!error && hayCalendariosSeleccionados" class="sm:hidden flex-none grid grid-cols-7 gap-1 px-3 py-2 border-b border-gray-200 dark:border-gray-800" data-testid="tira-semana">
+                <button *ngFor="let d of tira" type="button" class="flex flex-col items-center gap-0.5 py-1.5 rounded-2xl text-[11px]"
+                        [ngClass]="d.elegido ? 'bg-primary text-on-primary' : 'text-secondary'" (click)="irA(d.fecha)">
+                    <span class="uppercase">{{ d.fecha.toLocaleDateString('es-MX', {weekday: 'short'}).replace('.', '') }}</span>
+                    <b class="text-base" [class.underline]="d.hoy">{{ d.fecha.getDate() }}</b>
+                    <span class="flex gap-0.5 h-1.5"><i *ngFor="let c of d.colores" class="w-1.5 h-1.5 rounded-full" [style.background]="d.elegido ? '#fff' : c"></i></span>
+                </button>
             </div>
+
+            <!-- Mensajes -->
+            <div *ngIf="error" data-testid="calendario-error" class="flex-none m-4 sm:m-6 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 p-4 text-sm flex flex-wrap items-center gap-3">
+                <span>{{ error }}</span>
+                <button *ngIf="!errorDeConexion" type="button" data-testid="btn-reintentar" mat-stroked-button (click)="reintentar()">Reintentar</button>
+            </div>
+            <div *ngIf="!error && !cargando && !hayCalendariosSeleccionados" data-testid="sin-calendarios" class="flex-none m-4 sm:m-6 rounded-xl bg-gray-50 dark:bg-gray-800 p-4 text-sm text-secondary flex flex-wrap items-center gap-3">
+                <span>Elige al menos un calendario para ver sus eventos.</span>
+                <button type="button" mat-stroked-button class="lg:hidden" (click)="lateralAbierto = true">Elegir calendarios</button>
+            </div>
+
+            <!-- Rejilla o agenda -->
+            <div *ngIf="!error && hayCalendariosSeleccionados" class="flex-auto min-h-[360px] sm:min-h-0 p-2 sm:p-4 lg:pr-0 lg:pl-4" [ngSwitch]="vista">
+                <calendario-agenda *ngSwitchCase="'agenda'" [dias]="dias" [eventos]="eventos" [ahora]="ahora"
+                                   [seleccionadoId]="eventoElegido?.id ?? null" (elegir)="elegir($event)"></calendario-agenda>
+                <calendario-rejilla *ngSwitchDefault [dias]="dias" [eventos]="eventos" [ahora]="ahora"
+                                    [seleccionadoId]="eventoElegido?.id ?? null" (elegir)="elegir($event)" (crearEn)="crearEn($event)"></calendario-rejilla>
+            </div>
+        </section>
+
+        <!-- Detalle fijo (escritorio ≥ 1280 px) -->
+        <aside class="hidden lg:block w-[372px] shrink-0 border-l border-gray-200 dark:border-gray-800" data-testid="panel-detalle">
+            <calendario-detalle [evento]="eventoElegido" [delDia]="delDiaElegido" [calendarioNombre]="nombreCalendarioElegido"></calendario-detalle>
+        </aside>
+    </div>
+
+    <!-- Botón flotante (celular) -->
+    <button type="button" class="sm:hidden fixed right-4 bottom-4 z-20 w-14 h-14 rounded-2xl bg-primary text-on-primary grid place-items-center shadow-xl" aria-label="Nuevo evento" data-testid="fab-nuevo" (click)="abrirNuevoEvento()">
+        <mat-icon class="text-current" [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+    </button>
+
+    <!-- Hoja de calendarios (< 1280 px) -->
+    <div *ngIf="lateralAbierto" class="lg:hidden fixed inset-0 z-30 flex items-end sm:items-stretch sm:justify-start" data-testid="hoja-calendarios">
+        <div class="absolute inset-0 bg-black/40" (click)="lateralAbierto = false"></div>
+        <div class="relative bg-card w-full sm:w-80 max-h-[85vh] sm:max-h-none overflow-y-auto rounded-t-3xl sm:rounded-none shadow-2xl">
+            <div class="flex items-center justify-between px-4 pt-3">
+                <b>Qué quieres ver</b>
+                <button mat-icon-button aria-label="Cerrar" (click)="lateralAbierto = false"><mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon></button>
+            </div>
+            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos"
+                                (alternar)="alternarCalendario($event)" (irA)="irA($event); lateralAbierto = false" (nuevo)="lateralAbierto = false; abrirNuevoEvento()"></calendario-lateral>
         </div>
-    </section>
+    </div>
+
+    <!-- Hoja de detalle (< 1280 px) -->
+    <div *ngIf="detalleAbierto && eventoElegido" class="lg:hidden fixed inset-0 z-30 flex items-end" data-testid="hoja-detalle">
+        <div class="absolute inset-0 bg-black/40" (click)="cerrarDetalle()"></div>
+        <div class="relative bg-card w-full max-h-[85vh] overflow-y-auto rounded-t-3xl shadow-2xl">
+            <calendario-detalle [evento]="eventoElegido" [delDia]="delDiaElegido" [calendarioNombre]="nombreCalendarioElegido" (cerrar)="cerrarDetalle()"></calendario-detalle>
+        </div>
+    </div>
 </div>
