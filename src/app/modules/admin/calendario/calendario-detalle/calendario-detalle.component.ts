@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, In
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { EventoGoogle } from '../calendario.service';
-import { huecoLibre } from '../calendario.utils';
+import { choquesDe, huecoLibre } from '../calendario.utils';
 
 const R0 = 7 * 60;
 const R1 = 19 * 60;
@@ -50,6 +50,11 @@ export class CalendarioDetalleComponent {
 
     get hueco(): { desde: Date; hasta: Date } | null {
         return this.evento && !this.evento.esTodoElDia ? huecoLibre(this.delDia, new Date(this.evento.inicio), 90) : null;
+    }
+
+    /** Otro evento del día en el que está alguno de los mismos invitados (necesita asistentes del API). */
+    get choque(): { otro: EventoGoogle; personas: string[] } | null {
+        return this.evento ? choquesDe(this.evento, this.delDia) : null;
     }
 
     abrir(): void {

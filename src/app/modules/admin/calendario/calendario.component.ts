@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CalendarioGoogle, CalendarioService, EventoGoogle } from './calendario.service';
-import { claveDia, guardarSeleccion, inicioSemana, leerSeleccion, sumarDias, tiraDeSemana } from './calendario.utils';
+import { claveDia, guardarSeleccion, inicioSemana, leerSeleccion, personasDe, sumarDias, tiraDeSemana } from './calendario.utils';
 import { NuevoEventoDialogComponent } from './nuevo-evento-dialog/nuevo-evento-dialog.component';
 import { CalendarioLateralComponent } from './calendario-lateral/calendario-lateral.component';
 import { CalendarioRejillaComponent } from './calendario-rejilla/calendario-rejilla.component';
@@ -36,6 +36,10 @@ export class CalendarioComponent implements OnInit, OnDestroy {
     ahora = new Date();
     calendarios: CalendarioGoogle[] = [];
     eventos: EventoGoogle[] = [];
+    /** Los de `eventos` que no quedan ocultos por el filtro de personas. */
+    eventosVisibles: EventoGoogle[] = [];
+    personas: { correo: string; nombre: string }[] = [];
+    personasOcultas = new Set<string>();
     eventoElegido: EventoGoogle | null = null;
     detalleAbierto = false;
     lateralAbierto = false;
@@ -158,6 +162,21 @@ export class CalendarioComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
     }
 
+    /** Muestra u oculta a una persona; un evento sin invitados nunca se oculta. */
+    alternarPersona(correo: string): void {
+        const nuevo = new Set(this.personasOcultas);
+        if (!nuevo.delete(correo)) nuevo.add(correo);
+        this.personasOcultas = nuevo;
+        this.recalcular();
+        this.cdr.markForCheck();
+    }
+
+    private recalcular(): void {
+        this.personas = personasDe(this.eventos);
+        const oculta = (correo: string | null) => this.personasOcultas.has((correo ?? '').trim().toLowerCase());
+        this.eventosVisibles = this.eventos.filter(e => !e.asistentes?.length || !e.asistentes.every(a => oculta(a.correo)));
+    }
+
     alternarCalendario(cal: CalendarioGoogle): void {
         cal.seleccionado = !cal.seleccionado;
         guardarSeleccion(this.calendarios.filter(c => c.seleccionado).map(c => c.id));
@@ -232,6 +251,7 @@ export class CalendarioComponent implements OnInit, OnDestroy {
 
     cargarEventos(): void {
         this.eventos = [];
+        this.recalcular();
         const ids = this.calendarios.filter(c => c.seleccionado).map(c => c.id);
         if (ids.length === 0) {
             this.cargando = false;
@@ -246,6 +266,7 @@ export class CalendarioComponent implements OnInit, OnDestroy {
         this.calendario.eventos(this.semana, sumarDias(this.semana, 7), ids).subscribe({
             next: evs => {
                 this.eventos = evs;
+                this.recalcular();
                 this.cargando = false;
                 this.elegirPorDefecto();
                 this.cdr.markForCheck();
@@ -262,13 +283,14 @@ export class CalendarioComponent implements OnInit, OnDestroy {
             return;
         }
         const hoy = claveDia(this.ahora);
-        const conHora = this.eventos.filter(e => !e.esTodoElDia);
-        this.eventoElegido = conHora.find(e => claveDia(new Date(e.inicio)) === hoy) ?? conHora[0] ?? this.eventos[0] ?? null;
+        const conHora = this.eventosVisibles.filter(e => !e.esTodoElDia);
+        this.eventoElegido = conHora.find(e => claveDia(new Date(e.inicio)) === hoy) ?? conHora[0] ?? this.eventosVisibles[0] ?? null;
         this.detalleAbierto = false;
     }
 
     private mostrarError(err: HttpErrorResponse): void {
         this.eventos = [];
+        this.recalcular();
         this.eventoElegido = null;
         this.cargando = false;
         this.errorDeConexion = err.status === 409;

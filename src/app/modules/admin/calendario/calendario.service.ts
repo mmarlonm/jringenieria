@@ -13,6 +13,13 @@ export interface CalendarioGoogle {
     seleccionado: boolean;
 }
 
+/** Invitado de un evento; estatus: accepted, declined, tentative o needsAction. */
+export interface AsistenteGoogle {
+    nombre: string | null;
+    correo: string | null;
+    estatus: string;
+}
+
 /** Evento normalizado por el API (Google Calendar). */
 export interface EventoGoogle {
     id: string;
@@ -24,6 +31,9 @@ export interface EventoGoogle {
     ubicacion: string | null;
     enlace: string | null;
     color: string;
+    /** Solo en el API nuevo; el API anterior no los manda. */
+    descripcion?: string | null;
+    asistentes?: AsistenteGoogle[] | null;
 }
 
 /** Datos para crear un nuevo evento en Google Calendar. */

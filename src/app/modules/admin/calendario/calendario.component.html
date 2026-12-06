@@ -3,8 +3,8 @@
 
         <!-- Calendarios (escritorio ≥ 1280 px) -->
         <aside class="hidden lg:block w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 overflow-y-auto">
-            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos"
-                                (alternar)="alternarCalendario($event)" (irA)="irA($event)" (nuevo)="abrirNuevoEvento()"></calendario-lateral>
+            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos" [personas]="personas" [personasOcultas]="personasOcultas"
+                                (alternar)="alternarCalendario($event)" (alternarPersona)="alternarPersona($event)" (irA)="irA($event)" (nuevo)="abrirNuevoEvento()"></calendario-lateral>
         </aside>
 
         <section class="flex-auto min-w-0 flex flex-col">
@@ -58,9 +58,9 @@
 
             <!-- Rejilla o agenda -->
             <div *ngIf="!error && hayCalendariosSeleccionados" class="flex-auto min-h-[360px] sm:min-h-0 p-2 sm:p-4 lg:pr-0 lg:pl-4" [ngSwitch]="vista">
-                <calendario-agenda *ngSwitchCase="'agenda'" [dias]="dias" [eventos]="eventos" [ahora]="ahora"
+                <calendario-agenda *ngSwitchCase="'agenda'" [dias]="dias" [eventos]="eventosVisibles" [ahora]="ahora"
                                    [seleccionadoId]="eventoElegido?.id ?? null" (elegir)="elegir($event)"></calendario-agenda>
-                <calendario-rejilla *ngSwitchDefault [dias]="dias" [eventos]="eventos" [ahora]="ahora"
+                <calendario-rejilla *ngSwitchDefault [dias]="dias" [eventos]="eventosVisibles" [ahora]="ahora"
                                     [seleccionadoId]="eventoElegido?.id ?? null" (elegir)="elegir($event)" (crearEn)="crearEn($event)"></calendario-rejilla>
             </div>
         </section>
@@ -84,8 +84,8 @@
                 <b>Qué quieres ver</b>
                 <button mat-icon-button aria-label="Cerrar" (click)="lateralAbierto = false"><mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon></button>
             </div>
-            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos"
-                                (alternar)="alternarCalendario($event)" (irA)="irA($event); lateralAbierto = false" (nuevo)="lateralAbierto = false; abrirNuevoEvento()"></calendario-lateral>
+            <calendario-lateral [calendarios]="calendarios" [semana]="semana" [conteos]="conteos" [personas]="personas" [personasOcultas]="personasOcultas"
+                                (alternar)="alternarCalendario($event)" (alternarPersona)="alternarPersona($event)" (irA)="irA($event); lateralAbierto = false" (nuevo)="lateralAbierto = false; abrirNuevoEvento()"></calendario-lateral>
         </div>
     </div>
 

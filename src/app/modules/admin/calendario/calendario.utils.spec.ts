@@ -1,5 +1,5 @@
 import { EventoGoogle } from './calendario.service';
-import { bandasTodoElDia, colocarEventosDelDia, diasDelMes, huecoLibre, tiraDeSemana } from './calendario.utils';
+import { bandasTodoElDia, choquesDe, colocarEventosDelDia, diasDelMes, huecoLibre, personasDe, tiraDeSemana } from './calendario.utils';
 
 /** Evento con hora local: ev('2026-12-09', '10:00', '11:00'). El fin puede ser '2026-12-10T02:00' completo. */
 const iso = (dia: string, hora: string) => (hora.includes('T') ? hora : `${dia}T${hora}:00`);
@@ -97,5 +97,46 @@ describe('calendario.utils · fechas', () => {
         expect(d[0].delMes).toBeFalse();
         expect(d[1].delMes).toBeTrue();
         expect(d.length % 7).toBe(0);
+    });
+});
+
+describe('calendario.utils · personas y choques', () => {
+    const con = (id: string, ini: string, fin: string, correos: string[]) =>
+        ev('2026-12-09', ini, fin, { id, asistentes: correos.map(c => ({ nombre: c.split('@')[0].toUpperCase(), correo: c, estatus: 'accepted' })) });
+
+    it('choquesDe_detecta_traslape_con_persona_en_comun', () => {
+        const a = con('a', '09:00', '11:00', ['luis@jr.mx', 'beto@jr.mx']);
+        const b = con('b', '10:00', '11:00', ['Luis@JR.mx']);
+        const r = choquesDe(a, [a, b])!;
+        expect(r.otro.id).toBe('b');
+        expect(r.personas).toEqual(['LUIS']);
+    });
+
+    it('choquesDe_ignora_traslape_sin_persona_en_comun', () => {
+        const a = con('a', '09:00', '11:00', ['luis@jr.mx']);
+        const b = con('b', '10:00', '11:00', ['ana@jr.mx']);
+        expect(choquesDe(a, [a, b])).toBeNull();
+    });
+
+    it('choquesDe_ignora_eventos_que_solo_se_tocan_en_el_borde', () => {
+        const a = con('a', '09:00', '10:00', ['luis@jr.mx']);
+        const b = con('b', '10:00', '11:00', ['luis@jr.mx']);
+        expect(choquesDe(a, [a, b])).toBeNull();
+    });
+
+    it('choquesDe_null_para_eventos_sin_asistentes', () => {
+        const a = ev('2026-12-09', '09:00', '11:00', { id: 'a' });
+        const b = ev('2026-12-09', '10:00', '11:00', { id: 'b', asistentes: null });
+        expect(choquesDe(a, [a, b])).toBeNull();
+    });
+
+    it('personasDe_unicas_y_ordenadas_por_nombre', () => {
+        const a = con('a', '09:00', '10:00', ['luis@jr.mx', 'ana@jr.mx']);
+        const b = con('b', '10:00', '11:00', ['LUIS@jr.mx', 'beto@jr.mx']);
+        expect(personasDe([a, b]).map(p => p.correo)).toEqual(['ana@jr.mx', 'beto@jr.mx', 'luis@jr.mx']);
+    });
+
+    it('personasDe_sin_asistentes_devuelve_vacio', () => {
+        expect(personasDe([ev('2026-12-09', '09:00', '10:00')])).toEqual([]);
     });
 });

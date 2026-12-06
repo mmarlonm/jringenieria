@@ -23,9 +23,27 @@
 
         <h2 data-testid="detalle-titulo" class="text-[22px] font-extrabold tracking-tight leading-tight m-0">{{ e.titulo }}</h2>
 
+        <div *ngIf="choque as c" data-testid="detalle-choque" class="flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:border-amber-800 dark:text-amber-100 p-3 text-[13px] leading-snug">
+            <mat-icon class="icon-size-5 shrink-0 text-current" [svgIcon]="'heroicons_outline:exclamation-triangle'"></mat-icon>
+            <span><b>{{ c.personas.join(' y ') }}</b> ya {{ c.personas.length > 1 ? 'tienen' : 'tiene' }} «{{ c.otro.titulo }}» a esa hora.</span>
+        </div>
+
         <div *ngIf="e.ubicacion" data-testid="detalle-lugar" class="flex gap-3 items-start text-[14.5px]">
             <mat-icon class="icon-size-5 text-secondary mt-0.5" [svgIcon]="'heroicons_outline:map-pin'"></mat-icon>
             <span>{{ e.ubicacion }}</span>
+        </div>
+
+        <div *ngIf="e.descripcion" data-testid="detalle-descripcion" class="flex gap-3 items-start text-[14.5px]">
+            <mat-icon class="icon-size-5 text-secondary mt-0.5" [svgIcon]="'heroicons_outline:bars-3-bottom-left'"></mat-icon>
+            <span class="whitespace-pre-line break-words min-w-0">{{ e.descripcion }}</span>
+        </div>
+
+        <div *ngIf="e.asistentes?.length" data-testid="detalle-personas" class="flex flex-wrap gap-2">
+            <span *ngFor="let a of e.asistentes" data-testid="persona-detalle" [attr.data-estatus]="a.estatus"
+                  class="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-full pl-1 pr-3 py-1 text-[13px] font-semibold"
+                  [class.opacity-50]="a.estatus === 'declined'" [class.line-through]="a.estatus === 'declined'">
+                <i class="w-6 h-6 rounded-full grid place-items-center text-[11px] not-italic bg-primary-100 text-primary-800">{{ (a.nombre || a.correo || '?').charAt(0).toUpperCase() }}</i><span data-testid="persona-nombre">{{ a.nombre || a.correo }}</span>
+            </span>
         </div>
 
         <div class="flex gap-2">

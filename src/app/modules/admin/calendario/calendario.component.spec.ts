@@ -121,6 +121,24 @@ describe('CalendarioComponent', () => {
         expect(data.fechaInicio.getTime()).toBe(fecha.getTime());
     });
 
+    it('el_filtro_de_personas_oculta_solo_eventos_cuyos_asistentes_estan_todos_ocultos', async () => {
+        const luis = { nombre: 'Luis', correo: 'luis@jr.mx', estatus: 'accepted' };
+        const beto = { nombre: 'Beto', correo: 'beto@jr.mx', estatus: 'accepted' };
+        servicio.eventos.and.returnValue(of([
+            { ...evento('solo-luis', hoy, 9), asistentes: [luis] },
+            { ...evento('luis-y-beto', hoy, 11), asistentes: [luis, beto] },
+            { ...evento('sin-gente', hoy, 13) },
+        ]));
+        const c = await montar();
+        expect(c.personas.map(p => p.correo)).toEqual(['beto@jr.mx', 'luis@jr.mx']);
+        c.alternarPersona('luis@jr.mx');
+        expect(c.eventosVisibles.map(e => e.id)).toEqual(['luis-y-beto', 'sin-gente']);
+        c.alternarPersona('beto@jr.mx');
+        expect(c.eventosVisibles.map(e => e.id)).toEqual(['sin-gente']);
+        c.alternarPersona('luis@jr.mx'); // vuelve a mostrar a Luis
+        expect(c.eventosVisibles.map(e => e.id)).toEqual(['solo-luis', 'luis-y-beto', 'sin-gente']);
+    });
+
     it('cambiar_de_vista_a_agenda_muestra_la_lista', async () => {
         const c = await montar();
         c.cambiarVista('agenda');

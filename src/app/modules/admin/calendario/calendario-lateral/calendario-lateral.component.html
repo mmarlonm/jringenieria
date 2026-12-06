@@ -60,4 +60,14 @@
             <span class="ml-auto text-xs text-secondary tabular-nums">{{ conteos[c.id] ?? 0 }}</span>
         </label>
     </div>
+
+    <div *ngIf="personas.length" data-testid="seccion-personas">
+        <div class="text-xs font-bold text-secondary mb-1.5">Personas</div>
+        <div class="flex flex-wrap gap-1.5">
+            <button *ngFor="let p of personas" type="button" data-testid="persona" [title]="p.correo"
+                    class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-800 transition-opacity"
+                    [class.oculta]="personasOcultas.has(p.correo)" [class.opacity-40]="personasOcultas.has(p.correo)" [class.line-through]="personasOcultas.has(p.correo)"
+                    [attr.aria-pressed]="!personasOcultas.has(p.correo)" (click)="alternarPersona.emit(p.correo)">{{ p.nombre }}</button>
+        </div>
+    </div>
 </div>

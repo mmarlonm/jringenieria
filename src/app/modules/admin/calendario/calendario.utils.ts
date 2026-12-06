@@ -185,3 +185,37 @@ export function diasDelMes(mes: Date): { fecha: Date; delMes: boolean }[] {
     for (let d = desde; d < hasta; d = sumarDias(d, 1)) dias.push({ fecha: d, delMes: d.getMonth() === mes.getMonth() });
     return dias;
 }
+
+const clavePersona = (correo: string | null | undefined) => (correo ?? '').trim().toLowerCase();
+
+/**
+ * Otro evento del día que se traslapa con `evento` y comparte al menos un invitado (por correo). Devuelve el primero y
+ * los nombres de quienes están en los dos; null si no hay choque o los eventos no traen invitados.
+ */
+export function choquesDe(evento: EventoGoogle, delDia: EventoGoogle[]): { otro: EventoGoogle; personas: string[] } | null {
+    if (evento.esTodoElDia || !evento.asistentes?.length) return null;
+    const ini = new Date(evento.inicio).getTime();
+    const fin = new Date(evento.fin).getTime();
+    for (const otro of delDia) {
+        if (otro.id === evento.id || otro.esTodoElDia || !otro.asistentes?.length) continue;
+        if (!(new Date(otro.inicio).getTime() < fin && ini < new Date(otro.fin).getTime())) continue;
+        const suyos = new Set(otro.asistentes.map(a => clavePersona(a.correo)).filter(Boolean));
+        const comunes = evento.asistentes.filter(a => clavePersona(a.correo) && suyos.has(clavePersona(a.correo)));
+        if (comunes.length) return { otro, personas: comunes.map(a => a.nombre || a.correo || '') };
+    }
+    return null;
+}
+
+/** Invitados distintos (por correo) de una lista de eventos, ordenados por nombre. */
+export function personasDe(eventos: EventoGoogle[]): { correo: string; nombre: string }[] {
+    const mapa = new Map<string, { correo: string; nombre: string }>();
+    for (const e of eventos) {
+        for (const a of e.asistentes ?? []) {
+            const k = clavePersona(a.correo);
+            if (!k) continue;
+            const actual = mapa.get(k);
+            if (!actual || (!actual.nombre && a.nombre)) mapa.set(k, { correo: k, nombre: a.nombre || actual?.nombre || k });
+        }
+    }
+    return [...mapa.values()].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+}

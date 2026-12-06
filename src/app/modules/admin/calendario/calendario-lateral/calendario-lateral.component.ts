@@ -26,7 +26,13 @@ export class CalendarioLateralComponent implements OnChanges, OnInit {
     /** Eventos por id de calendario, para el número al lado de cada uno. */
     @Input() conteos: Record<string, number> = {};
 
+    /** Invitados de los eventos de la semana (Fase 2: solo hay si el API manda asistentes). */
+    @Input() personas: { correo: string; nombre: string }[] = [];
+    /** Correos (en minúsculas) que el usuario dejó de mostrar. */
+    @Input() personasOcultas: Set<string> = new Set();
+
     @Output() alternar = new EventEmitter<CalendarioGoogle>();
+    @Output() alternarPersona = new EventEmitter<string>();
     @Output() irA = new EventEmitter<Date>();
     @Output() nuevo = new EventEmitter<void>();
 

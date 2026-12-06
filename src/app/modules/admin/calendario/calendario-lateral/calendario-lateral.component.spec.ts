@@ -49,6 +49,26 @@ describe('CalendarioLateralComponent', () => {
         expect(enSemana).toEqual(['7', '8', '9', '10', '11', '12', '13']);
     });
 
+    it('sin_personas_no_muestra_la_seccion', () => {
+        expect(el.querySelector('[data-testid="seccion-personas"]')).toBeNull();
+    });
+
+    it('pinta_personas_emite_alternarPersona_y_atenua_las_ocultas', () => {
+        f.componentInstance.personas = [{ correo: 'ana@jr.mx', nombre: 'Ana Solís' }, { correo: 'luis@jr.mx', nombre: 'Luis Pérez' }];
+        f.componentInstance.personasOcultas = new Set(['luis@jr.mx']);
+        f.componentRef.setInput('semana', new Date(2026, 11, 7)); // OnPush: fuerza la revisión
+        f.detectChanges();
+        const botones = Array.from(el.querySelectorAll('[data-testid="persona"]')) as HTMLElement[];
+        expect(botones.map(b => b.textContent!.trim())).toEqual(['Ana Solís', 'Luis Pérez']);
+        expect(botones[1].classList).toContain('oculta');
+        expect(botones[0].classList).not.toContain('oculta');
+
+        const emitidos: string[] = [];
+        f.componentInstance.alternarPersona.subscribe(c => emitidos.push(c));
+        botones[0].click();
+        expect(emitidos).toEqual(['ana@jr.mx']);
+    });
+
     it('el_boton_nuevo_emite', () => {
         let n = 0;
         f.componentInstance.nuevo.subscribe(() => n++);

@@ -76,6 +76,35 @@ describe('CalendarioDetalleComponent', () => {
         expect(el.querySelector('[data-testid="detalle-hueco"]')).toBeNull();
     });
 
+    const gente = [
+        { nombre: 'Luis Pérez', correo: 'luis@jr.mx', estatus: 'accepted' },
+        { nombre: null, correo: 'beto@jr.mx', estatus: 'declined' },
+    ];
+
+    it('detalle_sin_asistentes_ni_descripcion_no_muestra_esos_bloques', () => {
+        montar(ev('a', '2026-12-09T09:00:00', '2026-12-09T11:00:00'));
+        expect(el.querySelector('[data-testid="detalle-descripcion"]')).toBeNull();
+        expect(el.querySelector('[data-testid="detalle-personas"]')).toBeNull();
+        expect(el.querySelector('[data-testid="detalle-choque"]')).toBeNull();
+    });
+
+    it('detalle_muestra_descripcion_y_personas_con_su_estatus', () => {
+        montar(ev('a', '2026-12-09T09:00:00', '2026-12-09T11:00:00', { descripcion: 'Pruebas de secuencia', asistentes: gente }));
+        expect(el.querySelector('[data-testid="detalle-descripcion"]')!.textContent).toContain('Pruebas de secuencia');
+        const chips = Array.from(el.querySelectorAll('[data-testid="persona-detalle"]'));
+        expect(chips.map(c => c.querySelector('[data-testid="persona-nombre"]')!.textContent!.trim())).toEqual(['Luis Pérez', 'beto@jr.mx']);
+        expect(chips.map(c => c.getAttribute('data-estatus'))).toEqual(['accepted', 'declined']);
+    });
+
+    it('detalle_muestra_aviso_de_choque_con_nombre', () => {
+        const a = ev('a', '2026-12-09T09:00:00', '2026-12-09T11:00:00', { asistentes: gente });
+        const b = ev('b', '2026-12-09T10:00:00', '2026-12-09T11:00:00', { titulo: 'Llamada con proveedor', asistentes: [gente[0]] });
+        montar(a, [a, b]);
+        const aviso = el.querySelector('[data-testid="detalle-choque"]')!.textContent!;
+        expect(aviso).toContain('Luis Pérez');
+        expect(aviso).toContain('Llamada con proveedor');
+    });
+
     it('detalle_cerrar_emite', () => {
         let n = 0;
         f.componentInstance.cerrar.subscribe(() => n++);
