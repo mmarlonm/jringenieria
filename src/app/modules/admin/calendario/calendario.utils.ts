@@ -58,3 +58,130 @@ export function agruparPorDia(eventos: EventoGoogle[]): Map<string, EventoGoogle
     }
     return mapa;
 }
+
+const MS_HORA = 3600000;
+const ALTO_MINIMO_PX = 20;
+
+export interface EventoColocado {
+    evento: EventoGoogle;
+    columna: number;
+    columnas: number;
+    arriba: number;
+    alto: number;
+}
+
+function inicioDelDia(d: Date): Date {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/**
+ * Eventos con hora de un día, listos para pintar en la rejilla: recortados a ese día (00:00–24:00 local), con
+ * `arriba`/`alto` en px desde las 00:00 y el reparto de columnas entre los que se traslapan.
+ */
+export function colocarEventosDelDia(eventos: EventoGoogle[], dia: Date, pxPorHora: number): EventoColocado[] {
+    const ini = inicioDelDia(dia).getTime();
+    const fin = sumarDias(inicioDelDia(dia), 1).getTime();
+
+    const delDia = eventos
+        .filter(e => !e.esTodoElDia)
+        .map(e => {
+            const i = new Date(e.inicio).getTime();
+            const f = Math.max(new Date(e.fin).getTime(), i);
+            return { e, i, f };
+        })
+        .filter(x => x.i < fin && (x.f > ini || x.i >= ini))
+        .map(x => ({ e: x.e, i: Math.max(x.i, ini), f: Math.min(x.f, fin) }))
+        .sort((a, b) => a.i - b.i || b.f - a.f);
+
+    const salida: EventoColocado[] = [];
+    let grupo: EventoColocado[] = [];
+    let finGrupo = -Infinity;
+    let colFin: number[] = [];
+
+    const cerrar = () => {
+        grupo.forEach(g => (g.columnas = colFin.length));
+        salida.push(...grupo);
+        grupo = [];
+        colFin = [];
+    };
+
+    for (const x of delDia) {
+        if (grupo.length && x.i >= finGrupo) cerrar();
+        let col = colFin.findIndex(f => f <= x.i);
+        if (col < 0) {
+            col = colFin.length;
+            colFin.push(0);
+        }
+        colFin[col] = Math.max(x.f, x.i + 1);
+        finGrupo = Math.max(finGrupo, x.f, x.i + 1);
+        grupo.push({
+            evento: x.e,
+            columna: col,
+            columnas: 1,
+            arriba: (x.i - ini) / MS_HORA * pxPorHora,
+            alto: Math.max(ALTO_MINIMO_PX, (x.f - x.i) / MS_HORA * pxPorHora),
+        });
+    }
+    cerrar();
+    return salida;
+}
+
+/** Eventos de todo el día (o de varios días) como bandas sobre la semana que empieza en `semana`; el fin de Google es exclusivo. */
+export function bandasTodoElDia(
+    eventos: EventoGoogle[],
+    semana: Date
+): { evento: EventoGoogle; columnaInicio: number; span: number }[] {
+    const lunes = inicioDelDia(semana);
+    const domingoSig = sumarDias(lunes, 7);
+    const dias = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86400000);
+    const bandas: { evento: EventoGoogle; columnaInicio: number; span: number }[] = [];
+
+    for (const e of eventos) {
+        if (!e.esTodoElDia) continue;
+        const desde = inicioDelDia(new Date(e.inicio));
+        let hasta = inicioDelDia(new Date(e.fin));
+        if (hasta <= desde) hasta = sumarDias(desde, 1);
+        const a = desde < lunes ? lunes : desde;
+        const b = hasta > domingoSig ? domingoSig : hasta;
+        if (b <= a) continue;
+        bandas.push({ evento: e, columnaInicio: dias(lunes, a), span: dias(a, b) });
+    }
+    return bandas;
+}
+
+/** Primer hueco de al menos `minimoMin` minutos entre las 08:00 y las 19:00 del día, o null si no hay. */
+export function huecoLibre(eventosDelDia: EventoGoogle[], dia: Date, minimoMin: number): { desde: Date; hasta: Date } | null {
+    const base = inicioDelDia(dia);
+    const hora = (h: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate(), h).getTime();
+    const minimo = minimoMin * 60000;
+    let cursor = hora(8);
+    const tope = hora(19);
+
+    const lista = eventosDelDia
+        .filter(e => !e.esTodoElDia)
+        .map(e => ({ i: new Date(e.inicio).getTime(), f: new Date(e.fin).getTime() }))
+        .sort((a, b) => a.i - b.i);
+
+    for (const x of lista) {
+        if (x.i - cursor >= minimo && x.i <= tope) return { desde: new Date(cursor), hasta: new Date(x.i) };
+        cursor = Math.max(cursor, x.f);
+    }
+    return tope - cursor >= minimo ? { desde: new Date(cursor), hasta: new Date(tope) } : null;
+}
+
+/** Los 7 días (lunes a domingo) de la semana que contiene la fecha. */
+export function tiraDeSemana(fecha: Date): Date[] {
+    const lunes = inicioSemana(fecha);
+    return Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
+}
+
+/** Cuadrícula de semanas completas (lunes a domingo) que cubre el mes de `mes`, para el mini calendario. */
+export function diasDelMes(mes: Date): { fecha: Date; delMes: boolean }[] {
+    const primero = new Date(mes.getFullYear(), mes.getMonth(), 1);
+    const ultimo = new Date(mes.getFullYear(), mes.getMonth() + 1, 0);
+    const desde = inicioSemana(primero);
+    const hasta = sumarDias(inicioSemana(ultimo), 7);
+    const dias: { fecha: Date; delMes: boolean }[] = [];
+    for (let d = desde; d < hasta; d = sumarDias(d, 1)) dias.push({ fecha: d, delMes: d.getMonth() === mes.getMonth() });
+    return dias;
+}
