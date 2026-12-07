@@ -1,0 +1,51 @@
+<div data-testid="stickers-panel" class="flex flex-col rounded-2xl border bg-card shadow-lg">
+    <div class="flex gap-1 border-b p-1.5" role="tablist">
+        <button type="button" role="tab" data-testid="pestana-paquete" class="rounded-full px-3 py-1 text-sm font-medium"
+            [attr.aria-selected]="pestana === 'paquete'"
+            [class]="pestana === 'paquete' ? 'bg-primary text-white' : 'text-secondary hover:bg-hover'" (click)="pestana = 'paquete'">Paquete JR</button>
+        <button type="button" role="tab" data-testid="pestana-mios" class="rounded-full px-3 py-1 text-sm font-medium"
+            [attr.aria-selected]="pestana === 'mios'"
+            [class]="pestana === 'mios' ? 'bg-primary text-white' : 'text-secondary hover:bg-hover'" (click)="pestana = 'mios'">Mis stickers</button>
+    </div>
+
+    <div class="grid max-h-64 grid-cols-4 gap-1.5 overflow-y-auto p-2 sm:grid-cols-5">
+        @if (pestana === 'paquete') {
+            @for (b of base; track b.clave) {
+                <button type="button" class="rounded-xl p-1 hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary"
+                    [attr.data-testid]="'sticker-base-' + b.clave" [title]="b.nombre" (click)="elegir.emit({ base: b.clave })">
+                    <img class="aspect-square w-full object-contain" [src]="ruta(b.clave)" [alt]="b.nombre" />
+                </button>
+            }
+        }
+        @for (s of lista; track s.id) {
+            <div class="group relative">
+                <button type="button" class="block w-full rounded-xl p-1 hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary"
+                    [attr.data-testid]="'sticker-' + s.id" [title]="s.nombre" (click)="elegir.emit({ stickerId: s.id })">
+                    @if (urls[s.id]) {
+                        <img class="aspect-square w-full object-contain" [src]="urls[s.id]" [alt]="s.nombre" />
+                    } @else {
+                        <div class="aspect-square w-full animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+                    }
+                </button>
+                @if (puedeQuitar(s)) {
+                    <button type="button" class="absolute -right-1 -top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-gray-800 text-xs text-white focus:flex group-hover:flex"
+                        [attr.data-testid]="'stickers-quitar-' + s.id" [attr.aria-label]="'Quitar ' + s.nombre" (click)="quitar(s)">✕</button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (pestana === 'mios' && datos && !datos.mios.length) {
+        <p data-testid="stickers-vacio" class="px-3 pb-2 text-center text-sm text-secondary">Guarda una imagen del chat o sube la tuya.</p>
+    }
+
+    @if (puedeSubir) {
+        <div class="flex justify-end border-t p-1.5">
+            <input #archivo type="file" class="hidden" accept="image/png,image/jpeg,image/gif,image/webp" (change)="subir($event)" />
+            <button mat-stroked-button type="button" class="!h-8 !min-h-8 text-sm" data-testid="stickers-subir" [disabled]="subiendo" (click)="archivo.click()">
+                <mat-icon class="icon-size-4" [svgIcon]="'heroicons_outline:arrow-up-tray'"></mat-icon>
+                <span class="ml-1">{{ pestana === 'paquete' ? 'Subir al Paquete JR' : 'Subir' }}</span>
+            </button>
+        </div>
+    }
+</div>
