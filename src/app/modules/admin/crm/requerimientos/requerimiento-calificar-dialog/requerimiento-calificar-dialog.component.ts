@@ -13,7 +13,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { formatearTamano } from 'app/core/documentos-requisicion/documentos-requisicion.utils';
 import { RequerimientosService, Requerimiento, RequerimientoArchivo, RequerimientoSeguimiento, AprobarRequerimientoResultadoDto, GuardarBorradorDto, TIPOS_PROYECTO } from '../requerimientos.service';
 import {
-  CATEGORIA_GENERAL, CHECKLIST, ItemChecklist, archivosDeCategoria, etiquetaCategoria, guardarBlob, iconoArchivo, temaArchivo, validarArchivos
+  CATEGORIA_GENERAL, CHECKLIST, ItemChecklist, etiquetaCategoria, guardarBlob, iconoArchivo, temaArchivo, validarArchivos
 } from '../requerimiento-archivos.utils';
 import Swal from 'sweetalert2';
 
@@ -121,32 +121,13 @@ export class RequerimientoCalificarDialogComponent implements OnInit {
       faltaOtros: [this.requerimiento.faltaOtros || false],
       faltaOtrosDescripcion: [this.requerimiento.faltaOtrosDescripcion || ''],
 
-      // Tres campos de texto de calificación
-      cantidades: [{ value: this.requerimiento.cantidades || '', disabled: !this.puedeCalificar || !!this.requerimiento.faltaCantidad }, [Validators.maxLength(500)]],
-      ubicacionExacta: [{ value: this.requerimiento.ubicacionExacta || '', disabled: !this.puedeCalificar || !!this.requerimiento.faltaUbicacion }, [Validators.maxLength(500)]],
-      marcaModelo: [{ value: this.requerimiento.marcaModelo || '', disabled: !this.puedeCalificar || !!this.requerimiento.faltaMarcaModelo }, [Validators.maxLength(200)]]
+      // Textos históricos: ya no se capturan en pantalla, se conservan tal cual al guardar
+      cantidades: [this.requerimiento.cantidades || '', [Validators.maxLength(500)]],
+      ubicacionExacta: [this.requerimiento.ubicacionExacta || '', [Validators.maxLength(500)]],
+      marcaModelo: [this.requerimiento.marcaModelo || '', [Validators.maxLength(200)]]
     });
 
     if (!this.puedeCalificar) this.calificarForm.disable();
-
-    this.calificarForm.get('faltaCantidad')?.valueChanges.subscribe(falta => {
-      const c = this.calificarForm.get('cantidades');
-      if (falta) c?.disable({ emitEvent: false });
-      else if (this.puedeCalificar) c?.enable({ emitEvent: false });
-      this.calificarForm.updateValueAndValidity();
-    });
-    this.calificarForm.get('faltaUbicacion')?.valueChanges.subscribe(falta => {
-      const c = this.calificarForm.get('ubicacionExacta');
-      if (falta) c?.disable({ emitEvent: false });
-      else if (this.puedeCalificar) c?.enable({ emitEvent: false });
-      this.calificarForm.updateValueAndValidity();
-    });
-    this.calificarForm.get('faltaMarcaModelo')?.valueChanges.subscribe(falta => {
-      const c = this.calificarForm.get('marcaModelo');
-      if (falta) c?.disable({ emitEvent: false });
-      else if (this.puedeCalificar) c?.enable({ emitEvent: false });
-      this.calificarForm.updateValueAndValidity();
-    });
 
     this.dialogRef.backdropClick().subscribe(() => this.intentarCerrar());
     this.dialogRef.keydownEvents().subscribe(event => {
@@ -200,15 +181,6 @@ export class RequerimientoCalificarDialogComponent implements OnInit {
 
   get totalFaltantes(): number {
     return this.checklist.filter(i => this.falta(i)).length;
-  }
-
-  archivosDe(item: ItemChecklist): RequerimientoArchivo[] {
-    return archivosDeCategoria(this.archivos, item.categoria);
-  }
-
-  /** Adjunta documentos a una opción del checklist (se guardan al instante con la categoría de esa opción). */
-  onChecklistFiles(item: ItemChecklist, event: Event): void {
-    this.subirArchivos(item.categoria, event, `«${item.etiqueta}»`);
   }
 
   /** Adjunta archivos generales del requerimiento (pestaña «Archivos y planos»). */

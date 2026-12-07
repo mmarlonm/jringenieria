@@ -351,51 +351,28 @@ describe('RequerimientoCalificarDialogComponent', () => {
     expect(dialogRefSpy.close).toHaveBeenCalledWith(undefined);
   });
 
-  it('Los_tres_datos_se_escriben_en_la_fila_de_su_casilla', () => {
-    abrir(true, {
-      cantidades: '10 piezas',
-      ubicacionExacta: 'Nave 1',
-      marcaModelo: 'Siemens S7'
-    });
+  it('Informacion_faltante_solo_tiene_casillas_sin_adjuntar_ni_textos', () => {
+    abrir(true, { cantidades: '10 piezas', faltaOtros: true });
     pestana('Información faltante').click();
     fixture.detectChanges();
 
-    const inputCantidades = fixture.nativeElement.querySelector('input[formControlName="cantidades"]');
-    const inputUbicacion = fixture.nativeElement.querySelector('input[formControlName="ubicacionExacta"]');
-    const inputMarca = fixture.nativeElement.querySelector('input[formControlName="marcaModelo"]');
-
-    expect(inputCantidades).not.toBeNull();
-    expect(inputUbicacion).not.toBeNull();
-    expect(inputMarca).not.toBeNull();
-    expect(inputCantidades.value).toBe('10 piezas');
-    expect(inputUbicacion.value).toBe('Nave 1');
-    expect(inputMarca.value).toBe('Siemens S7');
+    const tab = fixture.nativeElement as HTMLElement;
+    expect(tab.querySelectorAll('mat-checkbox').length).toBe(13);
+    expect(tab.textContent).not.toContain('Adjuntar');
+    expect(tab.querySelector('input[type="file"]')).toBeNull();
+    expect(tab.querySelector('input[formControlName="cantidades"]')).toBeNull();
+    expect(tab.querySelector('input[formControlName="ubicacionExacta"]')).toBeNull();
+    expect(tab.querySelector('input[formControlName="marcaModelo"]')).toBeNull();
+    expect(tab.querySelector('input[formControlName="faltaOtrosDescripcion"]')).toBeNull();
   });
 
-  it('Marcar_una_casilla_de_falta_sigue_deshabilitando_su_texto', () => {
-    abrir(true, {
-      cantidades: '10 piezas',
-      faltaCantidad: false
-    });
-    pestana('Información faltante').click();
-    fixture.detectChanges();
-
-    const form = fixture.componentInstance.calificarForm;
-    const inputCant = fixture.nativeElement.querySelector('input[formControlName="cantidades"]');
-    expect(form.get('cantidades')?.disabled).toBeFalse();
-
-    form.get('faltaCantidad')?.setValue(true);
-    fixture.detectChanges();
-
-    expect(form.get('cantidades')?.disabled).toBeTrue();
-    expect(form.get('cantidades')?.value).toBe('10 piezas');
-    expect(inputCant.disabled).toBeTrue();
-
-    form.get('faltaCantidad')?.setValue(false);
-    fixture.detectChanges();
-
-    expect(form.get('cantidades')?.disabled).toBeFalse();
-    expect(form.get('cantidades')?.value).toBe('10 piezas');
+  it('El_historico_de_textos_se_conserva_al_guardar', () => {
+    abrir(true, { cantidades: '10 piezas', ubicacionExacta: 'Nave 1', marcaModelo: 'Siemens S7', faltaOtros: true, faltaOtrosDescripcion: 'Memoria' });
+    const raw = fixture.componentInstance.calificarForm.getRawValue();
+    expect(raw.cantidades).toBe('10 piezas');
+    expect(raw.ubicacionExacta).toBe('Nave 1');
+    expect(raw.marcaModelo).toBe('Siemens S7');
+    expect(raw.faltaOtrosDescripcion).toBe('Memoria');
   });
 
   it('Calificar_comercial_con_los_tres_textos_vacios_y_sin_casillas_es_valido', () => {
