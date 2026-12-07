@@ -3,7 +3,7 @@ import { AvisosEscritorioService } from 'app/layout/common/notifications/avisos-
 import { SignalRService } from 'app/signalr.service';
 import { BehaviorSubject, Observable, filter, map, shareReplay, tap } from 'rxjs';
 import { ChatApiService } from './chat-api.service';
-import { ChatConversacion, ChatEnviarSticker, ChatMensaje, ChatMiembro, ChatPendiente, ChatPendienteCrear } from './chat.types';
+import { ChatConversacion, ChatEnviarSticker, ChatMensaje, ChatSticker, ChatMiembro, ChatPendiente, ChatPendienteCrear } from './chat.types';
 
 const POR_PAGINA = 50;
 
@@ -214,6 +214,11 @@ export class ChatStore {
 
     enviarSticker(chatId: number, dto: ChatEnviarSticker): Observable<ChatMensaje> {
         return this._api.enviarSticker(chatId, dto).pipe(tap((m) => this.alLlegarMensaje(m)));
+    }
+
+    /** Guarda en «Mis stickers» la imagen o GIF de un mensaje. */
+    guardarSticker(mensajeId: number): Observable<ChatSticker> {
+        return this._api.guardarStickerDesdeMensaje(mensajeId);
     }
 
     descargar(mensajeId: number): Observable<Blob> {

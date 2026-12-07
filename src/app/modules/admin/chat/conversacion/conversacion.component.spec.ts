@@ -2,9 +2,12 @@ import { SimpleChange } from '@angular/core';
 import { TestBed, ComponentFixture, fakeAsync, tick } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, of } from 'rxjs';
 import Swal from 'sweetalert2';
+import { ChatApiService } from '../chat-api.service';
 import { ChatStore } from '../chat.store';
+import { StickersPanelComponent } from '../stickers-panel/stickers-panel.component';
 import { ChatMensaje } from '../chat.types';
 import { ConversacionComponent } from './conversacion.component';
 
@@ -25,13 +28,16 @@ describe('ConversacionComponent', () => {
 
     beforeEach(() => {
         lista = new BehaviorSubject<ChatMensaje[]>([]);
-        store = jasmine.createSpyObj<ChatStore>('ChatStore', ['abrir', 'mostrar', 'enviar', 'enviarArchivo', 'descargar', 'cargarAnteriores', 'hayMasAnteriores', 'mensajes$']);
+        store = jasmine.createSpyObj<ChatStore>('ChatStore', ['abrir', 'mostrar', 'enviar', 'enviarArchivo', 'descargar', 'cargarAnteriores', 'hayMasAnteriores', 'mensajes$', 'enviarSticker', 'guardarSticker']);
+        store.descargar.and.returnValue(of(new Blob(['x'], { type: 'image/gif' })));
+        const api = jasmine.createSpyObj<ChatApiService>('ChatApiService', ['stickers', 'imagenSticker']);
+        api.stickers.and.returnValue(of({ paquete: [], mios: [], puedoEditarPaquete: false }));
         store.mensajes$.and.callFake(() => lista.asObservable());
         store.hayMasAnteriores.and.returnValue(false);
         store.enviar.and.returnValue(of(msg(99, '2026-12-05T16:00:00Z')));
         TestBed.configureTestingModule({
             imports: [ConversacionComponent, NoopAnimationsModule, MatIconTestingModule],
-            providers: [{ provide: ChatStore, useValue: store }]
+            providers: [{ provide: ChatStore, useValue: store }, { provide: ChatApiService, useValue: api }]
         });
         fixture = TestBed.createComponent(ConversacionComponent);
         fixture.componentInstance.esGrupo = false;
@@ -47,6 +53,72 @@ describe('ConversacionComponent', () => {
         fixture.detectChanges();
         return e;
     };
+
+    // ── Stickers ─────────────────────────────────────────────────────
+
+    const panel = () => el().querySelector('[data-testid="stickers-panel"]');
+    const abrirPanel = () => { (el().querySelector('[data-testid="chat-stickers"]') as HTMLButtonElement).click(); fixture.detectChanges(); };
+
+    it('boton_stickers_abre_el_panel_y_Escape_lo_cierra', () => {
+        expect(panel()).toBeNull();
+        abrirPanel();
+        expect(panel()).not.toBeNull();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        expect(panel()).toBeNull();
+    });
+
+    it('elegir_un_sticker_lo_envia_y_cierra_el_panel', () => {
+        store.enviarSticker.and.returnValue(of(msg(50, '2026-12-07T16:00:00Z', { tipo: 'sticker', contenido: 'base:ok' })));
+        abrirPanel();
+        fixture.debugElement.query(By.directive(StickersPanelComponent)).componentInstance.elegir.emit({ base: 'ok' });
+        fixture.detectChanges();
+        expect(store.enviarSticker).toHaveBeenCalledWith(1, { base: 'ok' });
+        expect(panel()).toBeNull();
+    });
+
+    it('mensaje_sticker_base_se_pinta_sin_globo_con_su_svg', () => {
+        lista.next([msg(5, '2026-12-07T16:00:00Z', { tipo: 'sticker', contenido: 'base:listo' })]);
+        fixture.detectChanges();
+        const m = el().querySelector('[data-testid="mensaje-5"]') as HTMLElement;
+        expect(m.querySelector('img')!.getAttribute('src')).toBe('assets/stickers/listo.svg');
+        expect(m.className).not.toContain('bg-gray-100');
+        expect(m.className).not.toContain('rounded-2xl');
+        expect(m.textContent).not.toContain('base:listo');
+    });
+
+    it('una_clave_base_invalida_no_arma_ruta', () => {
+        lista.next([msg(6, '2026-12-07T16:00:00Z', { tipo: 'sticker', contenido: 'base:../x' })]);
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="mensaje-6"] img')).toBeNull();
+    });
+
+    it('mensaje_sticker_subido_pide_su_imagen', () => {
+        lista.next([msg(7, '2026-12-07T16:00:00Z', { tipo: 'sticker', contenido: '', archivo: { nombre: 'baile.gif', tamano: 3, tipo: 'image/gif' } })]);
+        fixture.detectChanges();
+        expect(store.descargar).toHaveBeenCalledWith(7);
+        expect(el().querySelector('[data-testid="mensaje-7"] img')).not.toBeNull();
+    });
+
+    it('guardar_como_sticker_solo_en_imagenes', () => {
+        spyOn(Swal, 'fire').and.resolveTo({} as any);
+        store.guardarSticker.and.returnValue(of({ id: 1, nombre: 'a.png', tipo: 'image/png', esPaquete: false }));
+        lista.next([
+            msg(8, '2026-12-07T16:00:00Z', { tipo: 'archivo', contenido: '', archivo: { nombre: 'a.png', tamano: 3, tipo: 'image/png' } }),
+            msg(9, '2026-12-07T16:01:00Z', { tipo: 'archivo', contenido: '', archivo: { nombre: 'p.pdf', tamano: 3, tipo: 'application/pdf' } })
+        ]);
+        fixture.detectChanges();
+        const opcion = () => document.querySelector('[data-testid="guardar-sticker"]') as HTMLButtonElement | null;
+        (el().querySelector('[data-testid="menu-mensaje-9"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        expect(opcion()).toBeNull();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        (el().querySelector('[data-testid="menu-mensaje-8"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        opcion()!.click();
+        expect(store.guardarSticker).toHaveBeenCalledWith(8);
+        expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ text: 'Guardado en Mis stickers.' }));
+    });
 
     it('abre la conversación y la marca como mostrada', () => {
         expect(store.abrir).toHaveBeenCalledWith(1);

@@ -1,11 +1,13 @@
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { ChatStore } from '../chat.store';
-import { ChatMensaje } from '../chat.types';
+import { ChatEnviarSticker, ChatMensaje } from '../chat.types';
+import { StickersPanelComponent } from '../stickers-panel/stickers-panel.component';
+import { claveBase, rutaStickerBase } from '../stickers-base';
 
 type Elemento = { dia: string } | { m: ChatMensaje; nombre: boolean };
 
@@ -17,7 +19,7 @@ const clave = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()
 @Component({
     selector: 'app-chat-conversacion',
     standalone: true,
-    imports: [MatButtonModule, MatIconModule, MatMenuModule],
+    imports: [MatButtonModule, MatIconModule, MatMenuModule, StickersPanelComponent],
     templateUrl: './conversacion.component.html'
 })
 export class ConversacionComponent implements OnChanges, OnDestroy {
@@ -32,6 +34,7 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
     texto = '';
     cargandoAnteriores = false;
     resaltado?: number;
+    panelStickers = false;
     /** URL temporal (blob) de las imágenes ya descargadas, por id de mensaje. */
     miniaturas: Record<number, string> = {};
     private _suscripcion?: Subscription;
@@ -106,7 +109,7 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
             const nombre = this.esGrupo && m.tipo !== 'sistema' && m.remitenteId !== remitente;
             remitente = m.tipo === 'sistema' ? -1 : m.remitenteId;
             salida.push({ m, nombre });
-            if (m.tipo === 'archivo' && m.archivo?.tipo?.startsWith('image/')) this.pedirMiniatura(m);
+            if ((m.tipo === 'archivo' || m.tipo === 'sticker') && m.archivo?.tipo?.startsWith('image/')) this.pedirMiniatura(m);
         }
         this.elementos = salida;
         this._primero = l[0]?.id;
@@ -178,6 +181,36 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
             return;
         }
         this.store.enviarArchivo(this.chatId, archivo).subscribe({ error: (e) => this.error(this.mensajeDe(e, 'No se pudo enviar el archivo.')) });
+    }
+
+    // ── Stickers ─────────────────────────────────────────────────────
+
+    /** SVG del paquete inicial para un mensaje `base:{clave}`; null si no es uno (o la clave no es válida). */
+    rutaBase(m: ChatMensaje): string | null {
+        const k = claveBase(m.contenido);
+        return k ? rutaStickerBase(k) : null;
+    }
+
+    /** Imágenes y GIF (archivos o stickers subidos) se pueden guardar como sticker. */
+    puedeGuardarSticker(m: ChatMensaje): boolean {
+        return (m.tipo === 'archivo' || m.tipo === 'sticker') && !!m.archivo?.tipo?.startsWith('image/');
+    }
+
+    @HostListener('document:keydown.escape')
+    cerrarStickers(): void {
+        this.panelStickers = false;
+    }
+
+    enviarSticker(s: ChatEnviarSticker): void {
+        this.panelStickers = false;
+        this.store.enviarSticker(this.chatId, s).subscribe({ error: (e) => this.error(this.mensajeDe(e, 'No se pudo enviar el sticker.')) });
+    }
+
+    guardarSticker(m: ChatMensaje): void {
+        this.store.guardarSticker(m.id).subscribe({
+            next: () => Swal.fire({ icon: 'success', title: 'Stickers', text: 'Guardado en Mis stickers.', timer: 1500, showConfirmButton: false }),
+            error: (e) => this.error(this.mensajeDe(e, 'No se pudo guardar el sticker.'))
+        });
     }
 
     // ── Escribir ─────────────────────────────────────────────────────
