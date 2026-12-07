@@ -215,6 +215,18 @@ describe('RequerimientoConvertirCotizacionDialogComponent', () => {
     expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
   });
 
+  it('El_mismo_folio_en_fisica_y_moral_se_distingue_por_la_empresa', () => {
+    const moral = { ...coincidencia1, cotizacionProductosId: 900, empresa: 'Moral' };
+    reqService.buscarFolioContpaq.and.returnValue(of({ folio: '1234', coincidencias: [{ ...coincidencia1, empresa: 'Física' }, moral] }));
+    crear();
+    component.folioControl.setValue('1234');
+    component.buscar();
+    fixture.detectChanges();
+
+    const empresas = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="coincidencia-empresa"]')).map((e: any) => e.textContent.trim());
+    expect(empresas).toEqual(['· Persona física', '· Persona moral']);
+  });
+
   it('Una_ya_vinculada_se_ve_deshabilitada_con_el_folio_del_requerimiento', () => {
     const vinculada: CoincidenciaFolio = {
       ...coincidencia1,
@@ -235,7 +247,7 @@ describe('RequerimientoConvertirCotizacionDialogComponent', () => {
     expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeTrue();
   });
 
-  it('Sin_coincidencias_dice_que_no_esta_sincronizada_y_que_se_trae_lo_de_los_ultimos_15_dias', () => {
+  it('Sin_coincidencias_dice_que_no_esta_en_ninguna_de_las_dos_empresas', () => {
     reqService.buscarFolioContpaq.and.returnValue(of({ folio: '9999', coincidencias: [] } as BuscarFolioRespuesta));
     crear();
 
@@ -244,8 +256,8 @@ describe('RequerimientoConvertirCotizacionDialogComponent', () => {
     fixture.detectChanges();
 
     const msg = q('sin-coincidencias')?.textContent;
-    expect(msg).toContain('No se encontró una cotización sincronizada con ese folio.');
-    expect(msg).toContain('últimos 15 días');
+    expect(msg).toContain('No hay ninguna cotización con ese folio en CONTPAQ');
+    expect(msg).toContain('ni en la persona física ni en la moral');
   });
 
   it('Editar_el_folio_descarta_los_resultados', () => {

@@ -66,6 +66,8 @@ export interface CoincidenciaFolio {
   cotizacionProductosId: number;
   unidadDeNegocioId?: number | null;
   unidadDeNegocioNombre?: string | null;
+  /** De qué base de CONTPAQ viene: 'Física' o 'Moral'. El mismo folio puede existir en las dos. */
+  empresa?: string | null;
   folioContpaq?: string | null;
   nombreCliente?: string | null;
   rfc?: string | null;
