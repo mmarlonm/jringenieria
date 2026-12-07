@@ -1,5 +1,5 @@
 <div class="flex h-full min-h-0 flex-col">
-    <div #lista class="flex-auto overflow-y-auto" [class]="compacto ? 'px-3 py-2' : 'px-6 py-4'">
+    <div #lista class="flex-auto overflow-y-auto" (scroll)="alDesplazar()" [class]="compacto ? 'px-3 py-2' : 'px-6 py-4'">
         @if (hayMas) {
             <div class="mb-3 text-center">
                 <button mat-stroked-button class="!h-8 !min-h-8 text-xs" data-testid="cargar-anteriores" [disabled]="cargandoAnteriores" (click)="anteriores()">Cargar anteriores</button>
@@ -25,9 +25,9 @@
                                     [class.ring-2]="resaltado === e.m.id" [class.ring-amber-400]="resaltado === e.m.id"
                                     [attr.data-testid]="'mensaje-' + e.m.id" [attr.id]="'chat-msg-' + e.m.id">
                                     @if (rutaBase(e.m); as ruta) {
-                                        <img class="max-h-40 w-auto" [src]="ruta" alt="Sticker" />
+                                        <img class="max-h-40 w-auto" [src]="ruta" alt="Sticker" (load)="alCargarImagen()" />
                                     } @else if (miniaturas[e.m.id]) {
-                                        <img class="max-h-40 w-auto rounded-lg" [src]="miniaturas[e.m.id]" [alt]="e.m.archivo?.nombre ?? 'Sticker'" />
+                                        <img class="max-h-40 w-auto rounded-lg" [src]="miniaturas[e.m.id]" [alt]="e.m.archivo?.nombre ?? 'Sticker'" (load)="alCargarImagen()" />
                                     } @else {
                                         <div class="h-28 w-28 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
                                     }
@@ -41,7 +41,7 @@
                                 @if (e.m.tipo === 'archivo' && e.m.archivo) {
                                     @if (miniaturas[e.m.id]) {
                                         <button type="button" class="mb-1 block" (click)="bajar(e.m)" title="Descargar">
-                                            <img class="max-h-48 rounded-lg" [src]="miniaturas[e.m.id]" [alt]="e.m.archivo.nombre" />
+                                            <img class="max-h-48 rounded-lg" [src]="miniaturas[e.m.id]" [alt]="e.m.archivo.nombre" (load)="alCargarImagen()" />
                                         </button>
                                     } @else {
                                         <button type="button" class="flex items-center gap-2 text-left" (click)="bajar(e.m)">

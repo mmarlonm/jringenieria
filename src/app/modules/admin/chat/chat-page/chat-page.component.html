@@ -1,4 +1,5 @@
-<div class="flex h-full min-h-0 flex-auto overflow-hidden" data-testid="chat-page">
+<!-- absolute inset-0: la página mide lo que queda de pantalla; solo se desplazan los mensajes, no todo el menú -->
+<div class="absolute inset-0 flex min-w-0 overflow-hidden" data-testid="chat-page">
     <!-- Lista: en pantallas chicas se oculta cuando hay una conversación abierta -->
     <aside class="w-full shrink-0 border-r md:w-80" [class.hidden]="chatId" [class.md:block]="chatId">
         <app-chat-lista-conversaciones [seleccionada]="chatId" (elegir)="elegir($event)"></app-chat-lista-conversaciones>

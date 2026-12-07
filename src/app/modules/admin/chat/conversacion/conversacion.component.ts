@@ -35,6 +35,8 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
     cargandoAnteriores = false;
     resaltado?: number;
     panelStickers = false;
+    /** La vista está pegada al último mensaje: las imágenes que terminan de cargar no la despegan. */
+    private _abajo = true;
     /** URL temporal (blob) de las imágenes ya descargadas, por id de mensaje. */
     miniaturas: Record<number, string> = {};
     private _suscripcion?: Subscription;
@@ -59,6 +61,7 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
         this.liberarMiniaturas();
         this.elementos = [];
         this._primero = this._ultimo = undefined;
+        this._abajo = true;
         this._suscripcion = this.store.mensajes$(this.chatId).subscribe((l) => this.construir(l));
         this.store.abrir(this.chatId);
         this.store.mostrar(this.chatId, true);
@@ -120,7 +123,20 @@ export class ConversacionComponent implements OnChanges, OnDestroy {
         const caja = this.lista?.nativeElement;
         if (!caja) return;
         if (cargoAnteriores) caja.scrollTop = caja.scrollHeight - alturaPrevia + caja.scrollTop;
-        else if (hayNuevo) caja.scrollTop = caja.scrollHeight;
+        else if (hayNuevo) {
+            caja.scrollTop = caja.scrollHeight;
+            this._abajo = true;
+        }
+    }
+
+    alDesplazar(): void {
+        const b = this.lista!.nativeElement;
+        this._abajo = b.scrollHeight - b.scrollTop - b.clientHeight < 80;
+    }
+
+    alCargarImagen(): void {
+        const b = this.lista?.nativeElement;
+        if (b && this._abajo) b.scrollTop = b.scrollHeight;
     }
 
     private etiquetaDia(d: Date): string {

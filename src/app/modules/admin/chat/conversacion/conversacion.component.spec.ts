@@ -233,4 +233,37 @@ describe('ConversacionComponent', () => {
         expect(fixture.componentInstance.resaltado).toBeUndefined();
         expect(fixture.componentInstance.irA(999)).toBeFalse();
     }));
+
+    // ── Scroll: quedarse abajo ───────────────────────────────────────
+
+    const muchos = (n: number) => Array.from({ length: n }, (_, k) => msg(k + 1, `2026-12-05T15:${String(k).padStart(2, '0')}:00Z`));
+    const imagen = (id: number) => msg(id, '2026-12-05T16:00:00Z', { tipo: 'archivo', contenido: '', archivo: { nombre: 'a.png', tamano: 1, tipo: 'image/png' } });
+    function cajaFija(): HTMLElement {
+        const b = fixture.componentInstance.lista!.nativeElement;
+        b.style.height = '100px';
+        b.style.overflowY = 'auto';
+        return b;
+    }
+    function crecerImagen(b: HTMLElement): void {
+        fixture.detectChanges();
+        const img = b.querySelector('img') as HTMLImageElement;
+        img.style.height = '600px';
+        img.dispatchEvent(new Event('load'));
+    }
+
+    it('al cargar una imagen estando abajo, se queda abajo', () => {
+        const b = cajaFija();
+        lista.next([...muchos(10), imagen(50)]);
+        crecerImagen(b);
+        expect(b.scrollTop + b.clientHeight).toBeGreaterThanOrEqual(b.scrollHeight - 1);
+    });
+
+    it('si subió a leer, cargar una imagen no lo baja', () => {
+        const b = cajaFija();
+        lista.next([...muchos(10), imagen(50)]);
+        b.scrollTop = 0;
+        b.dispatchEvent(new Event('scroll'));
+        crecerImagen(b);
+        expect(b.scrollTop).toBe(0);
+    });
 });
