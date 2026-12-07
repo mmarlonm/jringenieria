@@ -38,10 +38,30 @@ export interface ChatMensaje {
     chatId: number;
     remitenteId: number;
     remitenteNombre: string;
-    tipo: 'texto' | 'archivo' | 'sistema';
+    tipo: 'texto' | 'archivo' | 'sistema' | 'sticker';
     contenido: string;
     fecha: string;
     archivo?: ChatArchivo | null;
+}
+
+export interface ChatSticker {
+    id: number;
+    nombre: string;
+    tipo: string;
+    /** true = Paquete JR (lo ven todos); false = de mi colección. */
+    esPaquete: boolean;
+}
+
+export interface ChatStickers {
+    paquete: ChatSticker[];
+    mios: ChatSticker[];
+    puedoEditarPaquete: boolean;
+}
+
+/** Sticker a enviar: uno subido o uno del paquete inicial del front (`stickers-base.ts`). */
+export interface ChatEnviarSticker {
+    stickerId?: number;
+    base?: string;
 }
 
 export interface ChatPendiente {

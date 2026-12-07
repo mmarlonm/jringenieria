@@ -3,7 +3,7 @@ import { AvisosEscritorioService } from 'app/layout/common/notifications/avisos-
 import { SignalRService } from 'app/signalr.service';
 import { BehaviorSubject, Observable, filter, map, shareReplay, tap } from 'rxjs';
 import { ChatApiService } from './chat-api.service';
-import { ChatConversacion, ChatMensaje, ChatMiembro, ChatPendiente, ChatPendienteCrear } from './chat.types';
+import { ChatConversacion, ChatEnviarSticker, ChatMensaje, ChatMiembro, ChatPendiente, ChatPendienteCrear } from './chat.types';
 
 const POR_PAGINA = 50;
 
@@ -212,6 +212,10 @@ export class ChatStore {
         return this._api.enviarArchivo(chatId, archivo, texto).pipe(tap((m) => this.alLlegarMensaje(m)));
     }
 
+    enviarSticker(chatId: number, dto: ChatEnviarSticker): Observable<ChatMensaje> {
+        return this._api.enviarSticker(chatId, dto).pipe(tap((m) => this.alLlegarMensaje(m)));
+    }
+
     descargar(mensajeId: number): Observable<Blob> {
         return this._api.descargar(mensajeId);
     }
@@ -287,6 +291,7 @@ export class ChatStore {
     }
 
     private vistaPrevia(m: ChatMensaje): string {
+        if (m.tipo === 'sticker') return m.archivo?.tipo === 'image/gif' ? 'GIF' : 'Sticker';
         return m.tipo === 'archivo' && !m.contenido ? '📎 ' + (m.archivo?.nombre ?? 'archivo') : m.contenido;
     }
 

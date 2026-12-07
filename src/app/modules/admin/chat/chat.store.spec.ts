@@ -51,7 +51,7 @@ describe('ChatStore', () => {
         lista = [conv(10), conv(11)];
         api = jasmine.createSpyObj<ChatApiService>('ChatApiService', [
             'conversaciones', 'contactos', 'directo', 'crearGrupo', 'renombrar', 'miembros', 'agregarMiembros', 'quitarMiembro',
-            'mensajes', 'enviar', 'enviarArchivo', 'descargar', 'leido', 'silenciar', 'pendientes', 'misPendientes', 'crearPendiente', 'cambiarPendiente'
+            'mensajes', 'enviar', 'enviarArchivo', 'enviarSticker', 'descargar', 'leido', 'silenciar', 'pendientes', 'misPendientes', 'crearPendiente', 'cambiarPendiente'
         ]);
         api.conversaciones.and.callFake(() => of(lista.map(c => ({ ...c }))));
         api.leido.and.returnValue(of(undefined));
@@ -85,6 +85,22 @@ describe('ChatStore', () => {
         crear();
         eventos['ChatMensaje'].next(msg(100, 10, 2, { tipo: 'archivo', contenido: '', archivo: { nombre: 'plano.pdf', tamano: 3, tipo: 'application/pdf' } }));
         expect(avisos.avisar.calls.mostRecent().args[0][0].description).toBe('📎 plano.pdf');
+    });
+
+    it('un sticker se avisa como Sticker y un GIF como GIF, nunca con su clave', () => {
+        crear();
+        eventos['ChatMensaje'].next(msg(100, 10, 2, { tipo: 'sticker', contenido: 'base:listo' }));
+        expect(avisos.avisar.calls.mostRecent().args[0][0].description).toBe('Sticker');
+        eventos['ChatMensaje'].next(msg(101, 10, 2, { tipo: 'sticker', contenido: '', archivo: { nombre: 'baile.gif', tamano: 3, tipo: 'image/gif' } }));
+        expect(avisos.avisar.calls.mostRecent().args[0][0].description).toBe('GIF');
+    });
+
+    it('enviarSticker agrega el mensaje a la conversación', async () => {
+        crear();
+        api.enviarSticker.and.returnValue(of(msg(200, 10, YO, { tipo: 'sticker', contenido: 'base:ok' }) as any));
+        await firstValueFrom(store.enviarSticker(10, { base: 'ok' }));
+        expect(api.enviarSticker).toHaveBeenCalledWith(10, { base: 'ok' });
+        expect((await convs()).find(c => c.id === 10)!.ultimoMensaje).toBe('Sticker');
     });
 
     it('mensaje propio (de otra pestaña) no suma ni avisa', async () => {

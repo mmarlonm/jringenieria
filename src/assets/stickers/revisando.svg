@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Revisando">
+  <g transform="rotate(-4 80 80)">
+    <rect x="10" y="20" width="144" height="130" rx="34" fill="#0f172a" fill-opacity=".14"/>
+    <rect x="6" y="14" width="148" height="130" rx="34" fill="#fff"/>
+    <rect x="13" y="21" width="134" height="116" rx="28" fill="#2596be"/>
+    <circle cx="74" cy="54" r="17" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M87 67 l15 15" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="80" y="120" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="22" fill="#fff">Revisando</text>
+  </g>
+</svg>

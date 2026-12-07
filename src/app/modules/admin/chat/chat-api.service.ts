@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
-import { ChatContacto, ChatConversacion, ChatMensaje, ChatMiembro, ChatPendiente, ChatPendienteCrear } from './chat.types';
+import { ChatContacto, ChatConversacion, ChatEnviarSticker, ChatMensaje, ChatMiembro, ChatPendiente, ChatPendienteCrear, ChatSticker, ChatStickers } from './chat.types';
 
 /** Rutas de `api/Chat`. El usuario lo toma el servidor de la sesión: aquí nunca se manda. */
 @Injectable({ providedIn: 'root' })
@@ -62,6 +62,36 @@ export class ChatApiService {
     /** El archivo se baja como blob con la sesión puesta (la ruta exige sesión: nunca como `src`/`href`). */
     descargar(mensajeId: number): Observable<Blob> {
         return this._http.get(`${this._url}/archivos/${mensajeId}`, { responseType: 'blob' });
+    }
+
+    // ── Stickers ─────────────────────────────────────────────────────
+
+    stickers(): Observable<ChatStickers> {
+        return this._http.get<ChatStickers>(`${this._url}/stickers`);
+    }
+
+    /** Como `descargar`: blob con la sesión puesta. */
+    imagenSticker(id: number): Observable<Blob> {
+        return this._http.get(`${this._url}/stickers/${id}/imagen`, { responseType: 'blob' });
+    }
+
+    subirSticker(archivo: File, paquete: boolean): Observable<ChatSticker> {
+        const datos = new FormData();
+        datos.append('archivo', archivo, archivo.name);
+        datos.append('paquete', String(paquete));
+        return this._http.post<ChatSticker>(`${this._url}/stickers`, datos);
+    }
+
+    guardarStickerDesdeMensaje(mensajeId: number): Observable<ChatSticker> {
+        return this._http.post<ChatSticker>(`${this._url}/stickers/desde-mensaje/${mensajeId}`, {});
+    }
+
+    quitarSticker(id: number): Observable<void> {
+        return this._http.delete<void>(`${this._url}/stickers/${id}`);
+    }
+
+    enviarSticker(chatId: number, dto: ChatEnviarSticker): Observable<ChatMensaje> {
+        return this._http.post<ChatMensaje>(`${this._url}/${chatId}/sticker`, dto);
     }
 
     leido(id: number, hastaMensajeId: number): Observable<void> {
