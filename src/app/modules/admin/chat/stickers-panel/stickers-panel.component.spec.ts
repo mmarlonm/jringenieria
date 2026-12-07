@@ -100,10 +100,14 @@ describe('StickersPanelComponent', () => {
         expect(q('stickers-quitar-5')).not.toBeNull();
     });
 
-    it('revoca_las_urls_al_destruirse', () => {
+    it('cierra_y_abre_sin_volver_a_bajar_las_imagenes', () => {
         crear({ paquete: [sticker(5, true)], mios: [], puedoEditarPaquete: false });
         const revocar = spyOn(URL, 'revokeObjectURL');
         f.destroy();
-        expect(revocar).toHaveBeenCalled();
+        f = TestBed.createComponent(StickersPanelComponent);
+        f.detectChanges();
+        expect(api.imagenSticker).toHaveBeenCalledTimes(1);
+        expect(revocar).not.toHaveBeenCalled();
+        expect((q('sticker-5')!.querySelector('img') as HTMLImageElement)).not.toBeNull();
     });
 });

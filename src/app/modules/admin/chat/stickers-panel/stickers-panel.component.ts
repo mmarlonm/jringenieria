@@ -1,10 +1,16 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Injectable, OnInit, Output, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import Swal from 'sweetalert2';
 import { ChatApiService } from '../chat-api.service';
 import { ChatEnviarSticker, ChatSticker, ChatStickers } from '../chat.types';
 import { STICKERS_BASE, rutaStickerBase } from '../stickers-base';
+
+/** URL temporal (blob) de cada sticker subido, por id, para toda la sesión: cerrar y abrir el panel no los vuelve a bajar. */
+@Injectable({ providedIn: 'root' })
+export class StickersImagenes {
+    readonly urls = new Map<number, string>();
+}
 
 /** Panel del botón 😊: Paquete JR (base + subidos por admin) y Mis stickers. Emite el sticker elegido; no lo envía. */
 @Component({
@@ -14,11 +20,12 @@ import { STICKERS_BASE, rutaStickerBase } from '../stickers-base';
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './stickers-panel.component.html'
 })
-export class StickersPanelComponent implements OnInit, OnDestroy {
+export class StickersPanelComponent implements OnInit {
     @Output() elegir = new EventEmitter<ChatEnviarSticker>();
 
     private _api = inject(ChatApiService);
     private _cdr = inject(ChangeDetectorRef);
+    private _cache = inject(StickersImagenes);
 
     readonly base = STICKERS_BASE;
     readonly ruta = rutaStickerBase;
@@ -39,10 +46,6 @@ export class StickersPanelComponent implements OnInit, OnDestroy {
         });
     }
 
-    ngOnDestroy(): void {
-        Object.values(this.urls).forEach((u) => URL.revokeObjectURL(u));
-    }
-
     get lista(): ChatSticker[] {
         return (this.pestana === 'paquete' ? this.datos?.paquete : this.datos?.mios) ?? [];
     }
@@ -58,9 +61,16 @@ export class StickersPanelComponent implements OnInit, OnDestroy {
 
     private cargar(s: ChatSticker): void {
         if (this.urls[s.id]) return;
+        const guardada = this._cache.urls.get(s.id);
+        if (guardada) {
+            this.urls = { ...this.urls, [s.id]: guardada };
+            return;
+        }
         this._api.imagenSticker(s.id).subscribe({
             next: (b) => {
-                this.urls = { ...this.urls, [s.id]: URL.createObjectURL(b) };
+                const u = URL.createObjectURL(b);
+                this._cache.urls.set(s.id, u);
+                this.urls = { ...this.urls, [s.id]: u };
                 this._cdr.markForCheck();
             },
             error: () => undefined
