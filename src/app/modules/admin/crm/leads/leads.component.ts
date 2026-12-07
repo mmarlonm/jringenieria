@@ -19,6 +19,7 @@ import { UsersService } from 'app/modules/admin/security/users/users.service';
 import { LeadDialogComponent } from './lead-dialog/lead-dialog.component';
 import { LeadSeguimientoDialogComponent } from './lead-seguimiento-dialog/lead-seguimiento-dialog.component';
 import { LeadVerDialogComponent } from './lead-ver-dialog/lead-ver-dialog.component';
+import { Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { FiltrosColapsablesComponent } from 'app/shared/components/filtros-colapsables/filtros-colapsables.component';
@@ -142,7 +143,6 @@ export class LeadsComponent implements OnInit {
   ngOnInit(): void {
     this.loadLeads();
     this.loadUsers();
-    this.loadKpis();
 
     // Listen to filters changes
     this.searchControl.valueChanges.pipe(debounceTime(200)).subscribe(() => this.applyFilters());
@@ -156,20 +156,28 @@ export class LeadsComponent implements OnInit {
     this.leadsService.getLeads().subscribe({
       next: (data) => {
         this.leads = data;
-        this.applyFilters();
-        this.loadKpis(); // Recargar KPIs al modificar leads
+        this.applyFilters(); // también recarga los KPIs con lo que queda a la vista
         this.cdr.markForCheck();
       },
       error: () => this.showSnackBar('Error al cargar leads', 'Cerrar', 'bg-red-600 text-white')
     });
   }
 
+  private _kpisSub?: Subscription;
+
+  /** KPIs generales sin filtros; con filtros, solo con los leads que quedan a la vista. */
   loadKpis(): void {
-    this.leadsService.getIndicadoresLeads().subscribe({
+    this._kpisSub?.unsubscribe();
+    const peticion = this.filtrosActivos === 0
+      ? this.leadsService.getIndicadoresLeads()
+      : this.leadsService.getIndicadoresLeadsFiltrados(this.filteredLeads.map(l => l.id));
+    // Si el cálculo falla (p. ej. API sin actualizar) se conservan los KPIs que ya había.
+    this._kpisSub = peticion.subscribe({
       next: (data) => {
         this.kpis = data;
         this.cdr.markForCheck();
-      }
+      },
+      error: () => undefined
     });
   }
 
@@ -220,6 +228,7 @@ export class LeadsComponent implements OnInit {
 
       return matchesSearch && matchesFuente && matchesSucursal && matchesAgente && matchesFecha;
     });
+    this.loadKpis();
     this.cdr.markForCheck();
   }
 

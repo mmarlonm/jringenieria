@@ -185,6 +185,11 @@ export class LeadsService {
     return this.http.get<LeadKpi>(`${this.apiUrl}/indicadores`);
   }
 
+  /** Los mismos indicadores, solo con los leads indicados (los que dejan los filtros de la pantalla). */
+  getIndicadoresLeadsFiltrados(ids: number[]): Observable<LeadKpi> {
+    return this.http.post<LeadKpi>(`${this.apiUrl}/indicadores`, { ids });
+  }
+
   // Get active system users to populate assignment dropdowns
   getUsuarios(): Observable<any[]> {
     return this.http.get<any[]>(`${environment.apiUrl}/Usuario`);

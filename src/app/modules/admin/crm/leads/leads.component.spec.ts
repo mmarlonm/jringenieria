@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { UsersService } from 'app/modules/admin/security/users/users.service';
 import { LeadVerDialogComponent } from './lead-ver-dialog/lead-ver-dialog.component';
 import { LeadsComponent } from './leads.component';
@@ -230,5 +230,53 @@ describe('LeadsComponent: ocultar filtros', () => {
 
     c.searchControl.setValue('   ');
     expect(c.filtrosActivos).toBe(3);
+  });
+});
+describe('LeadsComponent: los KPIs siguen los filtros', () => {
+  const lead = (id: number, sucursal: string): Lead => ({
+    id, nombreContacto: 'N' + id, empresa: 'E', fuenteLead: 'Web', necesidadInicial: 'x', sucursalQueRecibe: sucursal,
+    estatus: 'Nuevo', idUsuarioAsignado: 3, fechaRegistro: '2026-12-01T10:00:00'
+  });
+  const kpi = (total: number) => ({
+    tasaConversion: 0, totalLeads: total, leadsConvertidos: 0, tiempoPromedioContactoHoras: 0,
+    distribucionPorFuente: [], totalDescartados: 0, descartadosConMotivo: 0, porcentajeDescartesConMotivo: 100
+  });
+  let servicio: jasmine.SpyObj<LeadsService>;
+  let c: LeadsComponent;
+
+  beforeEach(() => {
+    servicio = jasmine.createSpyObj<LeadsService>('LeadsService', ['getLeads', 'getIndicadoresLeads', 'getIndicadoresLeadsFiltrados']);
+    servicio.getLeads.and.returnValue(of([lead(1, 'Pachuca'), lead(2, 'Pachuca'), lead(3, 'Puebla')]));
+    servicio.getIndicadoresLeads.and.returnValue(of(kpi(3)));
+    servicio.getIndicadoresLeadsFiltrados.and.callFake((ids: number[]) => of(kpi(ids.length)));
+    const usuarios = jasmine.createSpyObj<UsersService>('UsersService', ['getUsers']);
+    usuarios.getUsers.and.returnValue(of([]));
+    c = new LeadsComponent(servicio, usuarios, jasmine.createSpyObj<MatDialog>('MatDialog', ['open']),
+      jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']), jasmine.createSpyObj<Router>('Router', ['navigate']),
+      jasmine.createSpyObj<ChangeDetectorRef>('ChangeDetectorRef', ['markForCheck', 'detectChanges']));
+    c.ngOnInit();
+  });
+
+  it('sin filtros muestra los KPIs generales', () => {
+    expect(servicio.getIndicadoresLeadsFiltrados).not.toHaveBeenCalled();
+    expect(c.kpis.totalLeads).toBe(3);
+  });
+
+  it('al elegir una sucursal los KPIs se calculan solo con los leads a la vista', () => {
+    c.sucursalControl.setValue('Pachuca');
+    expect(servicio.getIndicadoresLeadsFiltrados).toHaveBeenCalledWith([1, 2]);
+    expect(c.kpis.totalLeads).toBe(2);
+  });
+
+  it('al quitar el filtro vuelven los KPIs generales', () => {
+    c.sucursalControl.setValue('Pachuca');
+    c.sucursalControl.setValue('Todos');
+    expect(c.kpis.totalLeads).toBe(3);
+  });
+
+  it('si el API aún no tiene el cálculo filtrado, conserva los KPIs que ya tenía', () => {
+    servicio.getIndicadoresLeadsFiltrados.and.returnValue(throwError(() => ({ status: 404 })));
+    c.sucursalControl.setValue('Pachuca');
+    expect(c.kpis.totalLeads).toBe(3);
   });
 });
