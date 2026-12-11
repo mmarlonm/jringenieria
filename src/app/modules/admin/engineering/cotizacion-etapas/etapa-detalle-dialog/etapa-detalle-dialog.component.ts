@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Inject, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
@@ -86,6 +86,11 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
 
     // Archivos
     revisionSeleccionadaArchivos: number = 1;
+    /** Pestaña visible del diálogo (0 = Datos de la Etapa). */
+    pestanaActiva = 0;
+    @ViewChild('queCambioInput') private _queCambioInput?: ElementRef<HTMLTextAreaElement>;
+    /** Tras abrir R2, R3… se lleva al usuario a «¿Qué cambió?», que es obligatorio para guardar. */
+    private _llevarAQueCambio = false;
     archivosLista: CotizacionEtapasArchivoDto[] = [];
     cargandoArchivos = false;
 
@@ -133,7 +138,8 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         private readonly _fb: FormBuilder,
         private readonly _service: CotizacionEtapasService,
         private readonly _usersService: UsersService,
-        private readonly _subcontratacionService: SubcontratacionService
+        private readonly _subcontratacionService: SubcontratacionService,
+        private readonly _cdr: ChangeDetectorRef
     ) {
         this.idSeguimiento = data.idSeguimiento;
         this.etapaNumero = data.etapa;
@@ -417,15 +423,40 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         return this.ultimaRevisionRechazada;
     }
 
+    /** Desde R2 hay que decir qué cambió (en el formulario o ya guardado) antes de guardar o autorizar. */
+    get faltaQueCambio(): boolean {
+        const ult = this.ultimaRevision;
+        if (!ult || ult.numero < 2 || ult.queCambio) return false;
+        const texto = this.form.get('queCambio')?.value;
+        return !texto || !String(texto).trim();
+    }
+
     puedeGuardarRevision(): boolean {
         if (this.esSoloLectura || this.ultimaRevisionRechazada) return false;
         if (this.form.invalid) return false;
-        const ult = this.ultimaRevision;
-        if (ult && ult.numero >= 2 && !ult.queCambio) {
-            const texto = this.form.get('queCambio')?.value;
-            return !!texto && texto.trim().length > 0;
-        }
-        return true;
+        return !this.faltaQueCambio;
+    }
+
+    /** Por qué «Guardar Cambios» / «Autorizar» están en gris; null si se puede guardar o los botones no se muestran. */
+    get motivoNoGuardar(): string | null {
+        if (!this.puedeOperarAcciones || this.puedeGuardarRevision()) return null;
+        if (this.faltaQueCambio) return `Falta llenar «¿Qué cambió?» de R${this.ultimaRevision!.numero} en Datos de la Etapa`;
+        if (this.form.invalid) return 'Revisa los campos marcados en Datos de la Etapa';
+        return null;
+    }
+
+    /** Lleva a la pestaña Datos de la Etapa y pone el cursor en «¿Qué cambió?» (si está a la vista). */
+    irAQueCambio(intentos = 5): void {
+        this.pestanaActiva = 0;
+        setTimeout(() => {
+            // La pestaña pinta su contenido (y el campo, que aparece hasta que hay R2) y termina su transición
+            // un momento después; mientras tanto el navegador ignora el foco: se reintenta hasta que quede
+            this._cdr.detectChanges();
+            const campo = this._queCambioInput?.nativeElement;
+            campo?.focus();
+            if (campo && document.activeElement === campo) return;
+            if (intentos > 1) this.irAQueCambio(intentos - 1);
+        }, intentos === 5 ? 250 : 100);
     }
 
     private _cargarCatalogos(): void {
@@ -466,6 +497,10 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
                     if (this.etapaActualDto) {
                         this._patchValores();
                         this.cargarArchivos();
+                    }
+                    if (this._llevarAQueCambio) {
+                        this._llevarAQueCambio = false;
+                        this.irAQueCambio();
                     }
                 },
                 error: (err) => {
@@ -760,6 +795,7 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
                 next: () => {
                     this.guardando = false;
                     this.huboCambios = true;
+                    this._llevarAQueCambio = true;
                     this.cargarDetalle();
                 },
                 error: (err) => {

@@ -655,6 +655,63 @@ describe('EtapaDetalleDialogComponent', () => {
         expect(component.revisionSeleccionadaArchivos).toBe(2);
     });
 
+    const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    async function pintar(): Promise<HTMLElement> {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return fixture.nativeElement as HTMLElement;
+    }
+
+    it('Guardar_gris_por_que_cambio_dice_el_motivo_y_se_quita_al_llenarlo', async () => {
+        conUltimaRevision({ numero: 2, queCambio: null });
+        component.form.patchValue({ queCambio: '' });
+        let raiz = await pintar();
+        const motivo = raiz.querySelector('[data-testid="motivo-no-guardar"]');
+        expect(motivo).not.toBeNull();
+        expect(motivo!.textContent).toContain('¿Qué cambió?');
+        expect(motivo!.textContent).toContain('Datos de la Etapa');
+
+        component.form.patchValue({ queCambio: 'Se ajustó el plano' });
+        raiz = await pintar();
+        expect(raiz.querySelector('[data-testid="motivo-no-guardar"]')).toBeNull();
+    });
+
+    it('Sin_motivo_cuando_se_puede_guardar', async () => {
+        const raiz = await pintar();
+        expect(raiz.querySelector('[data-testid="motivo-no-guardar"]')).toBeNull();
+    });
+
+    it('El_motivo_lleva_al_campo_que_cambio', async () => {
+        conUltimaRevision({ numero: 2, queCambio: null });
+        component.form.patchValue({ queCambio: '' });
+        let raiz = await abrirArchivos();
+        raiz.querySelector<HTMLElement>('[data-testid="motivo-no-guardar"]')!.click();
+        raiz = await pintar();
+        await esperar(400);
+        expect(component.pestanaActiva).toBe(0);
+        expect(document.activeElement).toBe(raiz.querySelector('[data-testid="que-cambio"]'));
+    });
+
+    it('Al_abrir_R2_lleva_a_que_cambio_y_R2_sigue_elegida_en_archivos', async () => {
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+        const conR2: CotizacionEtapasDetalleDto = {
+            ...mockDetalle,
+            etapas: [{ ...mockDetalle.etapas[0], revisiones: [mockDetalle.etapas[0].revisiones[0], { ...mockDetalle.etapas[0].revisiones[0], numero: 2, resultado: ESTATUS_ETAPA.Pendiente }] }]
+        };
+        serviceMock.iniciarRevision.and.returnValue(of(conR2));
+        serviceMock.obtener.and.returnValue(of(conR2));
+
+        let raiz = await abrirArchivos();
+        raiz.querySelector<HTMLButtonElement>('[data-testid="btn-nueva-revision"]')!.click();
+        raiz = await pintar();
+        await esperar(400);
+        expect(component.pestanaActiva).toBe(0);
+        expect(document.activeElement).toBe(raiz.querySelector('[data-testid="que-cambio"]'));
+        expect(component.revisionSeleccionadaArchivos).toBe(2);
+    });
+
     it('Nueva_revision_no_hace_nada_si_se_cancela', async () => {
         spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
         const raiz = await abrirArchivos();
