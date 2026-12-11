@@ -14,6 +14,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Subject, takeUntil } from 'rxjs';
+import Swal from 'sweetalert2';
 import { CotizacionEtapasService } from '../cotizacion-etapas.service';
 import { UsersService } from 'app/modules/admin/security/users/users.service';
 import { SubcontratacionService, SubcontratistaPersonal } from '../../subcontratacion.service';
@@ -367,6 +368,38 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         if (this.esAdmin) return true;
         if (this.usuarioActualId == null || this.detalle?.idUsuarioRegistro == null) return false;
         return this.usuarioActualId === this.detalle.idUsuarioRegistro;
+    }
+
+    /**
+     * Abrir a mano la revisión siguiente (R2, R3…) desde «Archivos y evidencias» para subir ahí las versiones nuevas:
+     * tras un rechazo, o con la vigente abierta (ni enviada a autorizar ni autorizada). Misma regla que el API.
+     */
+    get puedeAbrirRevision(): boolean {
+        if (this.esSoloLectura || this.etapa5PendienteDelCliente) return false;
+        const ult = this.ultimaRevision;
+        if (!ult) return false;
+        if (ult.resultado === ESTATUS_ETAPA.Rechazada) return true;
+        const abierta = ult.resultado === ESTATUS_ETAPA.Pendiente || ult.resultado === ESTATUS_ETAPA.EnProceso;
+        return abierta && !ult.enviadaAutorizarFecha;
+    }
+
+    get siguienteRevision(): number {
+        return (this.ultimaRevision?.numero ?? 0) + 1;
+    }
+
+    async abrirNuevaRevision(): Promise<void> {
+        if (this.guardando || !this.puedeAbrirRevision) return;
+        const actual = this.ultimaRevision?.numero ?? 1;
+        const r = await Swal.fire({
+            icon: 'question',
+            title: `¿Abrir la revisión R${this.siguienteRevision}?`,
+            text: `Las versiones nuevas de los archivos se suben en R${this.siguienteRevision}; R${actual} queda como consulta.`,
+            showCancelButton: true,
+            confirmButtonText: `Abrir R${this.siguienteRevision}`,
+            cancelButtonText: 'Cancelar'
+        });
+        if (!r.isConfirmed) return;
+        this.iniciarRevision();
     }
 
     puedeIniciarRevision(): boolean {

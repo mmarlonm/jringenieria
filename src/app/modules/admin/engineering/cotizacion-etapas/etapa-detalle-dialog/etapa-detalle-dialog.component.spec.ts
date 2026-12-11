@@ -1,3 +1,4 @@
+import Swal from 'sweetalert2';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EtapaDetalleDialogComponent } from './etapa-detalle-dialog.component';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -610,6 +611,68 @@ describe('EtapaDetalleDialogComponent', () => {
         fixture.detectChanges();
         expect(component.revisionSeleccionadaArchivos).toBe(1);
         expect(serviceMock.archivos).toHaveBeenCalledWith(10, 1, 1);
+    });
+
+    // ───── Revisiones nuevas a mano (R2, R3…) en Archivos y evidencias ─────
+
+    async function abrirArchivos(): Promise<HTMLElement> {
+        fixture.detectChanges();
+        const pestanas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]'));
+        pestanas.find((t) => (t.textContent || '').includes('Archivos'))!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return fixture.nativeElement as HTMLElement;
+    }
+
+    function conUltimaRevision(cambios: Partial<CotizacionEtapasDetalleDto['etapas'][0]['revisiones'][0]>): void {
+        const rev = { ...mockDetalle.etapas[0].revisiones[0], ...cambios };
+        const etapa = { ...mockDetalle.etapas[0], revisiones: [rev] };
+        component.detalle = { ...mockDetalle, etapas: [etapa] };
+        component.etapaActualDto = etapa;
+        component.revisionSeleccionadaArchivos = 1;
+    }
+
+    it('Nueva_revision_abre_R2_tras_confirmar_y_queda_seleccionada', async () => {
+        const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+        const conR2: CotizacionEtapasDetalleDto = {
+            ...mockDetalle,
+            etapas: [{ ...mockDetalle.etapas[0], revisiones: [mockDetalle.etapas[0].revisiones[0], { ...mockDetalle.etapas[0].revisiones[0], numero: 2, resultado: ESTATUS_ETAPA.Pendiente }] }]
+        };
+        serviceMock.iniciarRevision.and.returnValue(of(conR2));
+        serviceMock.obtener.and.returnValue(of(conR2));
+
+        const raiz = await abrirArchivos();
+        const boton = raiz.querySelector<HTMLButtonElement>('[data-testid="btn-nueva-revision"]');
+        expect(boton).not.toBeNull();
+        expect(boton!.textContent).toContain('R2');
+        boton!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fire).toHaveBeenCalled();
+        expect(serviceMock.iniciarRevision).toHaveBeenCalledWith(10, 1);
+        expect(component.revisionSeleccionadaArchivos).toBe(2);
+    });
+
+    it('Nueva_revision_no_hace_nada_si_se_cancela', async () => {
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        const raiz = await abrirArchivos();
+        raiz.querySelector<HTMLButtonElement>('[data-testid="btn-nueva-revision"]')!.click();
+        await fixture.whenStable();
+        expect(serviceMock.iniciarRevision).not.toHaveBeenCalled();
+    });
+
+    it('Nueva_revision_no_se_ofrece_si_la_revision_esta_enviada_a_autorizar', async () => {
+        conUltimaRevision({ enviadaAutorizarFecha: '2026-12-09T10:00:00Z' } as any);
+        const raiz = await abrirArchivos();
+        expect(raiz.querySelector('[data-testid="btn-nueva-revision"]')).toBeNull();
+    });
+
+    it('Nueva_revision_no_se_ofrece_si_la_revision_ya_esta_autorizada', async () => {
+        conUltimaRevision({ resultado: ESTATUS_ETAPA.Autorizada });
+        const raiz = await abrirArchivos();
+        expect(raiz.querySelector('[data-testid="btn-nueva-revision"]')).toBeNull();
     });
 
     it('Cada_archivo_muestra_version_observacion_quien_y_cuando', async () => {

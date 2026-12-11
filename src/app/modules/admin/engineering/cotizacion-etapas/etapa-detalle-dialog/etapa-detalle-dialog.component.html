@@ -386,6 +386,18 @@
                             >
                                 R{{ r.numero }}
                             </button>
+                            <button
+                                *ngIf="puedeAbrirRevision"
+                                type="button"
+                                data-testid="btn-nueva-revision"
+                                (click)="abrirNuevaRevision()"
+                                [disabled]="guardando"
+                                [attr.aria-label]="'Abrir la revisión R' + siguienteRevision"
+                                class="ml-1 inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg border border-dashed border-primary/50 text-primary text-xs font-semibold hover:bg-primary/5 disabled:opacity-50"
+                            >
+                                <mat-icon class="icon-size-4">add</mat-icon>
+                                <span>R{{ siguienteRevision }}</span>
+                            </button>
                         </div>
 
                         <!-- Boton Subir Archivos (solo en la revisión editable) -->
