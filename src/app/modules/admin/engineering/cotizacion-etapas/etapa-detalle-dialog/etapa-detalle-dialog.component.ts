@@ -371,16 +371,25 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Abrir a mano la revisión siguiente (R2, R3…) desde «Archivos y evidencias» para subir ahí las versiones nuevas:
-     * tras un rechazo, o con la vigente abierta (ni enviada a autorizar ni autorizada). Misma regla que el API.
+     * Abrir a mano la revisión siguiente (R2, R3…) desde «Archivos y evidencias» para subir ahí las versiones nuevas,
+     * en cualquier estatus de la etapa actual salvo ya autorizada (el caso avanzó: se usa «Regresar»). Misma regla que el API.
      */
     get puedeAbrirRevision(): boolean {
-        if (this.esSoloLectura || this.etapa5PendienteDelCliente) return false;
+        if (!this.detalle || !this.etapaActualDto || this.detalle.cancelado || this.esModoConsulta) return false;
+        if (this.detalle.etapaActual !== this.etapaNumero) return false;
         const ult = this.ultimaRevision;
         if (!ult) return false;
-        if (ult.resultado === ESTATUS_ETAPA.Rechazada) return true;
-        const abierta = ult.resultado === ESTATUS_ETAPA.Pendiente || ult.resultado === ESTATUS_ETAPA.EnProceso;
-        return abierta && !ult.enviadaAutorizarFecha;
+        return this.etapaActualDto.estatus !== ESTATUS_ETAPA.Autorizada
+            && this.etapaActualDto.estatus !== ESTATUS_ETAPA.NoAplica
+            && ult.resultado !== ESTATUS_ETAPA.Autorizada;
+    }
+
+    /** Abrir otra revisión reinicia la autorización si la vigente estaba enviada, rechazada o autorizada por JR. */
+    private get abrirReiniciaAutorizacion(): boolean {
+        const ult = this.ultimaRevision;
+        return !!ult && (!!ult.enviadaAutorizarFecha
+            || ult.resultado === ESTATUS_ETAPA.AutorizadaInterna
+            || this.etapaActualDto?.estatus === ESTATUS_ETAPA.AutorizadaInterna);
     }
 
     get siguienteRevision(): number {
@@ -393,7 +402,8 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         const r = await Swal.fire({
             icon: 'question',
             title: `¿Abrir la revisión R${this.siguienteRevision}?`,
-            text: `Las versiones nuevas de los archivos se suben en R${this.siguienteRevision}; R${actual} queda como consulta.`,
+            text: `Las versiones nuevas de los archivos se suben en R${this.siguienteRevision}; R${actual} queda como consulta.`
+                + (this.abrirReiniciaAutorizacion ? ` La autorización de R${actual} se reinicia: habrá que enviar R${this.siguienteRevision} a autorizar de nuevo.` : ''),
             showCancelButton: true,
             confirmButtonText: `Abrir R${this.siguienteRevision}`,
             cancelButtonText: 'Cancelar'

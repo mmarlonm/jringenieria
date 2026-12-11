@@ -663,14 +663,31 @@ describe('EtapaDetalleDialogComponent', () => {
         expect(serviceMock.iniciarRevision).not.toHaveBeenCalled();
     });
 
-    it('Nueva_revision_no_se_ofrece_si_la_revision_esta_enviada_a_autorizar', async () => {
+    it('Nueva_revision_se_ofrece_aunque_este_enviada_a_autorizar_y_avisa_que_se_reinicia', async () => {
+        const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
         conUltimaRevision({ enviadaAutorizarFecha: '2026-12-09T10:00:00Z' } as any);
+        const raiz = await abrirArchivos();
+        raiz.querySelector<HTMLButtonElement>('[data-testid="btn-nueva-revision"]')!.click();
+        await fixture.whenStable();
+        expect((fire.calls.mostRecent().args[0] as any).text).toContain('a autorizar de nuevo');
+    });
+
+    it('Nueva_revision_se_ofrece_con_la_etapa_autorizada_por_JR_esperando_al_cliente', async () => {
+        conUltimaRevision({ resultado: ESTATUS_ETAPA.AutorizadaInterna });
+        component.etapaActualDto = { ...component.etapaActualDto!, estatus: ESTATUS_ETAPA.AutorizadaInterna };
+        const raiz = await abrirArchivos();
+        expect(raiz.querySelector('[data-testid="btn-nueva-revision"]')).not.toBeNull();
+    });
+
+    it('Nueva_revision_no_se_ofrece_con_la_etapa_autorizada', async () => {
+        conUltimaRevision({ resultado: ESTATUS_ETAPA.Autorizada });
+        component.etapaActualDto = { ...component.etapaActualDto!, estatus: ESTATUS_ETAPA.Autorizada };
         const raiz = await abrirArchivos();
         expect(raiz.querySelector('[data-testid="btn-nueva-revision"]')).toBeNull();
     });
 
-    it('Nueva_revision_no_se_ofrece_si_la_revision_ya_esta_autorizada', async () => {
-        conUltimaRevision({ resultado: ESTATUS_ETAPA.Autorizada });
+    it('Nueva_revision_no_se_ofrece_en_un_caso_cancelado', async () => {
+        component.detalle = { ...component.detalle!, cancelado: true };
         const raiz = await abrirArchivos();
         expect(raiz.querySelector('[data-testid="btn-nueva-revision"]')).toBeNull();
     });
