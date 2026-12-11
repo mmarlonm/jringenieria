@@ -1114,6 +1114,16 @@ describe('EtapaDetalleDialogComponent', () => {
             expect(component.puedeCambiarAutorizador).toBeFalse();
         });
 
+        it('Quien_levanto_el_requerimiento_puede_aunque_el_caso_quedo_a_nombre_de_quien_lo_aprobo', () => {
+            // El caso nace al aprobar el requerimiento y queda registrado a nombre de quien aprobó (7)
+            conSesion(['Usuario'], 42);
+            component.detalle = { ...mockDetalle, idUsuarioRegistro: 7, idUsuarioCreadorRequerimiento: 42 };
+            expect(component.puedeCambiarAutorizador).toBeTrue();
+
+            component.detalle = { ...mockDetalle, idUsuarioRegistro: 7, idUsuarioCreadorRequerimiento: 8 };
+            expect(component.puedeCambiarAutorizador).toBeFalse();
+        });
+
         it('Admin_siempre_puede', () => {
             conSesion(['Admin'], 88); // 88 no registró el caso pero es admin
             component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
@@ -1162,7 +1172,7 @@ describe('EtapaDetalleDialogComponent', () => {
             fixture.detectChanges();
 
             const texto = (fixture.nativeElement as HTMLElement).textContent || '';
-            expect(texto).toContain('Solo quien registró el caso o un administrador puede designar al autorizador');
+            expect(texto).toContain('Solo quien registró el caso o su requerimiento, o un administrador, puede designar al autorizador');
         });
 
         it('Error_403_muestra_el_mensaje_del_API', () => {

@@ -123,6 +123,8 @@ export interface CotizacionEtapasDetalleDto {
     fechaRequisicion?: string | null;
     /** Quien registró el caso: junto con los administradores, puede eliminarlo si se cancela. */
     idUsuarioRegistro: number;
+    /** Quien levantó el requerimiento del que nació el caso (el caso queda a nombre de quien lo aprobó). */
+    idUsuarioCreadorRequerimiento?: number | null;
     etapaActual: number;
     cancelado: boolean;
     motivoRechazo?: string | null;
