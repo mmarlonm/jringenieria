@@ -229,13 +229,14 @@ describe('EtapaDetalleDialogComponent', () => {
             conSesion([rol], 88);
             expect(component.esAdmin).withContext(rol).toBeFalse();
             expect(component.puedeAutorizarAccion).withContext(rol).toBeFalse();
-            expect(component.puedeCambiarAutorizador).withContext(rol).toBeFalse();
+            // El autorizador se designa libre (11-dic)
+            expect(component.puedeCambiarAutorizador).withContext(rol).toBeTrue();
         }
 
         conSesion(['Usuario'], 88); // 88 no es admin y no es quien registró (42)
         expect(component.esAdmin).toBeFalse();
         expect(component.puedeAutorizarAccion).toBeFalse();
-        expect(component.puedeCambiarAutorizador).toBeFalse();
+        expect(component.puedeCambiarAutorizador).toBeTrue();
     });
 
     it('quien no autoriza ve «Poner en Proceso» pero no Autorizar ni Rechazar', () => {
@@ -1094,43 +1095,32 @@ describe('EtapaDetalleDialogComponent', () => {
     });
 
     describe('Candado del autorizador (F1)', () => {
-        it('Quien_registro_el_caso_puede_cambiar_al_autorizador', () => {
-            conSesion(['Usuario'], 42); // 42 es idUsuarioRegistro
-            component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
-            expect(component.puedeCambiarAutorizador).toBeTrue();
-        });
-
-        it('Otro_usuario_no_puede_aunque_no_haya_autorizador', () => {
-            conSesion(['Usuario'], 88); // 88 no es idUsuarioRegistro
+        // Decisión del dueño (11-dic): el autorizador se designa libre; autorizar sigue siendo del designado o de un admin
+        it('Cualquier_usuario_puede_designar_al_autorizador', () => {
+            conSesion(['Usuario'], 88); // 88 no registró el caso ni su requerimiento
             component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
             component.etapaActualDto = { ...component.etapaActualDto!, autorizaUsuarioId: null };
-            expect(component.puedeCambiarAutorizador).toBeFalse();
+            expect(component.puedeCambiarAutorizador).toBeTrue();
+
+            conSesion(['Pruebas'], 6);
+            expect(component.puedeCambiarAutorizador).toBeTrue();
         });
 
-        it('El_autorizador_actual_que_no_registro_no_puede_cambiarlo', () => {
-            conSesion(['Usuario'], 99); // 99 es autorizaUsuarioId actual, pero no es idUsuarioRegistro (42)
+        it('El_autorizador_actual_puede_cambiarlo', () => {
+            conSesion(['Usuario'], 99); // 99 es el autorizador actual y no registró el caso
             component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
             component.etapaActualDto = { ...component.etapaActualDto!, autorizaUsuarioId: 99 };
-            expect(component.puedeCambiarAutorizador).toBeFalse();
+            expect(component.puedeCambiarAutorizador).toBeTrue();
         });
 
-        it('Quien_levanto_el_requerimiento_puede_aunque_el_caso_quedo_a_nombre_de_quien_lo_aprobo', () => {
-            // El caso nace al aprobar el requerimiento y queda registrado a nombre de quien aprobó (7)
-            conSesion(['Usuario'], 42);
-            component.detalle = { ...mockDetalle, idUsuarioRegistro: 7, idUsuarioCreadorRequerimiento: 42 };
-            expect(component.puedeCambiarAutorizador).toBeTrue();
-
-            component.detalle = { ...mockDetalle, idUsuarioRegistro: 7, idUsuarioCreadorRequerimiento: 8 };
-            expect(component.puedeCambiarAutorizador).toBeFalse();
-        });
-
-        it('Admin_siempre_puede', () => {
-            conSesion(['Admin'], 88); // 88 no registró el caso pero es admin
-            component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
-            expect(component.puedeCambiarAutorizador).toBeTrue();
-
-            conSesion(['pruebas'], 88); // pruebas ya no cuenta como admin en Ingeniería
-            expect(component.puedeCambiarAutorizador).toBeFalse();
+        it('Autorizar_sigue_siendo_solo_del_designado_o_admin', () => {
+            component.etapaActualDto = { ...component.etapaActualDto!, autorizaUsuarioId: 99 };
+            conSesion(['Usuario'], 88);
+            expect(component.puedeAutorizarAccion).toBeFalse();
+            conSesion(['Usuario'], 99);
+            expect(component.puedeAutorizarAccion).toBeTrue();
+            conSesion(['Admin'], 1);
+            expect(component.puedeAutorizarAccion).toBeTrue();
         });
 
         it('En_solo_lectura_nadie_puede', () => {
@@ -1166,13 +1156,15 @@ describe('EtapaDetalleDialogComponent', () => {
             expect(opciones).toContain('Carlos');
         });
 
-        it('Muestra_la_ayuda_cuando_el_campo_esta_bloqueado', () => {
-            conSesion(['Usuario'], 88); // no admin, no creador -> bloqueado
+        it('Ya_no_muestra_aviso_de_candado_ni_bloquea_el_selector', () => {
+            conSesion(['Usuario'], 88);
             component.detalle = { ...mockDetalle, idUsuarioRegistro: 42 };
+            component.cargarDetalle();
             fixture.detectChanges();
 
             const texto = (fixture.nativeElement as HTMLElement).textContent || '';
-            expect(texto).toContain('Solo quien registró el caso o su requerimiento, o un administrador, puede designar al autorizador');
+            expect(texto).not.toContain('puede designar al autorizador');
+            expect(component.form.get('autorizaUsuarioId')?.enabled).toBeTrue();
         });
 
         it('Error_403_muestra_el_mensaje_del_API', () => {

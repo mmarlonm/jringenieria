@@ -370,13 +370,9 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         return !this.esSoloLectura && !this.ultimaRevisionRechazada;
     }
 
-    /** Quien registró el caso, quien levantó su requerimiento (el caso queda a nombre de quien lo aprobó) o un admin. Misma regla que el API. */
+    /** El autorizador se designa libre (decisión del dueño, 11-dic); autorizar sigue siendo del designado o de un admin. */
     get puedeCambiarAutorizador(): boolean {
-        if (this.esSoloLectura) return false;
-        if (this.esAdmin) return true;
-        if (this.usuarioActualId == null || !this.detalle) return false;
-        return this.usuarioActualId === this.detalle.idUsuarioRegistro
-            || this.usuarioActualId === this.detalle.idUsuarioCreadorRequerimiento;
+        return !this.esSoloLectura;
     }
 
     /**
