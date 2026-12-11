@@ -400,7 +400,7 @@
                             </button>
                         </div>
 
-                        <!-- Boton Subir Archivos (solo en la revisión editable) -->
+                        <!-- Boton Subir Archivos: en cualquier revisión abierta (la misma regla que para borrar) -->
                         <div *ngIf="puedeSubirArchivoActual">
                             <input #fileInput type="file" multiple (change)="onArchivosSeleccionados($event)" class="hidden" data-testid="input-subir-archivos" />
                             <button mat-stroked-button color="primary" (click)="fileInput.click()" [disabled]="cargandoArchivos" class="gap-1 text-xs" data-testid="btn-abrir-subir-archivo">

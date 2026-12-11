@@ -918,6 +918,44 @@ describe('EtapaDetalleDialogComponent', () => {
         expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="btn-abrir-subir-archivo"]')).not.toBeNull();
     });
 
+    function conTresRevisiones(r1: number, r2: number, r3: number): void {
+        const base = mockDetalle.etapas[0].revisiones[0];
+        const etapa = {
+            ...mockDetalle.etapas[0],
+            revisiones: [
+                { ...base, numero: 1, resultado: r1 },
+                { ...base, numero: 2, resultado: r2 },
+                { ...base, numero: 3, resultado: r3 }
+            ]
+        };
+        component.detalle = { ...mockDetalle, etapas: [etapa] };
+        component.etapaActualDto = etapa;
+    }
+
+    it('Archivo_borrado_en_R2_con_R3_abierta_se_vuelve_a_subir_en_R2', async () => {
+        conTresRevisiones(ESTATUS_ETAPA.EnProceso, ESTATUS_ETAPA.EnProceso, ESTATUS_ETAPA.Pendiente);
+        component.revisionSeleccionadaArchivos = 2;
+        expect(component.puedeEliminarArchivoActual).toBeTrue();
+        expect(component.puedeSubirArchivoActual).toBeTrue();
+
+        const raiz = await abrirArchivos();
+        expect(raiz.querySelector('[data-testid="btn-abrir-subir-archivo"]')).not.toBeNull();
+    });
+
+    it('Revision_rechazada_no_deja_borrar_ni_subir', () => {
+        conTresRevisiones(ESTATUS_ETAPA.Rechazada, ESTATUS_ETAPA.EnProceso, ESTATUS_ETAPA.Pendiente);
+        component.revisionSeleccionadaArchivos = 1;
+        expect(component.puedeEliminarArchivoActual).toBeFalse();
+        expect(component.puedeSubirArchivoActual).toBeFalse();
+    });
+
+    it('Revision_autorizada_no_deja_borrar_ni_subir', () => {
+        conTresRevisiones(ESTATUS_ETAPA.Autorizada, ESTATUS_ETAPA.EnProceso, ESTATUS_ETAPA.Pendiente);
+        component.revisionSeleccionadaArchivos = 1;
+        expect(component.puedeEliminarArchivoActual).toBeFalse();
+        expect(component.puedeSubirArchivoActual).toBeFalse();
+    });
+
     // ───── F6: Regresar a una etapa anterior y breadcrumb de solo lectura ─────
 
     it('Encabezado_muestra_breadcrumb_de_las_5_etapas_con_marca_de_hecha_actual_y_futura', () => {

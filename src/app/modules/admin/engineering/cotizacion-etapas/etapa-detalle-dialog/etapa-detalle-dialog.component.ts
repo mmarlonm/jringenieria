@@ -351,7 +351,8 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         if (this.etapa5PendienteDelCliente) {
             return this.puedeRegistrarCliente && this.revisionSeleccionadaArchivos === this.ultimaRevision?.numero;
         }
-        return !this.revisionActualEstaCongelada() && this.puedeOperarAcciones && (this.revisionSeleccionadaArchivos === this.ultimaRevision?.numero);
+        // Donde se puede borrar se puede volver a subir: R2 sigue abierta aunque ya exista R3 (antes se borraba y no había cómo reponerlo)
+        return !this.revisionActualEstaCongelada() && this.puedeOperarAcciones;
     }
 
     get puedeEliminarArchivoActual(): boolean {
@@ -408,7 +409,7 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
         const r = await Swal.fire({
             icon: 'question',
             title: `¿Abrir la revisión R${this.siguienteRevision}?`,
-            text: `Las versiones nuevas de los archivos se suben en R${this.siguienteRevision}; R${actual} queda como consulta.`
+            text: `Las versiones nuevas de los archivos se suben en R${this.siguienteRevision}; R${actual} conserva los suyos.`
                 + (this.abrirReiniciaAutorizacion ? ` La autorización de R${actual} se reinicia: habrá que enviar R${this.siguienteRevision} a autorizar de nuevo.` : ''),
             showCancelButton: true,
             confirmButtonText: `Abrir R${this.siguienteRevision}`,
@@ -1121,9 +1122,11 @@ export class EtapaDetalleDialogComponent implements OnInit, OnDestroy {
             });
     }
 
+    /** Revisión de solo consulta para archivos: autorizada, autorizada por JR, rechazada (quedó como historial) o histórica. */
     revisionActualEstaCongelada(): boolean {
         const rev = this.etapaActualDto?.revisiones?.find((r) => r.numero === this.revisionSeleccionadaArchivos);
-        return !rev || rev.resultado === ESTATUS_ETAPA.Autorizada || rev.resultado === ESTATUS_ETAPA.AutorizadaInterna || rev.historica;
+        return !rev || rev.resultado === ESTATUS_ETAPA.Autorizada || rev.resultado === ESTATUS_ETAPA.AutorizadaInterna
+            || rev.resultado === ESTATUS_ETAPA.Rechazada || rev.historica;
     }
 
     cerrar(): void {
