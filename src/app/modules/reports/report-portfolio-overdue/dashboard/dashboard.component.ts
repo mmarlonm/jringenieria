@@ -2,6 +2,7 @@ import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiquet
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, sinIvaEstimado } from 'app/shared/utils/iva';
+import { ClienteCartera, OPCIONES_TOP_CLIENTES, agruparCarteraPorCliente } from './top-clientes-cartera';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -73,6 +74,9 @@ export interface CarteraVencidaDto {
     empresaOrigen?: string;
     tipoEmpresa?: number;
 }
+
+export type ColumnaCartera = 'sucursal' | 'empresa' | 'agente' | 'cliente' | 'documento' | 'fechaEmision' |
+    'fechaVencimiento' | 'dias' | 'saldoTotal' | 'pendiente' | 'moneda' | 'estatus';
 
 @Component({
     selector: 'app-report-portfolio-overdue-dashboard',
@@ -167,14 +171,61 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
      * Getter para obtener la lista filtrada reactivamente en el HTML
      */
     get detalleFiltrado(): CarteraVencidaDto[] {
-        if (!this.filtroTexto.trim()) {
-            return this.detalle;
+        let filas = this.detalle;
+        if (this.filtroTexto.trim()) {
+            const busqueda = this.filtroTexto.toLowerCase();
+            filas = filas.filter(item =>
+                item.cliente.toLowerCase().includes(busqueda) ||
+                item.rfc.toLowerCase().includes(busqueda)
+            );
         }
-        const busqueda = this.filtroTexto.toLowerCase();
-        return this.detalle.filter(item =>
-            item.cliente.toLowerCase().includes(busqueda) ||
-            item.rfc.toLowerCase().includes(busqueda)
-        );
+        const activos = (Object.keys(this.filtrosColumna) as ColumnaCartera[]).filter(k => this.filtrosColumna[k].trim());
+        if (activos.length === 0) return filas;
+        return filas.filter(row => activos.every(k =>
+            this.textoColumna(row, k).includes(this.filtrosColumna[k].trim().toLowerCase())));
+    }
+
+    /** Filtro de texto por columna de «Detalle de Facturas» (contiene, sin distinguir mayúsculas). */
+    filtrosColumna: Record<ColumnaCartera, string> = {
+        sucursal: '', empresa: '', agente: '', cliente: '', documento: '', fechaEmision: '', fechaVencimiento: '',
+        dias: '', saldoTotal: '', pendiente: '', moneda: '', estatus: ''
+    };
+
+    hayFiltrosColumna(): boolean {
+        return (Object.keys(this.filtrosColumna) as ColumnaCartera[]).some(k => this.filtrosColumna[k].trim());
+    }
+
+    limpiarFiltrosColumna(): void {
+        (Object.keys(this.filtrosColumna) as ColumnaCartera[]).forEach(k => this.filtrosColumna[k] = '');
+    }
+
+    /** Lo que se ve en pantalla en esa columna, en minúsculas, para compararlo con lo que se escribió en el filtro. */
+    private textoColumna(row: CarteraVencidaDto, col: ColumnaCartera): string {
+        const fecha = (valor: string): string => {
+            const d = new Date(valor);
+            if (!valor || isNaN(d.getTime())) return (valor ?? '').toString();
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        };
+        const monto = (conIva: number): string => {
+            const v = this.modoIva === 'con' ? conIva : sinIvaEstimado(conIva);
+            return `${v.toFixed(2)} ${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
+        let t: string;
+        switch (col) {
+            case 'sucursal': t = row.sucursal; break;
+            case 'empresa': t = row.tipoEmpresa === 2 ? 'JR Ing. Eléctrica' : 'Jesús R. Méndez'; break;
+            case 'agente': t = row.agente; break;
+            case 'cliente': t = row.cliente; break;
+            case 'documento': t = row.documento; break;
+            case 'fechaEmision': t = fecha(row.fechaEmision); break;
+            case 'fechaVencimiento': t = fecha(row.fechaVencimiento); break;
+            case 'dias': t = row.diasVencido > 0 ? String(row.diasVencido) : '-'; break;
+            case 'saldoTotal': t = monto(row.totalFactura); break;
+            case 'pendiente': t = monto(row.saldoPendiente); break;
+            case 'moneda': t = row.moneda || 'MXN'; break;
+            default: t = row.estatus;
+        }
+        return (t ?? '').toString().toLowerCase();
     }
 
     consultar(): void {
@@ -244,36 +295,72 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
         this.buildCharts();
     }
 
-    buildCharts(): void {
-        // Usamos 'detalleFiltrado' si quieres que la gráfica cambie según la búsqueda
-        // o 'detalle' si quieres que la gráfica siempre muestre el total general.
-        const top = [...this.detalle]
-            .sort((a, b) => b.saldoPendiente - a.saldoPendiente)
-            .slice(0, 5);
+    // 📊 Tops por cliente (vencida y por vencer): un registro por cliente, mayor a menor, con selector de cuántos ver.
+    readonly opcionesTopClientes = OPCIONES_TOP_CLIENTES;
+    topVencidoN = 5;
+    topPorVencerN = 5;
+    chartPorVencerOptions!: Highcharts.Options;
+    /** Alto de cada gráfica: crece con la cantidad de clientes para que las barras no se aplasten. */
+    altoVencido = 350;
+    altoPorVencer = 350;
 
-        this.chartOptions = {
+    cambiarTopClientes(): void {
+        this.buildCharts();
+    }
+
+    buildCharts(): void {
+        const vencidos = agruparCarteraPorCliente(this.detalle, 'VENCIDO', this.topVencidoN);
+        const porVencer = agruparCarteraPorCliente(this.detalle, 'POR VENCER', this.topPorVencerN);
+        this.altoVencido = this.altoGrafica(vencidos.length);
+        this.altoPorVencer = this.altoGrafica(porVencer.length);
+        this.chartOptions = this.opcionesTop(vencidos, `Top ${this.topVencidoN} clientes con mayor cartera vencida`, '#ef4444');
+        this.chartPorVencerOptions = this.opcionesTop(porVencer, `Top ${this.topPorVencerN} clientes con mayor cartera por vencer`, '#f59e0b');
+    }
+
+    private altoGrafica(clientes: number): number {
+        return Math.max(350, clientes * 34 + 120);
+    }
+
+    private opcionesTop(clientes: ClienteCartera[], titulo: string, color: string): Highcharts.Options {
+        const enModo = (conIva: number): number => this.modoIva === 'con' ? conIva : sinIvaEstimado(conIva);
+        const puntos = clientes.map(c => ({
+            name: c.cliente,
+            y: enModo(c.saldo),
+            folios: c.folios.join(', '),
+            facturas: c.folios.length
+        }));
+
+        return {
             chart: { type: 'bar', backgroundColor: 'transparent' },
-            title: { text: `Top 5 Clientes con Mayor Saldo (${this.etiquetaIva})`, style: { fontWeight: 'bold' } },
+            title: { text: `${titulo} (${this.etiquetaIva})`, style: { fontWeight: 'bold' } },
             xAxis: {
-                categories: top.map(x => x.cliente),
+                categories: puntos.map(x => x.name),
                 title: { text: null }
             },
             yAxis: {
                 title: { text: this.modoIva === 'con' ? 'Saldo Pendiente (MXN, con IVA)' : 'Saldo Pendiente (MXN, sin IVA ≈16%)' },
                 labels: { format: '${value}' }
             },
-            tooltip: { valuePrefix: '$' },
+            tooltip: {
+                useHTML: true,
+                formatter: function (this: any) {
+                    const p = this.point;
+                    const folios = p.folios as string;
+                    const etiqueta = p.facturas === 1 ? 'Folio' : `Folios (${p.facturas})`;
+                    return `<b>${p.name}</b><br/>Total: <b>$${Highcharts.numberFormat(p.y, 2)}</b><br/>${etiqueta}: ${folios}`;
+                }
+            },
             plotOptions: {
                 bar: {
                     dataLabels: { enabled: true, format: '${point.y:,.2f}' },
-                    color: '#3b82f6'
+                    color
                 }
             },
             legend: { enabled: false },
             series: [{
                 type: 'bar',
                 name: `Saldo Pendiente (${this.etiquetaIva})`,
-                data: top.map(x => this.modoIva === 'con' ? x.saldoPendiente : sinIvaEstimado(x.saldoPendiente))
+                data: puntos
             }],
             credits: { enabled: false }
         };
