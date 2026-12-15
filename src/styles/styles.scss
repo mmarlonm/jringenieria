@@ -110,7 +110,7 @@ body.is-resizing-column {
   .text-slate-800,
   .text-gray-900 {
     // los hijos de un botón con fondo blanco en modo oscuro (dark:bg-white) heredan su color oscuro
-    &:not(.text-white):not(.text-blue-500):not(.text-emerald-500):not(.text-green-600):not([class~="dark:bg-white"] *) {
+    &:not(.text-white):not(.text-blue-500):not(.text-emerald-500):not(.text-green-600):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *) {
       color: var(--fuse-text-default) !important;
     }
   }
@@ -768,5 +768,120 @@ html.dark :-webkit-full-screen,
   .select-busqueda {
     background-color: var(--fuse-bg-card, #1e293b);
     color: var(--fuse-text-default, #f1f5f9);
+  }
+}
+
+/* ----------------------------------------------------------------------------------------------------- */
+/* 🌙 MODO OSCURO: gráficas (tooltip, botón y menú de exportar) y fondos claros de Tailwind              */
+/* ----------------------------------------------------------------------------------------------------- */
+.dark {
+  // Highcharts: el cuadro del tooltip era blanco y su texto (forzado a claro) no se leía
+  .highcharts-container .highcharts-tooltip-box {
+    fill: #0f172a !important;
+    stroke: #334155 !important;
+    fill-opacity: 0.97 !important;
+  }
+
+  .highcharts-tooltip text,
+  .highcharts-tooltip tspan {
+    fill: #f8fafc !important;
+    color: #f8fafc !important;
+  }
+
+  // Botón de las tres rayas (menú de exportar) y su menú desplegable
+  .highcharts-container .highcharts-button-box {
+    fill: #1e293b !important;
+    stroke: #475569 !important;
+  }
+
+  .highcharts-container .highcharts-button:hover .highcharts-button-box {
+    fill: #334155 !important;
+  }
+
+  .highcharts-container .highcharts-button-symbol {
+    stroke: #cbd5e1 !important;
+  }
+
+  .highcharts-contextmenu .highcharts-menu {
+    background: #1e293b !important;
+    border-color: #475569 !important;
+  }
+
+  .highcharts-contextmenu .highcharts-menu-item {
+    background: #1e293b !important;
+    color: #f1f5f9 !important;
+
+    &:hover {
+      background: #334155 !important;
+    }
+  }
+
+  // Pastillas y fondos claros (bg-*-50 / bg-*-100) sin variante dark: → tinte translúcido oscuro
+  $pastillas: (
+    indigo: (99, 102, 241),
+    amber: (245, 158, 11),
+    emerald: (16, 185, 129),
+    green: (34, 197, 94),
+    red: (239, 68, 68),
+    rose: (244, 63, 94),
+    blue: (59, 130, 246),
+    sky: (14, 165, 233),
+    orange: (249, 115, 22),
+    purple: (168, 85, 247),
+    violet: (139, 92, 246),
+    teal: (20, 184, 166),
+    yellow: (234, 179, 8),
+    cyan: (6, 182, 212),
+    pink: (236, 72, 153),
+    slate: (148, 163, 184),
+    gray: (156, 163, 175)
+  );
+
+  @each $color, $rgb in $pastillas {
+    $r: nth($rgb, 1);
+    $g: nth($rgb, 2);
+    $b: nth($rgb, 3);
+
+    [class~="bg-#{$color}-50"]:not([class*="dark:bg-"]),
+    [class~="bg-#{$color}-100"]:not([class*="dark:bg-"]) {
+      background-color: rgba($r, $g, $b, 0.18) !important;
+    }
+
+    [class~="border-#{$color}-100"]:not([class*="dark:border-"]),
+    [class~="border-#{$color}-200"]:not([class*="dark:border-"]),
+    [class~="border-#{$color}-300"]:not([class*="dark:border-"]) {
+      border-color: rgba($r, $g, $b, 0.35) !important;
+    }
+  }
+
+  // Letras oscuras de color (…-600/700/800) en elementos que no son span/div/p (celdas, enlaces, botones…)
+  $letras: (
+    indigo: #a5b4fc,
+    amber: #fcd34d,
+    emerald: #6ee7b7,
+    green: #86efac,
+    red: #fca5a5,
+    rose: #fda4af,
+    blue: #93c5fd,
+    sky: #7dd3fc,
+    orange: #fdba74,
+    purple: #d8b4fe,
+    violet: #c4b5fd,
+    teal: #5eead4
+  );
+
+  @each $color, $claro in $letras {
+    [class~="text-#{$color}-600"]:not([class*="dark:text-"]):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *),
+    [class~="text-#{$color}-700"]:not([class*="dark:text-"]):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *),
+    [class~="text-#{$color}-800"]:not([class*="dark:text-"]):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *) {
+      color: $claro !important;
+    }
+  }
+
+  @each $tono in (600, 700, 800, 900) {
+    [class~="text-slate-#{$tono}"]:not([class*="dark:text-"]):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *),
+    [class~="text-gray-#{$tono}"]:not([class*="dark:text-"]):not([class~="dark:bg-white"]):not([class~="dark:bg-white"] *) {
+      color: var(--fuse-text-default) !important;
+    }
   }
 }
