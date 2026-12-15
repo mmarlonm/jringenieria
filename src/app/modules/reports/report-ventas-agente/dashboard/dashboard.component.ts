@@ -51,6 +51,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 // 🔹 Servicios y Librerías Externas
 import { ReportVentasAgenteService, Agente } from '../report-ventas-agente.service';
@@ -73,7 +74,7 @@ import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.s
         MatInputModule,
         MatDatepickerModule,
         MatNativeDateModule,
-        MatButtonModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
+        MatButtonModule, MatTooltipModule, SelectorIvaComponent, MontoIvaComponent, EtiquetaIvaComponent]
 })
 export class ReportVentasAgenteDashboardComponent implements OnInit {
 
@@ -151,6 +152,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
     cambiarModoIva(modo: ModoIva): void {
         this.modoIva = modo;
         if (!this.lastResponse) return;
+        this.calcularProgresoMetas(this.lastResponse);
         setTimeout(() => {
             const datos = this.paraGraficas(this.lastResponse);
             this.mapearGraficas(datos);
@@ -163,6 +165,8 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
 
     // 🎯 NUEVO: Variables para Metas Mensuales y Anuales (Barra Segmentada)
     public metaAnual: number = 0;
+    /** Meta anual en la base del selector (con IVA = meta × factor del periodo; sin IVA = la meta tal cual). */
+    public metaAnualMostrada: number = 0;
     public ventasAnual: number = 0;
     public porcentajeMetaAnual: number = 0;
 
@@ -285,75 +289,8 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                     this.mapearGraficas(this.paraGraficas(resp));
                     this.detalleVentas = resp.detalle;
 
-                    // 🎯 LÓGICA DE CÁLCULO DE METAS Y SEGMENTOS
-                    if (this.agenteSeleccionado !== 0) {
-
-                        // 1. Asignar Metas
-                        this.metaAnual = resp.metaAnual || 0;
-                        this.metaMes = resp.metaMes || 0;
-
-                        // 2. Asignar Ventas (Lo vendido en el periodo filtrado)
-                        if (resp.topVendedores && resp.topVendedores.length > 0) {
-                            this.ventasMes = resp.topVendedores[0].totalVendido;
-                        } else {
-                            this.ventasMes = resp.kpis?.totalVentas || 0;
-                        }
-
-                        // Asignar Ventas Acumuladas Anuales 
-                        this.ventasAnual = resp.ventasAnual || this.ventasMes;
-
-                        // 3. Cálculos de Porcentajes Globales
-                        this.porcentajeMetaMes = this.metaMes > 0 ? (this.ventasMes / this.metaMes) * 100 : 0;
-                        this.porcentajeMetaAnual = this.metaAnual > 0 ? (this.ventasAnual / this.metaAnual) * 100 : 0;
-
-                        // 4. 🌟 CREACIÓN DE SEGMENTOS PARA LA BARRA 🌟
-                        this.segmentosMeses = [];
-                        if (this.metaAnual > 0 && Array.isArray(resp.ventasPorMes)) {
-
-                            // Filtramos solo el año actual y ordenamos por mes (Ene -> Dic)
-                            const mesesActuales = resp.ventasPorMes
-                                .filter(m => m.periodo.toLowerCase() === 'actual')
-                                .sort((a, b) => a.mes - b.mes);
-
-                            const nombresMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-
-                            // Paleta de colores para diferenciar cada segmento en la barra
-                            const coloresMeses = [
-                                'bg-blue-500', 'bg-indigo-500', 'bg-purple-500',
-                                'bg-pink-500', 'bg-rose-500', 'bg-orange-500',
-                                'bg-amber-500', 'bg-yellow-500', 'bg-lime-500',
-                                'bg-green-500', 'bg-emerald-500', 'bg-teal-500'
-                            ];
-
-                            mesesActuales.forEach(mes => {
-                                // ¿Cuánto representa lo vendido de este mes en el 100% anual?
-                                const widthBarra = (mes.totalMes / this.metaAnual) * 100;
-                                // ¿Logró la meta de SU mes?
-                                const metaMesCumplida = mes.totalMes >= (mes.metaMes || 0);
-                                const porcentajeDelMes = mes.metaMes > 0 ? (mes.totalMes / mes.metaMes) * 100 : 0;
-
-                                this.segmentosMeses.push({
-                                    nombre: nombresMeses[mes.mes - 1],
-                                    mesNum: mes.mes,
-                                    totalVendido: mes.totalMes,
-                                    metaMensual: mes.metaMes || 0,
-                                    anchoPorcentaje: widthBarra, // Ancho visual en la barra total
-                                    porcentajeCumplimiento: porcentajeDelMes, // Para mostrar en el tooltip o texto
-                                    metaCumplida: metaMesCumplida, // Para pintarle una palomita verde o alertita roja
-                                    colorClass: coloresMeses[mes.mes - 1]
-                                });
-                            });
-                        }
-                    } else {
-                        // Limpiar si no hay agente seleccionado
-                        this.metaAnual = 0;
-                        this.metaMes = 0;
-                        this.ventasAnual = 0;
-                        this.ventasMes = 0;
-                        this.porcentajeMetaAnual = 0;
-                        this.porcentajeMetaMes = 0;
-                        this.segmentosMeses = [];
-                    }
+                    // 🎯 Metas y segmentos de la barra (siguen el selector con/sin IVA)
+                    this.calcularProgresoMetas(resp);
 
                     this.datosClasificacionOriginal = this.paraGraficas(resp).ventasPorClasificacion || [];
                     this.generarGraficaMarcas();
@@ -364,6 +301,76 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
                     this.resetDashboard();
                 }
             });
+    }
+
+    /**
+     * Barra de progreso anual contra la meta. Las metas están SIN IVA y el API manda las ventas CON IVA, así que
+     * el porcentaje y el ancho de los segmentos se calculan siempre en base sin IVA (como en el reporte general);
+     * los montos que se muestran sí siguen el selector (la meta se escala con el factor real del periodo).
+     */
+    private calcularProgresoMetas(resp: any): void {
+        if (this.agenteSeleccionado === 0) {
+            this.metaAnual = 0;
+            this.metaAnualMostrada = 0;
+            this.metaMes = 0;
+            this.ventasAnual = 0;
+            this.ventasMes = 0;
+            this.porcentajeMetaAnual = 0;
+            this.porcentajeMetaMes = 0;
+            this.segmentosMeses = [];
+            return;
+        }
+
+        const factor = this.factorIva || 1;
+        const escala = this.modoIva === 'con' ? 1 : 1 / factor; // monto con IVA -> monto mostrado
+        const escalaMeta = this.modoIva === 'con' ? factor : 1;  // meta sin IVA -> monto mostrado
+
+        this.metaAnual = resp.metaAnual || 0;
+        this.metaAnualMostrada = this.metaAnual * escalaMeta;
+        this.metaMes = resp.metaMes || 0;
+
+        const ventasPeriodoCon = (resp.topVendedores && resp.topVendedores.length > 0)
+            ? resp.topVendedores[0].totalVendido
+            : (resp.kpis?.totalVentas || 0);
+        const ventasAnualCon = resp.ventasAnual || ventasPeriodoCon;
+
+        this.ventasMes = ventasPeriodoCon * escala;
+        this.ventasAnual = ventasAnualCon * escala;
+
+        const ventasMesSin = ventasPeriodoCon / factor;
+        const ventasAnualSin = ventasAnualCon / factor;
+        this.porcentajeMetaMes = this.metaMes > 0 ? (ventasMesSin / this.metaMes) * 100 : 0;
+        this.porcentajeMetaAnual = this.metaAnual > 0 ? (ventasAnualSin / this.metaAnual) * 100 : 0;
+
+        this.segmentosMeses = [];
+        if (this.metaAnual > 0 && Array.isArray(resp.ventasPorMes)) {
+            const mesesActuales = resp.ventasPorMes
+                .filter(m => (m.periodo || '').toLowerCase() === 'actual')
+                .sort((a, b) => a.mes - b.mes);
+
+            const nombresMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const coloresMeses = [
+                'bg-blue-500', 'bg-indigo-500', 'bg-purple-500',
+                'bg-pink-500', 'bg-rose-500', 'bg-orange-500',
+                'bg-amber-500', 'bg-yellow-500', 'bg-lime-500',
+                'bg-green-500', 'bg-emerald-500', 'bg-teal-500'
+            ];
+
+            mesesActuales.forEach(mes => {
+                const totalSin = mes.totalMes / factor;
+                const metaMesSin = mes.metaMes || 0;
+                this.segmentosMeses.push({
+                    nombre: nombresMeses[mes.mes - 1],
+                    mesNum: mes.mes,
+                    totalVendido: mes.totalMes * escala,
+                    metaMensual: metaMesSin * escalaMeta,
+                    anchoPorcentaje: (totalSin / this.metaAnual) * 100,
+                    porcentajeCumplimiento: metaMesSin > 0 ? (totalSin / metaMesSin) * 100 : 0,
+                    metaCumplida: totalSin >= metaMesSin,
+                    colorClass: coloresMeses[mes.mes - 1]
+                });
+            });
+        }
     }
 
     private resetDashboard(): void {
@@ -393,6 +400,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
 
         // Resetear metas
         this.metaAnual = 0;
+        this.metaAnualMostrada = 0;
         this.metaMes = 0;
         this.ventasAnual = 0;
         this.ventasMes = 0;
