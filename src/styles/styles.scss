@@ -109,7 +109,8 @@ body.is-resizing-column {
   .text-main,
   .text-slate-800,
   .text-gray-900 {
-    &:not(.text-white):not(.text-blue-500):not(.text-emerald-500):not(.text-green-600) {
+    // los hijos de un botón con fondo blanco en modo oscuro (dark:bg-white) heredan su color oscuro
+    &:not(.text-white):not(.text-blue-500):not(.text-emerald-500):not(.text-green-600):not([class~="dark:bg-white"] *) {
       color: var(--fuse-text-default) !important;
     }
   }

@@ -111,8 +111,8 @@ describe('SurveysListComponent — Respuestas unificadas (Tarea C1)', () => {
         const filas = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLTableRowElement>;
         expect(filas.length).toBeGreaterThanOrEqual(2);
 
-        const celdaCal1 = filas[0].querySelectorAll('td')[5]?.textContent?.trim() || '';
-        const celdaCal2 = filas[1].querySelectorAll('td')[5]?.textContent?.trim() || '';
+        const celdaCal1 = filas[0].querySelectorAll('td')[6]?.textContent?.trim() || '';
+        const celdaCal2 = filas[1].querySelectorAll('td')[6]?.textContent?.trim() || '';
 
         expect(celdaCal1).toContain('8.5');
         expect(celdaCal2).toBe('—');
@@ -132,7 +132,7 @@ describe('SurveysListComponent — Respuestas unificadas (Tarea C1)', () => {
         expect(idFila1).toBe('#12');
         expect(idFila2).toBe('H5');
 
-        const fechaFila1 = filas[0].querySelectorAll('td')[6]?.textContent?.trim() || '';
+        const fechaFila1 = filas[0].querySelectorAll('td')[7]?.textContent?.trim() || '';
         // 2026-11-05T03:00:00Z en America/Mexico_City es 2026-11-04 21:00
         expect(fechaFila1).toContain('04/11/2026');
         expect(fechaFila1).toContain('21:00');
@@ -348,6 +348,39 @@ describe('SurveysListComponent — Respuestas unificadas (Tarea C1)', () => {
 
         component.filtroSucursalRespuesta = 3;
         expect(component.respuestasFiltradas.length).toBe(0);
+    });
+
+    it('La_tabla_de_respuestas_tiene_la_columna_Sucursal_con_el_nombre_o_guion', () => {
+        component.subTabListado = 'respuestas';
+        component.respuestasList = [
+            { ...respDinamica, id: 21, sucursal: 1 },
+            { ...respDinamica, id: 22, sucursal: 2 },
+            { ...respDinamica, id: 23, sucursal: 3 },
+            { ...respDinamica, id: 24, sucursal: null }
+        ];
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const encabezados = Array.from(el.querySelectorAll('thead th')).map(h => h.textContent!.trim());
+        expect(encabezados).toContain('Sucursal');
+        const celdas = Array.from(el.querySelectorAll('[data-testid="celda-sucursal-respuesta"]')).map(c => c.textContent!.trim());
+        expect(celdas).toEqual(['Querétaro', 'Puebla', 'Pachuca', '—']);
+    });
+
+    it('Al_elegir_una_sucursal_la_tabla_solo_muestra_sus_filas', () => {
+        component.subTabListado = 'respuestas';
+        component.respuestasList = [
+            { ...respDinamica, id: 21, sucursal: 1 },
+            { ...respDinamica, id: 22, sucursal: 2 },
+            { ...respDinamica, id: 23, sucursal: 2 }
+        ];
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        const select = el.querySelector('[data-testid="filtro-sucursal-respuestas"]') as HTMLSelectElement;
+        select.selectedIndex = 2; // Puebla
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        const celdas = Array.from(el.querySelectorAll('[data-testid="celda-sucursal-respuesta"]')).map(c => c.textContent!.trim());
+        expect(celdas).toEqual(['Puebla', 'Puebla']);
     });
 
     it('La_barra_de_respuestas_tiene_el_selector_de_sucursal', () => {

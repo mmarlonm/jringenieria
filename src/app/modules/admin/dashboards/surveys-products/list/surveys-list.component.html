@@ -492,6 +492,7 @@
                                     <th class="p-3.5">Encuesta</th>
                                     <th class="p-3.5">Cliente / Evaluador</th>
                                     <th class="p-3.5">Empresa</th>
+                                    <th class="p-3.5">Sucursal</th>
                                     <th class="p-3.5">Contacto</th>
                                     <th class="p-3.5 text-center">Calificación General</th>
                                     <th class="p-3.5">Fecha</th>
@@ -518,6 +519,7 @@
                                     </td>
                                     <td class="p-3.5 font-bold text-slate-900 dark:text-white">{{ r.nombre || 'Anónimo' }}</td>
                                     <td class="p-3.5 text-slate-600 dark:text-slate-300">{{ r.empresa || '—' }}</td>
+                                    <td class="p-3.5 text-slate-600 dark:text-slate-300" data-testid="celda-sucursal-respuesta">{{ nombreSucursalEncuesta(r.sucursal) }}</td>
                                     <td class="p-3.5 text-slate-500">
 
                                         <div>{{ r.email || '—' }}</div>
@@ -544,7 +546,7 @@
                                     </td>
                                 </tr>
                                 <tr *ngIf="respuestasFiltradas.length === 0">
-                                    <td colspan="8" class="p-8 text-center text-slate-400">
+                                    <td colspan="9" class="p-8 text-center text-slate-400">
                                         No hay respuestas registradas que coincidan con la búsqueda.
                                     </td>
                                 </tr>
