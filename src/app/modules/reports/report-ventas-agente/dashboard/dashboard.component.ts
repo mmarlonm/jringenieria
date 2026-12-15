@@ -392,7 +392,7 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
 
         this.updateFlag = true;
 
-        ['chartComparativaMes', 'chartTopProductos', 'chartTopVendedores', 'chartMarcas', 'chartLineas']
+        ['chartComparativaMes', 'chartTopProductos', 'chartTopVendedores', 'chartMarcas', 'chartLineas', 'chartTopClientes']
             .forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = '';
@@ -438,6 +438,53 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
         if (Array.isArray(data.topVendedores) && data.topVendedores.length) {
             this.graficaTopVendedores(data.topVendedores);
         }
+
+        if (Array.isArray(data.topClientes) && data.topClientes.length) {
+            this.graficaTopClientes(data.topClientes);
+        }
+    }
+
+    /** Dona de ventas por cliente: nombre, monto y participación al pasar el cursor o seleccionar un segmento. */
+    private graficaTopClientes(data: any[]): void {
+        const isDark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#FFFFFF' : '#333333';
+        const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
+        const tooltipBorder = isDark ? '#1E293B' : '#E2E8F0';
+        const ordenados = [...data].sort((a, b) => (b.totalComprado || 0) - (a.totalComprado || 0));
+
+        Highcharts.chart('chartTopClientes', {
+            chart: { type: 'pie', backgroundColor: 'transparent' },
+            title: {
+                text: 'Ventas por Cliente', align: 'center', verticalAlign: 'middle', y: 10,
+                style: { fontSize: '14px', fontWeight: '600', color: textColor }
+            },
+            tooltip: {
+                backgroundColor: tooltipBg, borderColor: tooltipBorder, borderWidth: 1,
+                style: { color: textColor },
+                headerFormat: '<span style="color:' + textColor + '; font-weight: bold;">{point.key}</span><br>',
+                pointFormat: '<span style="color:' + textColor + '">Monto: <b>${point.y:,.2f}</b></span><br>' +
+                    '<span style="color:' + textColor + '">Participación: <b>{point.percentage:.1f}%</b></span>'
+            },
+            credits: { enabled: false },
+            plotOptions: {
+                pie: {
+                    innerSize: '65%', allowPointSelect: true, borderWidth: isDark ? 2 : 1, borderColor: isDark ? '#1E293B' : '#FFFFFF',
+                    dataLabels: {
+                        enabled: true,
+                        format: '<span style="color:' + textColor + '; font-weight: bold;">{point.name} ({point.percentage:.0f}%)</span><br>' +
+                            '<span style="opacity:.6; color:' + textColor + '">${point.y:,.0f}</span>',
+                        connectorColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)',
+                        connectorPadding: 5, distance: 20,
+                        style: { fontSize: '11px', textOutline: 'none' }
+                    },
+                    states: { hover: { brightness: 0.05 } }
+                }
+            },
+            series: [{
+                name: `Ventas (${this.etiquetaIva})`, type: 'pie',
+                data: ordenados.map(x => ({ name: x.cliente, y: x.totalComprado }))
+            }]
+        });
     }
 
 
