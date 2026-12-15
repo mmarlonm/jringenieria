@@ -1,3 +1,4 @@
+import { Validators } from '@angular/forms';
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import {
   FormBuilder,
@@ -331,7 +332,8 @@ export class DetailComponent implements OnInit {
     const telefono = contacto.telefono || '';
     const empresa = contacto.empresa || '';
     const cargo = contacto.cargo || '';
-    const sucursalVal = Number(this.respuestasDinamicas['sucursal']) || this.formDinamicoConfig.sucursalId || 1;
+    // Sin dato de sucursal se manda vacío: antes se mandaba 1 y todas las respuestas salían «Querétaro».
+    const sucursalVal = Number(this.respuestasDinamicas['sucursal']) || this.formDinamicoConfig.sucursalId || null;
 
     // Calcular satisfacción general
     let sumaCalif = 0;
@@ -420,7 +422,7 @@ export class DetailComponent implements OnInit {
     this.cotizacionProductoId = cotizacionId;
 
     this.formLegacy = this.fb.group({
-      sucursal: ['1'],
+      sucursal: ['', Validators.required], // sin sucursal marcada de antemano: el cliente elige cuál le atendió
       nombre: [''],
       empresa: [''],
       email: [''],
