@@ -26,7 +26,7 @@ import {
   PasoFormularioConfig,
   FormularioProductoDto
 } from '../../admin/dashboards/surveys-products/surveys.service';
-import { extraerContacto } from './contacto-respuesta';
+import { extraerContacto, sucursalDeRespuesta } from './contacto-respuesta';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -333,7 +333,7 @@ export class DetailComponent implements OnInit {
     const empresa = contacto.empresa || '';
     const cargo = contacto.cargo || '';
     // Sin dato de sucursal se manda vacío: antes se mandaba 1 y todas las respuestas salían «Querétaro».
-    const sucursalVal = Number(this.respuestasDinamicas['sucursal']) || this.formDinamicoConfig.sucursalId || null;
+    const sucursalVal = sucursalDeRespuesta(this.camposDinamicos, this.respuestasDinamicas) ?? this.formDinamicoConfig.sucursalId ?? null;
 
     // Calcular satisfacción general
     let sumaCalif = 0;

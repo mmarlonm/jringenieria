@@ -124,3 +124,70 @@ export function extraerContacto(campos: any, respuestas: any): ContactoExtraido 
   return resultado;
 }
 
+
+/**
+ * Sucursal elegida en la pregunta «Sucursal» de una encuesta: 1 Querétaro, 2 Puebla, 3 Pachuca (Hidalgo).
+ * La pregunta guarda el texto de la opción («Pachuca»), no un número; también se acepta un 1, 2 o 3 directo.
+ * Devuelve null si la encuesta no pregunta la sucursal, no se contestó o no se reconoce.
+ */
+export function sucursalDeRespuesta(campos: any, respuestas: any): number | null {
+  const lista = listaDeCampos(campos);
+  const mapa = mapaDeRespuestas(respuestas);
+  if (!lista.length || !mapa) return null;
+
+  for (const campo of lista) {
+    if (!campo || typeof campo !== 'object' || !campo.id) continue;
+    const tipo = normalizar(campo.tipo || campo.type);
+    if (tipo === 'section' || tipo === 'matriz') continue;
+    const esDeSucursal = normalizar(String(campo.id)) === 'sucursal' || normalizar(campo.etiqueta).includes('sucursal');
+    if (!esDeSucursal) continue;
+
+    const valor = mapa[campo.id];
+    if (valor === undefined || valor === null) continue;
+    // Las opciones pueden ser textos o {valor, etiqueta}: se prueba con lo contestado y con la etiqueta de esa opción.
+    const candidatos = [String(valor)];
+    if (Array.isArray(campo.opciones)) {
+      for (const o of campo.opciones) {
+        if (o && typeof o === 'object' && String(o.valor ?? o.value ?? '') === String(valor)) {
+          candidatos.push(String(o.etiqueta ?? o.label ?? ''));
+        }
+      }
+    }
+    for (const c of candidatos) {
+      const n = numeroDeSucursal(c);
+      if (n !== null) return n;
+    }
+  }
+  return null;
+}
+
+function numeroDeSucursal(texto: string): number | null {
+  const t = normalizar(texto);
+  if (!t) return null;
+  if (/^[1-3]$/.test(t)) return Number(t);
+  if (t.includes('queretaro')) return 1;
+  if (t.includes('puebla')) return 2;
+  if (t.includes('pachuca') || t.includes('hidalgo')) return 3;
+  return null;
+}
+
+function listaDeCampos(campos: any): any[] {
+  if (Array.isArray(campos)) return campos;
+  if (typeof campos === 'string') {
+    try {
+      const p = JSON.parse(campos);
+      if (Array.isArray(p)) return p;
+      if (p && Array.isArray(p.campos)) return p.campos;
+    } catch { /* json inválido */ }
+    return [];
+  }
+  if (campos && Array.isArray(campos.campos)) return campos.campos;
+  return [];
+}
+
+function mapaDeRespuestas(respuestas: any): Record<string, any> | null {
+  if (typeof respuestas === 'string') {
+    try { return JSON.parse(respuestas); } catch { return null; }
+  }
+  return respuestas && typeof respuestas === 'object' ? respuestas : null;
+}

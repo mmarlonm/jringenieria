@@ -58,6 +58,14 @@ describe('DetailComponent — sucursal de la respuesta', () => {
     expect(sucursalEnviada()).toBe(3);
   });
 
+  it('Si_el_cliente_elige_Pachuca_en_una_pregunta_de_texto_se_guarda_3_y_no_Queretaro', () => {
+    montar({}, [{ id: 'campo_suc', tipo: 'radio', etiqueta: '¿Qué sucursal le atendió?', requerido: false, orden: 2, paso: 1, opciones: ['Querétaro', 'Puebla', 'Pachuca'] }]);
+    componente.respuestasDinamicas['campo_nombre'] = 'Ana';
+    componente.respuestasDinamicas['campo_suc'] = 'Pachuca';
+    componente.enviarDinamico();
+    expect(sucursalEnviada()).toBe(3);
+  });
+
   it('Usa_la_sucursal_que_contesto_el_cliente', () => {
     montar({}, [{ id: 'sucursal', tipo: 'select', etiqueta: 'Sucursal', requerido: false, orden: 2, paso: 1 }]);
     componente.respuestasDinamicas['campo_nombre'] = 'Ana';
