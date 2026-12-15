@@ -359,17 +359,23 @@ export class ReportVentasProductDashboardComponent implements OnInit {
         ).size;
     }
 
+    // 📊 Top de productos: dos gráficas independientes (por monto y por unidades), cada una con su selector de cuántos ver.
+    readonly opcionesTopProductos = [5, 10, 15, 20, 25, 30];
+    topMontoN = 10;
+    topPiezasN = 10;
+    altoTopMonto = 400;
+    altoTopPiezas = 400;
+
+    cambiarTopProductos(): void {
+        this.renderGraficaProductos();
+    }
+
+    private altoGrafica(n: number): number {
+        return Math.max(400, n * 32 + 120);
+    }
+
     private renderGraficaProductos(): void {
-        const container = document.getElementById('chartComparativaMes');
-        if (!container) return;
-
-        // 🔹 Detectar si estamos en Modo Oscuro
-        const isDark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
-        const textColor = isDark ? '#FFFFFF' : '#333333';
-        const secondaryTextColor = isDark ? '#FFFFFF' : '#666666'; // Gris para etiquetas
-        const gridColor = isDark ? '#334155' : '#E6E6E6'; // Color de las líneas de fondo
-
-        // 🔹 Agrupar por producto
+        // 🔹 Agrupar por producto (monto en el modo del selector de IVA; unidades tal cual)
         const map = new Map<string, { total: number, cantidad: number }>();
 
         this.detalle.forEach(r => {
@@ -379,65 +385,65 @@ export class ReportVentasProductDashboardComponent implements OnInit {
                 cantidad: current.cantidad + Number(r.cantidadVendida)
             });
         });
+        const productos = Array.from(map.entries());
 
-        // 🔹 Top 10 ordenados por Monto Total
-        const sortedData = Array.from(map.entries())
-            .sort((a, b) => b[1].total - a[1].total)
-            .slice(0, 10);
+        const porMonto = [...productos].sort((a, b) => b[1].total - a[1].total).slice(0, this.topMontoN);
+        const porPiezas = [...productos].sort((a, b) => b[1].cantidad - a[1].cantidad).slice(0, this.topPiezasN);
+        this.altoTopMonto = this.altoGrafica(porMonto.length);
+        this.altoTopPiezas = this.altoGrafica(porPiezas.length);
 
-        Highcharts.chart('chartComparativaMes', {
-            chart: {
-                type: 'column',
-                backgroundColor: 'transparent' // 👈 Importante para que use el fondo de Fuse
-            },
+        // Los contenedores cambian de alto con el número de productos: se dibuja cuando Angular ya los actualizó
+        setTimeout(() => {
+            this.dibujarTop('chartTopProductosMonto', porMonto.map(x => ({ name: x[0], y: x[1].total })),
+                `Ventas (${this.etiquetaIva})`, '${point.y:,.2f}', 'Monto: <b>${point.y:,.2f}</b>', '#3b82f6');
+            this.dibujarTop('chartTopProductosPiezas', porPiezas.map(x => ({ name: x[0], y: x[1].cantidad })),
+                'Unidades vendidas', '{point.y:,.0f} pzs', 'Unidades: <b>{point.y:,.0f} pzs</b>', '#10b981');
+        }, 0);
+    }
+
+    private dibujarTop(id: string, puntos: { name: string; y: number }[], nombreSerie: string,
+        formatoEtiqueta: string, formatoTooltip: string, color: string): void {
+        const container = document.getElementById(id);
+        if (!container) return;
+
+        // 🔹 Detectar si estamos en Modo Oscuro
+        const isDark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#FFFFFF' : '#333333';
+        const secondaryTextColor = isDark ? '#FFFFFF' : '#666666';
+        const gridColor = isDark ? '#334155' : '#E6E6E6';
+
+        Highcharts.chart(id, {
+            chart: { type: 'bar', backgroundColor: 'transparent' },
             title: { text: '' },
             xAxis: {
-                categories: sortedData.map(x => x[0]),
-                labels: {
-                    style: {
-                        fontSize: '11px',
-                        color: secondaryTextColor // 👈 Color adaptativo
-                    }
-                },
+                categories: puntos.map(x => x.name),
+                labels: { style: { fontSize: '11px', color: secondaryTextColor } },
                 lineColor: gridColor,
                 tickColor: gridColor
             },
             yAxis: {
-                gridLineColor: gridColor, // 👈 Líneas de fondo adaptativas
-                title: {
-                    text: 'Ventas',
-                    style: { color: secondaryTextColor }
-                },
-                labels: {
-                    style: { color: secondaryTextColor }
-                }
+                gridLineColor: gridColor,
+                title: { text: nombreSerie, style: { color: secondaryTextColor } },
+                labels: { style: { color: secondaryTextColor } }
             },
             tooltip: {
-                backgroundColor: isDark ? '#1E293B' : '#FFFFFF', // Fondo del tooltip
+                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
                 style: { color: textColor },
-                pointFormat: 'Monto: <b>${point.y:,.2f}</b><br/>Cantidad: <b>{point.cantidad} pzs</b>'
+                headerFormat: '<span style="font-size:11px">{point.key}</span><br/>',
+                pointFormat: formatoTooltip
             },
             series: [{
-                type: 'column',
-                name: `Ventas (${this.etiquetaIva})`,
-                data: sortedData.map(x => ({
-                    y: x[1].total,
-                    cantidad: x[1].cantidad
-                })),
+                type: 'bar',
+                name: nombreSerie,
+                color,
+                data: puntos,
                 dataLabels: {
                     enabled: true,
-                    format: '{point.cantidad} pzs',
-                    style: {
-                        fontSize: '10px',
-                        fontWeight: 'bold',
-                        textOutline: 'none',
-                        color: textColor // 👈 Texto sobre la barra adaptativo
-                    }
+                    format: formatoEtiqueta,
+                    style: { fontSize: '10px', fontWeight: 'bold', textOutline: 'none', color: textColor }
                 }
             }],
-            legend: {
-                itemStyle: { color: textColor }
-            },
+            legend: { enabled: false },
             credits: { enabled: false }
         });
     }

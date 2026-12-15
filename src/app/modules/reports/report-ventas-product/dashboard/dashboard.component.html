@@ -234,9 +234,33 @@
     </div>
 
     <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4 flex flex-col">
-        <h2 class="font-semibold mb-3 text-main">
-            Top 10 Productos <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
-        </h2>
-        <div id="chartComparativaMes" class="flex-1 w-full min-h-[400px]"></div>
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="font-semibold text-main">
+                Top productos por monto de ventas <app-etiqueta-iva [modo]="modoIva"></app-etiqueta-iva>
+            </h2>
+            <mat-form-field appearance="outline" class="w-36" subscriptSizing="dynamic">
+                <mat-label>Productos a mostrar</mat-label>
+                <mat-select [(ngModel)]="topMontoN" (selectionChange)="cambiarTopProductos()" data-testid="top-monto-n">
+                    <mat-option *ngFor="let n of opcionesTopProductos" [value]="n">Top {{ n }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+        <div id="chartTopProductosMonto" class="w-full" [style.height.px]="altoTopMonto"></div>
     </div>
+
+    <div class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="font-semibold text-main">
+                Top productos por unidades vendidas
+            </h2>
+            <mat-form-field appearance="outline" class="w-36" subscriptSizing="dynamic">
+                <mat-label>Productos a mostrar</mat-label>
+                <mat-select [(ngModel)]="topPiezasN" (selectionChange)="cambiarTopProductos()" data-testid="top-piezas-n">
+                    <mat-option *ngFor="let n of opcionesTopProductos" [value]="n">Top {{ n }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+        <div id="chartTopProductosPiezas" class="w-full" [style.height.px]="altoTopPiezas"></div>
+    </div>
+
 </div>
