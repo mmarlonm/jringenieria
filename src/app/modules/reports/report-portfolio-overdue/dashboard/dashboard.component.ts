@@ -323,6 +323,7 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
 
     private opcionesTop(clientes: ClienteCartera[], titulo: string, color: string): Highcharts.Options {
         const enModo = (conIva: number): number => this.modoIva === 'con' ? conIva : sinIvaEstimado(conIva);
+        const esOscuro = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
         const puntos = clientes.map(c => ({
             name: c.cliente,
             y: enModo(c.saldo),
@@ -343,6 +344,9 @@ export class ReportPortfolioOverdueDashboardComponent implements OnInit {
             },
             tooltip: {
                 useHTML: true,
+                backgroundColor: esOscuro ? '#0F172A' : '#FFFFFF',
+                borderColor: esOscuro ? '#334155' : '#E2E8F0',
+                style: { color: esOscuro ? '#F1F5F9' : '#333333' },
                 formatter: function (this: any) {
                     const p = this.point;
                     const folios = p.folios as string;

@@ -104,4 +104,30 @@ describe('Reporte de cartera vencida — tops por cliente y filtros por columna'
         escribir('agente', 'ana');
         expect(filas()).toBe(0);
     });
+
+    describe('modo oscuro', () => {
+        afterEach(() => document.body.classList.remove('dark'));
+
+        it('El_tooltip_de_las_graficas_tiene_fondo_oscuro', () => {
+            document.body.classList.add('dark');
+            c.buildCharts();
+            const t = c.chartOptions.tooltip as any;
+            expect(t.backgroundColor).toBe('#0F172A');
+            expect((c.chartPorVencerOptions.tooltip as any).backgroundColor).toBe('#0F172A');
+        });
+
+        it('El_tooltip_es_blanco_en_modo_claro', () => {
+            c.buildCharts();
+            expect((c.chartOptions.tooltip as any).backgroundColor).toBe('#FFFFFF');
+        });
+
+        it('Las_filas_vencidas_y_por_vencer_traen_tinte_oscuro_para_no_dejar_letras_claras_sobre_fondo_palido', () => {
+            const filasVencidas = Array.from(el().querySelectorAll('tbody tr.bg-red-50'));
+            const porVencer = Array.from(el().querySelectorAll('tbody tr.bg-amber-50'));
+            expect(filasVencidas.length).toBe(3);
+            expect(porVencer.length).toBe(2);
+            filasVencidas.forEach(f => expect(f.classList.contains('dark:bg-red-900/25')).toBeTrue());
+            porVencer.forEach(f => expect(f.classList.contains('dark:bg-amber-900/25')).toBeTrue());
+        });
+    });
 });
