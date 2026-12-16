@@ -92,7 +92,7 @@
                 <div class="text-left sm:text-right">
                     <span class="text-3xl font-black"
                         [ngClass]="{'text-indigo-600': porcentajeMetaAnual < 100, 'text-green-500': porcentajeMetaAnual >= 100}">
-                        {{ porcentajeMetaAnual | number:'1.0-1' }}%
+                        {{ porcentajeMetaAnual | number:'1.2-2' }}%
                     </span>
                 </div>
             </div>
@@ -102,7 +102,7 @@
                 <ng-container *ngFor="let seg of segmentosMeses">
                     <div class="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-1000 ease-out border-r border-white/20 last:border-0"
                         [ngClass]="seg.colorClass" [style.width.%]="seg.anchoPorcentaje"
-                        [matTooltip]="seg.nombre + ' - Vendido: ' + (seg.totalVendido | currency) + ' (' + (seg.porcentajeCumplimiento | number:'1.0-1') + '%)'">
+                        [matTooltip]="seg.nombre + ' - Vendido: ' + (seg.totalVendido | currency) + ' (' + (seg.porcentajeCumplimiento | number:'1.2-2') + '%)'">
                         <span *ngIf="seg.anchoPorcentaje > 4">{{ seg.nombre }}</span>
                     </div>
                 </ng-container>
@@ -131,12 +131,12 @@
                         </div>
                         <div class="text-xs text-gray-500">Venta: <span
                                 class="font-bold text-gray-800 dark:text-gray-200">{{ seg.totalVendido |
-                                currency:'MXN':'symbol':'1.0-0' }}</span></div>
+                                currency:'MXN':'symbol':'1.2-2' }}</span></div>
                         <div class="text-xs text-gray-500">Meta: <span>{{ seg.metaMensual |
-                                currency:'MXN':'symbol':'1.0-0' }}</span></div>
+                                currency:'MXN':'symbol':'1.2-2' }}</span></div>
                         <div class="mt-1 text-xs font-semibold"
                             [ngClass]="seg.metaCumplida ? 'text-green-600' : 'text-orange-500'">
-                            {{ seg.porcentajeCumplimiento | number:'1.0-1' }}%
+                            {{ seg.porcentajeCumplimiento | number:'1.2-2' }}%
                         </div>
                     </div>
                 </div>
@@ -182,7 +182,7 @@
                 <p class="text-xl sm:text-2xl font-bold text-green-600">
                     {{ ivaDelPeriodo | currency:'MXN' }}
                 </p>
-                <p class="text-[11px] text-gray-500 mt-0.5">Tasa efectiva {{ ((factorIva - 1) * 100) | number:'1.1-1' }}%</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">Tasa efectiva {{ ((factorIva - 1) * 100) | number:'1.2-2' }}%</p>
             </div>
 
         </div>

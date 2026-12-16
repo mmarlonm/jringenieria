@@ -129,7 +129,7 @@
                     <div class="text-left sm:text-right">
                         <span class="text-3xl font-black"
                             [ngClass]="{'text-indigo-600': porcentajeMetaGlobal < 100, 'text-green-500': porcentajeMetaGlobal >= 100}">
-                            {{ porcentajeMetaGlobal | number:'1.0-1' }}%
+                            {{ porcentajeMetaGlobal | number:'1.2-2' }}%
                         </span>
                     </div>
                 </div>
@@ -139,7 +139,7 @@
                         <div *ngFor="let seg of segmentosSucursales"
                             class="h-full flex items-center justify-center text-[11px] font-bold text-white transition-all duration-1000 ease-out border-r border-white/20 last:border-0 hover:opacity-90 cursor-pointer"
                             [style.background-color]="seg.hexColor" [style.width.%]="seg.anchoPorcentaje"
-                            [matTooltip]="seg.nombre + ' | Venta: ' + (modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency)) + ' (' + (seg.participacion | number:'1.0-1') + '% del total)'">
+                            [matTooltip]="seg.nombre + ' | Venta: ' + (modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency)) + ' (' + (seg.participacion | number:'1.2-2') + '% del total)'">
                             <span *ngIf="seg.anchoPorcentaje > 5" class="truncate px-1 drop-shadow-md">{{ seg.nombre
                                 }}</span>
                         </div>
@@ -193,7 +193,7 @@
                     </div>
                     <div class="flex items-center gap-2 text-xs font-medium mb-4">
                         <span class="px-2 py-0.5 rounded text-sky-700 dark:text-sky-200 bg-sky-100 dark:bg-sky-500/20 border border-sky-200 dark:border-sky-500/30">
-                            {{ porcentajeFisica | number:'1.0-1' }}% del total
+                            {{ porcentajeFisica | number:'1.2-2' }}% del total
                         </span>
                     </div>
 
@@ -238,7 +238,7 @@
                         </div>
                         <div class="flex items-center justify-end gap-2 text-xs font-medium mb-4">
                             <span class="px-2 py-0.5 rounded text-rose-700 dark:text-rose-200 bg-rose-100 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30">
-                                {{ porcentajeMoral | number:'1.0-1' }}% del total
+                                {{ porcentajeMoral | number:'1.2-2' }}% del total
                             </span>
                         </div>
                     </div>
@@ -289,7 +289,7 @@
                 <div class="text-left sm:text-right">
                     <span class="text-3xl font-black"
                         [ngClass]="{'text-indigo-600': porcentajeMetaAnual < 100, 'text-green-500': porcentajeMetaAnual >= 100}">
-                        {{ porcentajeMetaAnual | number:'1.0-1' }}%
+                        {{ porcentajeMetaAnual | number:'1.2-2' }}%
                     </span>
                 </div>
             </div>
@@ -300,7 +300,7 @@
                     <ng-container *ngFor="let seg of segmentosAgentes">
                         <div class="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-1000 ease-out border-r border-white/20 last:border-0 hover:opacity-90 cursor-pointer"
                             [ngClass]="seg.colorClass" [style.width.%]="seg.anchoPorcentaje"
-                            [matTooltip]="seg.nombreCompleto + ' | Venta: ' + (modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency)) + ' (' + (seg.anchoPorcentaje | number:'1.0-1') + '% de la Meta)'">
+                            [matTooltip]="seg.nombreCompleto + ' | Venta: ' + (modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency)) + ' (' + (seg.anchoPorcentaje | number:'1.2-2') + '% de la Meta)'">
                             <span *ngIf="seg.anchoPorcentaje > 4" class="truncate px-1 drop-shadow-md">{{
                                 seg.nombreCorto }}</span>
                         </div>
@@ -329,14 +329,14 @@
                         </div>
                         <div class="bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold px-1.5 py-0.5 rounded"
                             matTooltip="Aporte a la sucursal">
-                            {{ seg.porcentajeParticipacion | number:'1.0-1' }}%
+                            {{ seg.porcentajeParticipacion | number:'1.2-2' }}%
                         </div>
                     </div>
 
                     <div class="flex items-baseline gap-1.5 mb-2.5">
                         <span class="text-[10px] text-gray-400 dark:text-gray-500 font-semibold uppercase">Total:</span>
                         <span class="text-lg font-black text-gray-900 dark:text-white leading-none">
-                            {{ modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency:'MXN':'symbol':'1.0-0') }}
+                            {{ modoConcurso ? getPorcentaje(seg.totalVendido) : (seg.totalVendido | currency:'MXN':'symbol':'1.2-2') }}
                         </span>
                     </div>
 
@@ -398,7 +398,7 @@
                 <p class="text-xl sm:text-2xl font-bold text-green-600">
                     {{ modoConcurso ? getPorcentaje(ivaDelPeriodo) : (ivaDelPeriodo | currency:'MXN') }}
                 </p>
-                <p *ngIf="!modoConcurso" class="text-[11px] text-gray-500 mt-0.5">Tasa efectiva {{ ((factorIva - 1) * 100) | number:'1.1-1' }}%</p>
+                <p *ngIf="!modoConcurso" class="text-[11px] text-gray-500 mt-0.5">Tasa efectiva {{ ((factorIva - 1) * 100) | number:'1.2-2' }}%</p>
             </div>
 
         </div>

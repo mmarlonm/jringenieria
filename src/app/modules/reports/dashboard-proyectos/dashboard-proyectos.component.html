@@ -245,7 +245,7 @@
                         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Monto Total Realizadas</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{{ cotizaciones.porcentajeRealizadas || 0 }}%</span>
                     </div>
-                    <p class="text-xl font-black text-slate-800 mt-3">{{ (cotizaciones.montoTotalRealizado || 0) | currency:'MXN':'symbol':'1.0-0' }}</p>
+                    <p class="text-xl font-black text-slate-800 mt-3">{{ (cotizaciones.montoTotalRealizado || 0) | currency:'MXN':'symbol':'1.2-2' }}</p>
                     <span class="text-[10px] font-semibold text-slate-400 mt-1">{{ cotizaciones.totalRealizadas || 0 }} cotizaciones realizadas</span>
                 </div>
 
@@ -255,7 +255,7 @@
                         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Monto Total Aprobadas</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">{{ cotizaciones.porcentajeAprobadas || 0 }}%</span>
                     </div>
-                    <p class="text-xl font-black text-emerald-600 mt-3">{{ (cotizaciones.montoTotalAprobado || 0) | currency:'MXN':'symbol':'1.0-0' }}</p>
+                    <p class="text-xl font-black text-emerald-600 mt-3">{{ (cotizaciones.montoTotalAprobado || 0) | currency:'MXN':'symbol':'1.2-2' }}</p>
                     <span class="text-[10px] font-semibold text-slate-400 mt-1">{{ cotizaciones.totalAprobadas || 0 }} cotizaciones aprobadas</span>
                 </div>
 
@@ -265,7 +265,7 @@
                         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Monto Total Rechazadas</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">{{ cotizaciones.porcentajeRechazadas || 0 }}%</span>
                     </div>
-                    <p class="text-xl font-black text-rose-600 mt-3">{{ (cotizaciones.montoTotalRechazado || 0) | currency:'MXN':'symbol':'1.0-0' }}</p>
+                    <p class="text-xl font-black text-rose-600 mt-3">{{ (cotizaciones.montoTotalRechazado || 0) | currency:'MXN':'symbol':'1.2-2' }}</p>
                     <span class="text-[10px] font-semibold text-slate-400 mt-1">{{ cotizaciones.totalRechazadas || 0 }} cotizaciones rechazadas</span>
                 </div>
             </div>
@@ -434,19 +434,19 @@
                     <div class="space-y-3">
                         <div>
                             <span class="text-[10px] font-black uppercase text-slate-400">Utilidad Cotizada (Esperada)</span>
-                            <p class="text-2xl font-black text-blue-600 mt-0.5">{{ (proyectosResumen.utilidadEsperadaTotal || 0) | currency:'MXN':'symbol':'1.0-0' }}</p>
+                            <p class="text-2xl font-black text-blue-600 mt-0.5">{{ (proyectosResumen.utilidadEsperadaTotal || 0) | currency:'MXN':'symbol':'1.2-2' }}</p>
                         </div>
 
                         <div>
                             <span class="text-[10px] font-black uppercase text-slate-400">Utilidad Real Obtenida</span>
-                            <p class="text-2xl font-black text-emerald-600 mt-0.5">{{ (proyectosResumen.utilidadRealTotal || 0) | currency:'MXN':'symbol':'1.0-0' }}</p>
+                            <p class="text-2xl font-black text-emerald-600 mt-0.5">{{ (proyectosResumen.utilidadRealTotal || 0) | currency:'MXN':'symbol':'1.2-2' }}</p>
                         </div>
                     </div>
 
                     <div class="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-600">Desviación:</span>
                         <span class="text-xs font-black" [ngClass]="(proyectosResumen.utilidadRealTotal - proyectosResumen.utilidadEsperadaTotal) >= 0 ? 'text-emerald-600' : 'text-rose-600'">
-                            {{ (proyectosResumen.utilidadRealTotal - proyectosResumen.utilidadEsperadaTotal) | currency:'MXN':'symbol':'1.0-0' }}
+                            {{ (proyectosResumen.utilidadRealTotal - proyectosResumen.utilidadEsperadaTotal) | currency:'MXN':'symbol':'1.2-2' }}
                         </span>
                     </div>
                 </div>

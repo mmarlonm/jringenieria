@@ -25,7 +25,7 @@
             </div>
             <div>
                 <p class="text-[10px] uppercase font-bold text-hint">Total QRO</p>
-                <p class="text-xl font-black text-main">{{totalQRO}}</p>
+                <p class="text-xl font-black text-main">{{totalQRO | number:'1.2-2'}}</p>
             </div>
         </div>
         <div class="bg-card p-4 rounded-2xl shadow-sm border dark:border-gray-800 flex items-center gap-4">
@@ -43,7 +43,7 @@
             </div>
             <div>
                 <p class="text-[10px] uppercase font-bold text-hint">Total PUE</p>
-                <p class="text-xl font-black text-main">{{totalPUE}}</p>
+                <p class="text-xl font-black text-main">{{totalPUE | number:'1.2-2'}}</p>
             </div>
         </div>
         <div class="bg-card p-4 rounded-2xl shadow-sm border dark:border-gray-800 flex items-center gap-4">
@@ -52,7 +52,7 @@
             </div>
             <div>
                 <p class="text-[10px] uppercase font-bold text-hint">Total CIAT</p>
-                <p class="text-xl font-black text-main">{{totalCIAT}}</p>
+                <p class="text-xl font-black text-main">{{totalCIAT | number:'1.2-2'}}</p>
             </div>
         </div>
         <div class="bg-emerald-600 p-4 rounded-2xl shadow-lg shadow-emerald-100 flex items-center gap-4 text-white">
