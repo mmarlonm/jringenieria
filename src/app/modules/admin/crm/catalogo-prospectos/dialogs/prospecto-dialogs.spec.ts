@@ -58,7 +58,7 @@ describe('Catálogo de Prospectos: diálogo de la ficha', () => {
         c.form.patchValue({
             empresa: '  Industrias Norte ', nombreContacto: ' Luis ', puesto: '', telefono: ' 771 ', email: 'luis@norte.com', origen: 'Expo', nombreExpo: ' Expo Pack ',
             fechaPrimerContacto: new Date(2026, 10, 3, 23, 30), unidadNegocioInteres: 'Ingeniería', asesorUsuarioId: 3,
-            proximoSeguimiento: new Date(2026, 11, 15), observaciones: ' quiere cotizar '
+            proximoSeguimiento: new Date(2030, 11, 15), observaciones: ' quiere cotizar '
         });
 
         c.guardar();
@@ -66,7 +66,7 @@ describe('Catálogo de Prospectos: diálogo de la ficha', () => {
         expect(servicio.crear).toHaveBeenCalledWith({
             empresa: 'Industrias Norte', nombreContacto: 'Luis', puesto: null, telefono: '771', email: 'luis@norte.com', origen: 'Expo', nombreExpo: 'Expo Pack',
             fechaPrimerContacto: '2026-11-03', unidadNegocioInteres: 'Ingeniería', asesorUsuarioId: 3, observaciones: 'quiere cotizar',
-            proximoSeguimiento: '2026-12-15'
+            proximoSeguimiento: '2030-12-15'
         });
         expect(ref.close).toHaveBeenCalledWith({ id: 9 } as any);
     });
