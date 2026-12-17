@@ -98,6 +98,27 @@ export class RequerimientoConvertirCotizacionDialogComponent implements OnDestro
     return this.folioOpcional && !this.folioControl.value.trim();
   }
 
+  /**
+   * CT con un folio escrito que todavía no se busca: el botón Convertir sigue apagado (hay que elegir el documento
+   * o borrar el folio). Se avisa para que no parezca que el folio es obligatorio.
+   */
+  get avisarBuscarFolio(): boolean {
+    return this.folioOpcional
+      && !this.sinFolio
+      && this.coincidencias === null
+      && !this.buscando
+      && !this.convirtiendo
+      && !this.cotizacionExistente;
+  }
+
+  /** Borra el folio escrito para crear la cotización en el portal (solo tiene sentido en Técnico-comercial). */
+  quitarFolio(): void {
+    if (!this.folioOpcional || this.convirtiendo) {
+      return;
+    }
+    this.folioControl.setValue('');
+  }
+
   private ajustarFolioSegunTipo(): void {
     this.folioControl.setValidators(
       this.folioOpcional ? [Validators.pattern(PATRON_FOLIO)] : [Validators.required, Validators.pattern(PATRON_FOLIO)]

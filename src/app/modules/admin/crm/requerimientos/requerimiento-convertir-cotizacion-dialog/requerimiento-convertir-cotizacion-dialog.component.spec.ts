@@ -447,6 +447,67 @@ describe('RequerimientoConvertirCotizacionDialogComponent', () => {
       expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
     });
 
+    it('Con_un_folio_escrito_y_sin_buscar_avisa_como_seguir_sin_bloquear_en_silencio', () => {
+      crear(reqTecnico);
+      expect(q('aviso-buscar-folio')).toBeNull();
+
+      component.folioControl.setValue('JRPUE2611251340');
+      fixture.detectChanges();
+
+      const aviso = q('aviso-buscar-folio');
+      expect(aviso).not.toBeNull();
+      expect(aviso!.textContent).toContain('Buscar');
+      expect(aviso!.textContent).toContain('crear la cotización en el portal');
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeTrue();
+    });
+
+    it('Quitar_el_folio_desde_el_aviso_habilita_crear_la_cotizacion_en_el_portal', () => {
+      crear(reqTecnico);
+      component.folioControl.setValue('JRPUE2611251340');
+      fixture.detectChanges();
+
+      (q('btn-quitar-folio') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(component.folioControl.value).toBe('');
+      expect(q('aviso-buscar-folio')).toBeNull();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
+    });
+
+    it('Si_el_folio_no_existe_en_CONTPAQ_ofrece_crear_en_el_portal_sin_folio', () => {
+      reqService.buscarFolioContpaq.and.returnValue(of({ folio: '2611251340', coincidencias: [] } as BuscarFolioRespuesta));
+      crear(reqTecnico);
+      component.folioControl.setValue('JRPUE2611251340');
+      component.buscar();
+      fixture.detectChanges();
+
+      expect(q('sin-coincidencias')).not.toBeNull();
+      expect(q('aviso-buscar-folio')).toBeNull(); // ya se buscó: no se repite el aviso previo
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeTrue();
+
+      (q('btn-sin-folio') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(component.folioControl.value).toBe('');
+      expect(q('sin-coincidencias')).toBeNull();
+      expect((q('btn-convertir') as HTMLButtonElement).disabled).toBeFalse();
+    });
+
+    it('En_Comercial_el_folio_sigue_siendo_obligatorio_y_no_se_ofrece_quitarlo', () => {
+      reqService.buscarFolioContpaq.and.returnValue(of({ folio: '9999', coincidencias: [] } as BuscarFolioRespuesta));
+      crear(reqTecnico);
+      component.tipoControl.setValue('CS');
+      component.folioControl.setValue('9999');
+      fixture.detectChanges();
+      expect(q('aviso-buscar-folio')).toBeNull();
+
+      component.buscar();
+      fixture.detectChanges();
+
+      expect(q('sin-coincidencias')).not.toBeNull();
+      expect(q('btn-sin-folio')).toBeNull();
+    });
+
     it('El_tipo_se_elige_antes_que_el_folio', () => {
       crear(reqTecnico);
       const tipo = q('select-tipo') as HTMLElement;
