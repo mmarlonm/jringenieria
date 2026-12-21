@@ -813,12 +813,36 @@
                                       }">
                                     {{ f.estatus }}
                                 </span>
+                                <div *ngIf="f.pagoVerificado && f.estatus !== 'Cancelada'" class="mt-1 flex flex-col items-center gap-1">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800"
+                                          [matTooltip]="'Verificó ' + (f.pagoVerificadoPorNombre || '—') + (f.fechaPagoVerificado ? ' el ' + (f.fechaPagoVerificado | date:'dd/MM/yyyy HH:mm':'-0600') : '')"
+                                          data-testid="chip-pago-verificado">
+                                        <mat-icon class="icon-size-4">check_circle</mat-icon>
+                                        Pago verificado
+                                    </span>
+                                    <span *ngIf="f.estatus === 'Programada'"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800"
+                                          matTooltip="El pago ya está verificado; falta emitir la factura."
+                                          data-testid="chip-por-facturar">
+                                        <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                                        Por facturar
+                                    </span>
+                                </div>
                             </td>
                         </ng-container>
 
                         <ng-container matColumnDef="folioFactura">
                             <th mat-header-cell *matHeaderCellDef>Folio Factura</th>
-                            <td mat-cell *matCellDef="let f" class="font-mono text-xs">{{ f.folioFactura || '—' }}</td>
+                            <td mat-cell *matCellDef="let f" class="font-mono text-xs">
+                                <!-- Abre esa factura en el Reporte de ventas (todas las sucursales y ambas empresas, ese día). -->
+                                <a *ngIf="f.folioFactura; else sinFolioFactura"
+                                   [routerLink]="['/reports/report-venta']"
+                                   [queryParams]="paramsReporteVentas(f)"
+                                   class="text-primary underline"
+                                   matTooltip="Ver esta factura en el Reporte de ventas"
+                                   data-testid="link-folio-factura">{{ f.folioFactura }}</a>
+                                <ng-template #sinFolioFactura>—</ng-template>
+                            </td>
                         </ng-container>
 
                         <ng-container matColumnDef="folioContpaq">
@@ -878,37 +902,49 @@
                         <ng-container matColumnDef="acciones">
                             <th mat-header-cell *matHeaderCellDef class="text-right">Acciones</th>
                             <td mat-cell *matCellDef="let f" class="text-right">
-                                <div *ngIf="pedido.permisos?.puedeFacturar" class="flex items-center justify-end gap-1">
-                                    <button *ngIf="f.estatus === 'Programada'"
-                                            mat-stroked-button
-                                            color="primary"
-                                            class="text-xs h-8 px-2"
-                                            (click)="marcarFacturada(f)"
-                                            data-testid="btn-marcar-facturada">
-                                        Facturar
-                                    </button>
-                                    <button *ngIf="f.estatus === 'Facturada'"
-                                            mat-flat-button
-                                            class="bg-emerald-600 text-white text-xs h-8 px-2"
-                                            (click)="marcarCobrada(f)"
-                                            data-testid="btn-marcar-cobrada">
-                                        Cobrar
-                                    </button>
-                                    <button *ngIf="f.estatus !== 'Cancelada'"
-                                            mat-icon-button
-                                            matTooltip="Folio en CONTPAQi"
-                                            (click)="editarFolioContpaq(f)"
-                                            data-testid="btn-editar-folio-contpaq">
-                                        <mat-icon class="icon-size-4">edit_note</mat-icon>
-                                    </button>
-                                    <button *ngIf="f.estatus === 'Programada'"
-                                            mat-icon-button
-                                            color="warn"
-                                            matTooltip="Cancelar fila"
-                                            (click)="cancelarFacturaFila(f)"
-                                            data-testid="btn-cancelar-factura-fila">
-                                        <mat-icon class="icon-size-4">close</mat-icon>
-                                    </button>
+                                <div class="flex items-center justify-end gap-1 flex-wrap">
+                                    <!-- Verificar el depósito es un permiso aparte del de facturar. -->
+                                    <ng-container *ngIf="pedido.permisos?.puedeVerificarPago && pedidoAbierto && f.estatus !== 'Cancelada'">
+                                        <button *ngIf="!f.pagoVerificado && f.comprobantesPago?.length"
+                                                mat-flat-button
+                                                class="bg-emerald-600 text-white text-xs h-8 px-2"
+                                                (click)="verificarPago(f)"
+                                                data-testid="btn-verificar-pago">
+                                            Pago verificado
+                                        </button>
+                                        <button *ngIf="f.pagoVerificado"
+                                                mat-icon-button
+                                                matTooltip="Quitar verificación de pago"
+                                                (click)="quitarVerificacionPago(f)"
+                                                data-testid="btn-quitar-verificacion">
+                                            <mat-icon class="icon-size-4">undo</mat-icon>
+                                        </button>
+                                    </ng-container>
+                                    <ng-container *ngIf="pedido.permisos?.puedeFacturar">
+                                        <button *ngIf="f.estatus === 'Programada'"
+                                                mat-stroked-button
+                                                color="primary"
+                                                class="text-xs h-8 px-2"
+                                                (click)="marcarFacturada(f)"
+                                                data-testid="btn-marcar-facturada">
+                                            Facturar
+                                        </button>
+                                        <button *ngIf="f.estatus !== 'Cancelada'"
+                                                mat-icon-button
+                                                matTooltip="Folio en CONTPAQi"
+                                                (click)="editarFolioContpaq(f)"
+                                                data-testid="btn-editar-folio-contpaq">
+                                            <mat-icon class="icon-size-4">edit_note</mat-icon>
+                                        </button>
+                                        <button *ngIf="f.estatus === 'Programada'"
+                                                mat-icon-button
+                                                color="warn"
+                                                matTooltip="Cancelar fila"
+                                                (click)="cancelarFacturaFila(f)"
+                                                data-testid="btn-cancelar-factura-fila">
+                                            <mat-icon class="icon-size-4">close</mat-icon>
+                                        </button>
+                                    </ng-container>
                                 </div>
                             </td>
                         </ng-container>

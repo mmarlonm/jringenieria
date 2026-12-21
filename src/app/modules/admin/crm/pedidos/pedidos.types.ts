@@ -214,6 +214,11 @@ export interface FacturacionFila {
     fechaCobro?: string | null;
     /** Comprobantes de pago vigentes de esta factura. */
     comprobantesPago?: PedidoArchivoItem[];
+    /** Marca independiente del estatus: quien verifica el depósito la pone al confirmar el pago. */
+    pagoVerificado?: boolean;
+    pagoVerificadoPorNombre?: string | null;
+    /** UTC. */
+    fechaPagoVerificado?: string | null;
 }
 
 export interface PedidoFacturacionResumen {
@@ -253,6 +258,8 @@ export interface PedidoPermisos {
     puedeValidar: string[];
     puedeLiberar: boolean;
     puedeFacturar: boolean;
+    /** Tiene el permiso especial «Verificar pagos de pedidos». */
+    puedeVerificarPago?: boolean;
     puedeCerrar: boolean;
     puedeCancelar: boolean;
 }

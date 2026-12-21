@@ -865,9 +865,10 @@ export class PedidoDetalleComponent implements OnInit {
             .reduce((acc, f) => acc + (f.monto || 0), 0);
     }
 
+    /** Cobrado = pago verificado o «Cobrada» de antes (una fila cuenta una sola vez; las canceladas no). Igual que el API. */
     get facturacionCobrado(): number {
         return (this.pedido?.facturacion?.filas || [])
-            .filter((f) => f.estatus === 'Cobrada')
+            .filter((f) => f.estatus !== 'Cancelada' && (f.pagoVerificado || f.estatus === 'Cobrada'))
             .reduce((acc, f) => acc + (f.monto || 0), 0);
     }
 
@@ -1011,58 +1012,61 @@ export class PedidoDetalleComponent implements OnInit {
             });
     }
 
-    async marcarCobrada(fila: FacturacionFila, fechaDirecta?: string): Promise<void> {
-        let fecha = fechaDirecta;
+    /**
+     * Quien tiene el permiso «Verificar pagos de pedidos» confirma que el depósito del hito llegó.
+     * No cambia el estatus de la factura: se puede verificar antes o después de facturar.
+     */
+    async verificarPago(fila: FacturacionFila): Promise<void> {
+        const confirmar = await Swal.fire({
+            icon: 'question',
+            title: `¿Verificar el pago de «${fila.concepto}»?`,
+            text: 'Confirmas que el depósito ya está en el banco. Se avisará a quien hizo el pedido y a quien subió el comprobante.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, pago verificado',
+            cancelButtonText: 'No'
+        });
+        if (!confirmar.isConfirmed) return;
 
-        if (!fecha) {
-            const { value: fCobro } = await Swal.fire({
-                title: `Registrar Cobro para «${fila.concepto}»`,
-                html: `
-                    <div class="flex flex-col gap-2 text-left">
-                        <label class="text-xs font-semibold">Fecha de Cobro (requerida)</label>
-                        <input id="swal-fecha-cobro" type="date" class="swal2-input !m-0 !w-full" />
-                    </div>
-                `,
-                showCancelButton: true,
-                confirmButtonText: 'Guardar Cobro',
-                cancelButtonText: 'Cancelar',
-                preConfirm: () => {
-                    const d = (document.getElementById('swal-fecha-cobro') as HTMLInputElement)?.value;
-                    if (!d) {
-                        Swal.showValidationMessage('Debes seleccionar la fecha de cobro.');
-                        return null;
-                    }
-                    return d;
+        this._pedidosService.verificarPago(this.pedidoId, fila.id).subscribe({
+            next: (resumen) => {
+                if (this.pedido) {
+                    this.pedido.facturacion = resumen;
                 }
-            });
+                Swal.fire({ icon: 'success', title: 'Pago verificado', timer: 1500, showConfirmButton: false });
+                this._cdr.markForCheck();
+            },
+            error: (err) => {
+                const msg = err?.error?.mensaje || 'No se pudo verificar el pago.';
+                Swal.fire({ icon: 'error', title: 'Error', text: msg });
+            }
+        });
+    }
 
-            if (!fCobro) return;
-            fecha = fCobro;
-        }
+    async quitarVerificacionPago(fila: FacturacionFila): Promise<void> {
+        const confirmar = await Swal.fire({
+            icon: 'warning',
+            title: `¿Quitar la verificación de «${fila.concepto}»?`,
+            text: 'El hito volverá a quedar con el pago sin verificar.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, quitar',
+            cancelButtonText: 'No',
+            confirmButtonColor: '#dc2626'
+        });
+        if (!confirmar.isConfirmed) return;
 
-        this._pedidosService
-            .actualizarFacturacionFila(this.pedidoId, fila.id, {
-                concepto: fila.concepto,
-                fechaProgramada: fila.fechaProgramada,
-                monto: fila.monto,
-                estatus: 'Cobrada',
-                folioFactura: fila.folioFactura,
-                fechaFactura: fila.fechaFactura,
-                fechaCobro: fecha
-            })
-            .subscribe({
-                next: (resumen) => {
-                    if (this.pedido) {
-                        this.pedido.facturacion = resumen;
-                    }
-                    Swal.fire({ icon: 'success', title: 'Cobro registrado', timer: 1500, showConfirmButton: false });
-                    this._cdr.markForCheck();
-                },
-                error: (err) => {
-                    const msg = err?.error?.mensaje || 'No se pudo registrar el cobro.';
-                    Swal.fire({ icon: 'error', title: 'Error', text: msg });
+        this._pedidosService.quitarVerificacionPago(this.pedidoId, fila.id).subscribe({
+            next: (resumen) => {
+                if (this.pedido) {
+                    this.pedido.facturacion = resumen;
                 }
-            });
+                Swal.fire({ icon: 'info', title: 'Verificación quitada', timer: 1500, showConfirmButton: false });
+                this._cdr.markForCheck();
+            },
+            error: (err) => {
+                const msg = err?.error?.mensaje || 'No se pudo quitar la verificación.';
+                Swal.fire({ icon: 'error', title: 'Error', text: msg });
+            }
+        });
     }
 
     /** Cambia solo el folio de CONTPAQi de una factura (en cualquier estatus menos Cancelada); vacío lo borra. */
@@ -1103,6 +1107,14 @@ export class PedidoDetalleComponent implements OnInit {
                     Swal.fire({ icon: 'error', title: 'Error', text: msg });
                 }
             });
+    }
+
+    /** Parámetros con los que el Reporte de ventas abre esta factura: el folio y el día de la factura (solo la fecha, en UTC como se muestra). */
+    paramsReporteVentas(fila: FacturacionFila): { folio: string; fecha?: string } {
+        const params: { folio: string; fecha?: string } = { folio: (fila.folioFactura || '').trim() };
+        const dia = (fila.fechaFactura || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dia)) params.fecha = dia;
+        return params;
     }
 
     get pedidoAbierto(): boolean {

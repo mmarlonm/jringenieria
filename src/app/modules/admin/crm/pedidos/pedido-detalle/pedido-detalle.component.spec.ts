@@ -120,6 +120,8 @@ describe('PedidoDetalleComponent (F3)', () => {
             'liberar',
             'programarFacturacion',
             'actualizarFacturacionFila',
+            'verificarPago',
+            'quitarVerificacionPago',
             'obtenerBitacora',
             'agregarBitacora',
             'iniciarEjecucion',
@@ -866,24 +868,8 @@ describe('PedidoDetalleComponent (F3)', () => {
             })
         );
         expect(component.pedido!.facturacion.filas[2].estatus).toBe('Facturada');
-
-        // Transición: Facturada -> Cobrada (marcarCobrada)
-        pedidosServiceSpy.actualizarFacturacionFila.and.returnValue(
-            of(resumenTras((f) => (f.id === 2 ? { ...f, estatus: 'Cobrada', fechaCobro: '2026-12-10' } : f)))
-        );
-        component.marcarCobrada(component.pedido!.facturacion.filas[1], '2026-12-10');
-        tick();
-        flush();
-
-        expect(pedidosServiceSpy.actualizarFacturacionFila).toHaveBeenCalledWith(
-            10,
-            2,
-            jasmine.objectContaining({
-                estatus: 'Cobrada',
-                fechaCobro: '2026-12-10'
-            })
-        );
-        expect(component.pedido!.facturacion.filas[1].estatus).toBe('Cobrada');
+        // «Cobrar» ya no existe: el cobro se confirma con «Pago verificado» (ver más abajo).
+        expect((component as any).marcarCobrada).toBeUndefined();
     }));
 
     it('Programar_factura_reemplaza_el_resumen_con_el_del_API_y_no_agrega_una_fila_fantasma', fakeAsync(() => {
@@ -915,6 +901,196 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(component.facturacionPendientePorProgramar).toBe(300);
         expect(component.nuevaFacturacionConcepto).toBe('');
     }));
+
+    describe('Pago verificado de los hitos de facturación', () => {
+        const comprobante = (): any => ({
+            id: 77, tipo: 'ComprobantePago', tipoNombre: 'Comprobante de pago o anticipo', nombreOriginal: 'spei.pdf',
+            tamanoBytes: 1024, contentType: 'application/pdf', subidoPorNombre: 'Ana', fechaSubida: '2026-12-21T17:00:00Z',
+            activo: true, facturacionId: 1
+        });
+        const hito = (extra: any = {}): any => ({
+            id: 1, concepto: 'Anticipo', fechaProgramada: '2026-12-01', monto: 400, estatus: 'Programada',
+            comprobantesPago: [comprobante()], pagoVerificado: false, ...extra
+        });
+        const resumen = (filas: any[]): any => ({ programado: 0, facturado: 0, cobrado: 0, pendientePorProgramar: 0, filas });
+
+        /** Abre el pedido en la pestaña de Facturación con estos hitos y estos permisos. */
+        const montar = (filas: any[], permisos: any, estatus = 'Liberado'): HTMLElement => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(of({
+                ...mockPedido,
+                estatus,
+                facturacion: resumen(filas),
+                permisos: { ...mockPedido.permisos, puedeFacturar: false, puedeVerificarPago: false, ...permisos }
+            } as any));
+            component.ngOnInit();
+            tick();
+            component.selectedTabIndex = 4; // Facturación
+            fixture.detectChanges();
+            flush();
+            return fixture.nativeElement as HTMLElement;
+        };
+        const q = (el: HTMLElement, id: string) => el.querySelectorAll(`[data-testid="${id}"]`);
+
+        it('Verificar_pago_confirma_lo_manda_al_API_y_reemplaza_el_resumen', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = hito();
+            component.pedido!.facturacion = resumen([f]);
+            const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+            pedidosServiceSpy.verificarPago.and.returnValue(of(resumen([{ ...f, pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen' }])));
+
+            component.verificarPago(f);
+            tick();
+            flush();
+
+            expect(fire.calls.first().args[0]).toEqual(jasmine.objectContaining({ icon: 'question', showCancelButton: true }));
+            expect(pedidosServiceSpy.verificarPago).toHaveBeenCalledWith(10, 1);
+            expect(component.pedido!.facturacion.filas[0].pagoVerificado).toBeTrue();
+            expect(component.pedido!.facturacion.filas[0].pagoVerificadoPorNombre).toBe('Carmen');
+        }));
+
+        it('Verificar_pago_si_se_cancela_el_cuadro_no_manda_nada', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = hito();
+            component.pedido!.facturacion = resumen([f]);
+            spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: false } as any));
+
+            component.verificarPago(f);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.verificarPago).not.toHaveBeenCalled();
+            expect(component.pedido!.facturacion.filas[0].pagoVerificado).toBeFalse();
+        }));
+
+        it('Verificar_pago_con_error_del_API_muestra_el_mensaje_y_no_marca_nada', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = hito();
+            component.pedido!.facturacion = resumen([f]);
+            const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+            pedidosServiceSpy.verificarPago.and.returnValue(throwError(() => ({ error: { mensaje: 'El pago de este hito ya está verificado.' } })));
+
+            component.verificarPago(f);
+            tick();
+            flush();
+
+            expect(fire).toHaveBeenCalledWith(jasmine.objectContaining({ icon: 'error', text: 'El pago de este hito ya está verificado.' }));
+            expect(component.pedido!.facturacion.filas[0].pagoVerificado).toBeFalse();
+        }));
+
+        it('Quitar_la_verificacion_confirma_y_reemplaza_el_resumen', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = hito({ pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen' });
+            component.pedido!.facturacion = resumen([f]);
+            const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+            pedidosServiceSpy.quitarVerificacionPago.and.returnValue(of(resumen([{ ...f, pagoVerificado: false, pagoVerificadoPorNombre: null }])));
+
+            component.quitarVerificacionPago(f);
+            tick();
+            flush();
+
+            expect(fire.calls.first().args[0]).toEqual(jasmine.objectContaining({ icon: 'warning', showCancelButton: true }));
+            expect(pedidosServiceSpy.quitarVerificacionPago).toHaveBeenCalledWith(10, 1);
+            expect(component.pedido!.facturacion.filas[0].pagoVerificado).toBeFalse();
+        }));
+
+        it('Quitar_la_verificacion_si_se_cancela_el_cuadro_no_manda_nada', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            const f = hito({ pagoVerificado: true });
+            component.pedido!.facturacion = resumen([f]);
+            spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: false } as any));
+
+            component.quitarVerificacionPago(f);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.quitarVerificacionPago).not.toHaveBeenCalled();
+        }));
+
+        it('El_cobrado_cuenta_pagos_verificados_y_cobradas_sin_duplicar_ni_contar_canceladas', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+            component.pedido!.facturacion = resumen([
+                hito({ id: 1, monto: 300, pagoVerificado: true }),                         // verificado y aún Programada
+                hito({ id: 2, monto: 200, estatus: 'Cobrada', pagoVerificado: true }),      // histórico + verificado: una sola vez
+                hito({ id: 3, monto: 50, estatus: 'Cobrada' }),                             // histórico
+                hito({ id: 4, monto: 70, estatus: 'Facturada' }),                           // ni verificado ni cobrado
+                hito({ id: 5, monto: 900, estatus: 'Cancelada', pagoVerificado: true })     // cancelado: no cuenta
+            ]);
+
+            expect(component.facturacionCobrado).toBe(550);
+        }));
+
+        it('Quien_verifica_ve_el_boton_solo_en_hitos_con_comprobante_y_sin_verificar', fakeAsync(() => {
+            const el = montar([
+                hito({ id: 1 }),                                                          // con comprobante, sin verificar → botón
+                hito({ id: 2, comprobantesPago: [] }),                                    // sin comprobante → no hay qué verificar
+                hito({ id: 3, pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen' }), // ya verificado → solo «quitar»
+                hito({ id: 4, estatus: 'Cancelada' })                                     // cancelado → nada
+            ], { puedeVerificarPago: true });
+
+            expect(q(el, 'btn-verificar-pago').length).toBe(1);
+            expect(q(el, 'btn-quitar-verificacion').length).toBe(1);
+        }));
+
+        it('Sin_el_permiso_no_hay_botones_de_verificacion_y_Cobrar_ya_no_existe', fakeAsync(() => {
+            const el = montar([
+                hito({ id: 1, estatus: 'Facturada', folioFactura: 'FJRQ 940', fechaFactura: '2026-12-21' }),
+                hito({ id: 2, pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen' })
+            ], { puedeFacturar: true, puedeVerificarPago: false });
+
+            expect(q(el, 'btn-verificar-pago').length).toBe(0);
+            expect(q(el, 'btn-quitar-verificacion').length).toBe(0);
+            expect(q(el, 'btn-marcar-cobrada').length).toBe(0);
+        }));
+
+        it('Un_pedido_cerrado_no_ofrece_verificar_ni_quitar', fakeAsync(() => {
+            const el = montar([hito({ id: 1 }), hito({ id: 2, pagoVerificado: true })], { puedeVerificarPago: true }, 'Cerrado');
+
+            expect(q(el, 'btn-verificar-pago').length).toBe(0);
+            expect(q(el, 'btn-quitar-verificacion').length).toBe(0);
+        }));
+
+        it('El_folio_de_la_factura_lleva_al_Reporte_de_ventas_con_el_folio_y_el_dia_de_la_factura', fakeAsync(() => {
+            const el = montar([
+                hito({ id: 1, estatus: 'Facturada', folioFactura: 'FJRQ 940', fechaFactura: '2026-12-21T00:00:00Z' }),
+                hito({ id: 2, estatus: 'Facturada', folioFactura: 'FJRQ0000000941' }), // sin fecha: solo el folio
+                hito({ id: 3 })                                                         // sin folio: no hay a dónde ir
+            ], {});
+
+            const enlaces = Array.from(q(el, 'link-folio-factura')) as HTMLAnchorElement[];
+            expect(enlaces.length).toBe(2);
+            expect(enlaces[0].textContent!.trim()).toBe('FJRQ 940');
+            const url0 = new URL(enlaces[0].getAttribute('href')!, 'http://localhost');
+            expect(url0.pathname).toBe('/reports/report-venta');
+            expect(url0.searchParams.get('folio')).toBe('FJRQ 940');
+            expect(url0.searchParams.get('fecha')).toBe('2026-12-21');
+            const url1 = new URL(enlaces[1].getAttribute('href')!, 'http://localhost');
+            expect(url1.searchParams.get('folio')).toBe('FJRQ0000000941');
+            expect(url1.searchParams.has('fecha')).toBeFalse();
+        }));
+
+        it('Un_hito_verificado_muestra_la_etiqueta_y_Por_facturar_solo_si_sigue_programado', fakeAsync(() => {
+            const el = montar([
+                hito({ id: 1, pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen', fechaPagoVerificado: '2026-12-21T17:30:00Z' }),
+                hito({ id: 2, estatus: 'Facturada', pagoVerificado: true, pagoVerificadoPorNombre: 'Carmen', fechaPagoVerificado: '2026-12-21T17:30:00Z' }),
+                hito({ id: 3 })
+            ], {});
+
+            expect(q(el, 'chip-pago-verificado').length).toBe(2);
+            expect(q(el, 'chip-por-facturar').length).toBe(1); // solo el verificado que sigue Programada
+        }));
+    });
 
     describe('Folio de CONTPAQi y comprobante de pago de la factura', () => {
         const fila = (extra: any = {}): any => ({

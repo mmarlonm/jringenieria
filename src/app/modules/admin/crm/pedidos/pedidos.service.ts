@@ -217,6 +217,15 @@ export class PedidosService {
         return this._http.put<PedidoFacturacionResumen>(`${this.baseUrl}/${id}/facturacion/${filaId}`, dto);
     }
 
+    /** Marca el pago de un hito como verificado (permiso «Verificar pagos de pedidos»). */
+    verificarPago(id: number, filaId: number): Observable<PedidoFacturacionResumen> {
+        return this._http.post<PedidoFacturacionResumen>(`${this.baseUrl}/${id}/facturacion/${filaId}/verificar-pago`, {});
+    }
+
+    quitarVerificacionPago(id: number, filaId: number): Observable<PedidoFacturacionResumen> {
+        return this._http.delete<PedidoFacturacionResumen>(`${this.baseUrl}/${id}/facturacion/${filaId}/verificar-pago`);
+    }
+
     obtenerModificaciones(id: number): Observable<PedidoModificacionItem[]> {
         return this._http.get<PedidoModificacionItem[]>(`${this.baseUrl}/${id}/modificaciones`);
     }
