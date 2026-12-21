@@ -782,6 +782,32 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(pedidosServiceSpy.descargarCotizacionArchivo).toHaveBeenCalledWith(10, 501);
     }));
 
+    it('Selector_de_archivo_del_expediente_muestra_el_nombre_abre_el_explorador_y_permite_repetir', fakeAsync(() => {
+        component.ngOnInit();
+        tick();
+        component.selectedTabIndex = 3; // Expediente documental
+        fixture.detectChanges();
+        flush();
+
+        const el = fixture.nativeElement as HTMLElement;
+        const nombre = () => el.querySelector('[data-testid="nombre-archivo"]')!.textContent!.trim();
+        expect(nombre()).toBe('Sin archivo seleccionado');
+
+        const input = el.querySelector('[data-testid="input-archivo"]') as HTMLInputElement;
+        const abrir = spyOn(input, 'click');
+        (el.querySelector('[data-testid="btn-elegir-archivo"]') as HTMLButtonElement).click();
+        expect(abrir).toHaveBeenCalled();
+
+        const elegido = { files: [new File(['x'], 'orden-compra.pdf')], value: 'C:\\fakepath\\orden-compra.pdf' } as any;
+        component.onArchivoSeleccionado({ target: elegido });
+        fixture.detectChanges();
+        flush();
+
+        expect(nombre()).toBe('orden-compra.pdf');
+        expect(component.archivoSeleccionado!.name).toBe('orden-compra.pdf');
+        expect(elegido.value).toBe(''); // así, tras subirlo, volver a elegir el mismo archivo sí dispara el cambio
+    }));
+
     // ==================== TAREA F5: FACTURACIÓN, SEGUIMIENTO, MODIFICACIONES Y CIERRE ====================
 
     it('Facturacion_calcula_resumen_y_valida_reglas_de_estatus', fakeAsync(() => {

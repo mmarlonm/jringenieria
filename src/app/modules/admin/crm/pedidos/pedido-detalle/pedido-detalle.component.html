@@ -453,38 +453,41 @@
                         <mat-icon class="text-primary">cloud_upload</mat-icon>
                         Adjuntar documento al expediente
                     </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <mat-form-field appearance="outline" class="w-full">
+                    <!-- Todas las columnas empiezan arriba y miden 56 px (sin el hueco de mensajes de los campos; Fuse fija los botones en 40 px). -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+                        <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
                             <mat-label>Tipo de Archivo</mat-label>
                             <mat-select [(ngModel)]="tipoArchivoSeleccionado" data-testid="select-tipo-archivo">
                                 <mat-option *ngFor="let t of catalogos?.tiposArchivo" [value]="t.codigo">{{ t.nombre }}</mat-option>
                             </mat-select>
                         </mat-form-field>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-1">Seleccionar archivo</label>
-                            <input type="file"
-                                   (change)="onArchivoSeleccionado($event)"
-                                   class="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:opacity-90 cursor-pointer"
-                                   data-testid="input-archivo" />
+                        <div class="flex h-14 min-w-0 items-center gap-2 rounded-md border border-gray-300 bg-white px-2 shadow-sm dark:border-gray-500 dark:bg-black dark:bg-opacity-5"
+                             data-testid="caja-archivo">
+                            <input #archivoExpediente type="file" class="hidden" (change)="onArchivoSeleccionado($event)" data-testid="input-archivo" />
+                            <button type="button" mat-stroked-button class="shrink-0" (click)="archivoExpediente.click()" data-testid="btn-elegir-archivo">
+                                <mat-icon class="mr-1 icon-size-5">attach_file</mat-icon>
+                                Elegir archivo
+                            </button>
+                            <span class="truncate text-sm text-gray-500" [title]="archivoSeleccionado?.name || ''" data-testid="nombre-archivo">
+                                {{ archivoSeleccionado?.name || 'Sin archivo seleccionado' }}
+                            </span>
                         </div>
 
-                        <mat-form-field appearance="outline" class="w-full">
+                        <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
                             <mat-label>Comentario (opcional)</mat-label>
                             <input matInput [(ngModel)]="comentarioArchivo" placeholder="Notas sobre el documento..." data-testid="input-comentario-archivo" />
                         </mat-form-field>
 
-                        <div class="pb-5">
-                            <button mat-flat-button
-                                    color="primary"
-                                    class="w-full h-11"
-                                    (click)="subirArchivo()"
-                                    [disabled]="!archivoSeleccionado || subiendoArchivo"
-                                    data-testid="btn-subir-archivo">
-                                <mat-icon class="mr-1">upload</mat-icon>
-                                Subir archivo
-                            </button>
-                        </div>
+                        <button mat-flat-button
+                                color="primary"
+                                class="w-full !h-14 !min-h-[3.5rem] !max-h-[3.5rem] !rounded-md"
+                                (click)="subirArchivo()"
+                                [disabled]="!archivoSeleccionado || subiendoArchivo"
+                                data-testid="btn-subir-archivo">
+                            <mat-icon class="mr-1">upload</mat-icon>
+                            Subir archivo
+                        </button>
                     </div>
                 </div>
 
@@ -742,23 +745,23 @@
                         <mat-icon class="text-primary">post_add</mat-icon>
                         Programar nuevo hito de facturación
                     </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <mat-form-field appearance="outline" class="w-full md:col-span-2">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+                        <mat-form-field appearance="outline" class="w-full md:col-span-2" subscriptSizing="dynamic">
                             <mat-label>Concepto del Hito / Entrega</mat-label>
                             <input matInput [(ngModel)]="nuevaFacturacionConcepto" placeholder="Anticipo 50% / Entrega de tableros..." data-testid="input-factura-concepto" />
                         </mat-form-field>
 
-                        <mat-form-field appearance="outline" class="w-full">
+                        <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
                             <mat-label>Fecha Programada</mat-label>
                             <input matInput type="date" [(ngModel)]="nuevaFacturacionFecha" data-testid="input-factura-fecha" />
                         </mat-form-field>
 
-                        <mat-form-field appearance="outline" class="w-full">
+                        <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
                             <mat-label>Monto</mat-label>
                             <input matInput type="number" [(ngModel)]="nuevaFacturacionMonto" placeholder="0.00" data-testid="input-factura-monto" />
                         </mat-form-field>
 
-                        <mat-form-field appearance="outline" class="w-full md:col-span-2">
+                        <mat-form-field appearance="outline" class="w-full md:col-span-2" subscriptSizing="dynamic">
                             <mat-label>Folio en CONTPAQi (opcional)</mat-label>
                             <input matInput maxlength="50" [(ngModel)]="nuevaFacturacionFolioContpaq" placeholder="Si ya la capturaste en CONTPAQi" data-testid="input-factura-folio-contpaq" />
                         </mat-form-field>
@@ -766,6 +769,7 @@
                         <div class="md:col-span-2 flex justify-end">
                             <button mat-flat-button
                                     color="primary"
+                                    class="!h-14 !min-h-[3.5rem] !max-h-[3.5rem] !rounded-md !px-6"
                                     (click)="programarFactura()"
                                     [disabled]="programandoFactura"
                                     data-testid="btn-programar-factura">
@@ -1036,7 +1040,7 @@
                         Registrar evento, avance u observación
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-                        <mat-form-field appearance="outline" class="w-full">
+                        <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
                             <mat-label>Tipo de Evento</mat-label>
                             <mat-select [(ngModel)]="nuevaBitacoraTipo" data-testid="select-tipo-bitacora">
                                 <mat-option value="Observacion">Observación</mat-option>
@@ -1045,15 +1049,15 @@
                             </mat-select>
                         </mat-form-field>
 
-                        <mat-form-field appearance="outline" class="w-full md:col-span-2">
+                        <mat-form-field appearance="outline" class="w-full md:col-span-2" subscriptSizing="dynamic">
                             <mat-label>Descripción / Detalle</mat-label>
-                            <textarea matInput [(ngModel)]="nuevaBitacoraTexto" rows="2" placeholder="Detalles del seguimiento..." data-testid="input-texto-bitacora"></textarea>
+                            <textarea matInput [(ngModel)]="nuevaBitacoraTexto" rows="1" placeholder="Detalles del seguimiento..." data-testid="input-texto-bitacora"></textarea>
                         </mat-form-field>
 
-                        <div class="pt-2">
+                        <div>
                             <button mat-flat-button
                                     color="primary"
-                                    class="w-full h-11"
+                                    class="w-full !h-14 !min-h-[3.5rem] !max-h-[3.5rem] !rounded-md"
                                     (click)="agregarNotaBitacora()"
                                     [disabled]="guardandoBitacora"
                                     data-testid="btn-agregar-bitacora">
@@ -1145,11 +1149,11 @@
                             <input matInput [(ngModel)]="nuevaModImpactoTecnico" placeholder="Detalles de ingeniería o tiempos..." data-testid="input-mod-impacto-tecnico" />
                         </mat-form-field>
 
-                        <div class="flex items-center gap-4">
+                        <div class="flex h-14 items-center gap-4 self-start">
                             <mat-checkbox [(ngModel)]="nuevaModRequiereCotizacion" data-testid="chk-mod-cotizacion">
                                 Requiere actualizar cotización
                             </mat-checkbox>
-                            <mat-form-field *ngIf="nuevaModRequiereCotizacion" appearance="outline" class="w-36">
+                            <mat-form-field *ngIf="nuevaModRequiereCotizacion" appearance="outline" class="w-36" subscriptSizing="dynamic">
                                 <mat-label>Folio COT</mat-label>
                                 <input matInput [(ngModel)]="nuevaModCotizacionFolio" placeholder="COT-..." data-testid="input-mod-cot-folio" />
                             </mat-form-field>

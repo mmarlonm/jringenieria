@@ -596,6 +596,8 @@ export class PedidoDetalleComponent implements OnInit {
         const file = event?.target?.files?.[0];
         if (file) {
             this.archivoSeleccionado = file;
+            // Se limpia el control: el archivo ya está guardado, y así volver a elegir el mismo sí dispara el cambio.
+            event.target.value = '';
         }
     }
 
