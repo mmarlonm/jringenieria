@@ -18,7 +18,7 @@ describe('Reportes con y sin IVA', () => {
         };
 
         beforeEach(() => {
-            c = new ReportVentasDashboardComponent(null!, null!, null!, null!, null!, null!);
+            c = new ReportVentasDashboardComponent(null!, null!, null!, null!, null!, null!, null!);
             (c as any).lastResponse = resp;
             c.kpis.totalVentas = 1160;
             c.kpis.utilidadBruta = 1000;

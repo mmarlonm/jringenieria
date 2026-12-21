@@ -1,10 +1,11 @@
 import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { desgloseVentasPorSucursal } from './desglose-sucursal';
+import { encontrarFilaPorFolio, rangoAlrededorDe } from './folio-factura';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
 import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -355,9 +356,13 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
 
     public isLoadingIA = false; // Bandera para mostrar spinner en el botón de IA
 
+    /** Folio de una factura de Pedidos que hay que abrir en cuanto llegue el reporte (viene en la URL). */
+    private folioPorAbrir: string | null = null;
+
     constructor(
         private reportVentasService: ReportVentasService,
         private router: Router,
+        private route: ActivatedRoute,
         private dialog: MatDialog,
         private snackBar: MatSnackBar,
         private _excelService: CommonExcelExportService,
@@ -373,7 +378,52 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.verificarRoles();
+        this.prepararBusquedaDeFactura();
         this.consultar();
+    }
+
+    /**
+     * Llegada desde el folio de una factura en Pedidos (?folio=…&fecha=…): se busca en todas las sucursales y en ambas
+     * empresas, unos días alrededor de la fecha de la factura. Quien solo ve su sucursal la conserva.
+     */
+    private prepararBusquedaDeFactura(): void {
+        const params = this.route.snapshot?.queryParamMap;
+        const folio = (params?.get('folio') || '').trim();
+        if (!folio) return;
+
+        this.folioPorAbrir = folio;
+        this.esMoral = '3';
+        if (this.sucursalesDisponibles.some((s) => s.value === 'TODAS')) {
+            this.sucursal = 'TODAS';
+        }
+        const rango = rangoAlrededorDe(params?.get('fecha'));
+        if (rango) {
+            this.fechaInicio = rango.inicio;
+            this.fechaFin = rango.fin;
+        }
+    }
+
+    /** Abre el detalle de la factura pedida en la URL, o dice con claridad dónde buscó si no la encuentra. */
+    private abrirFolioPendiente(): void {
+        const folio = this.folioPorAbrir;
+        if (!folio) return;
+        this.folioPorAbrir = null;
+
+        const fila = encontrarFilaPorFolio(this.detalleVentas, folio);
+        if (fila) {
+            this.abrirDetalleVenta(fila);
+            return;
+        }
+
+        const dia = (d: Date) =>
+            `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        const sucursal = this.sucursales.find((s) => s.value === this.sucursal)?.label ?? this.sucursal;
+        this.snackBar.open(
+            `No encontré la factura «${folio}» entre el ${dia(new Date(this.fechaInicio))} y el ${dia(new Date(this.fechaFin))} ` +
+            `(sucursal: ${sucursal}, ambas empresas). Revisa el folio o ajusta el rango y la sucursal.`,
+            'Cerrar',
+            { duration: 10000 }
+        );
     }
 
     ngOnDestroy(): void {
@@ -478,6 +528,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 next: (resp) => {
                     if (!resp || !resp.detalle || resp.detalle.length === 0) {
                         this.resetDashboard();
+                        this.abrirFolioPendiente();
                         return;
                     }
 
@@ -495,6 +546,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                         }
                     });
                     this.detalleVentas = Array.from(mapUnique.values());
+                    this.abrirFolioPendiente();
 
                     this.desglosePorSucursal = resp.desglosePorSucursal || [];
 
@@ -536,6 +588,7 @@ export class ReportVentasDashboardComponent implements OnInit, OnDestroy {
                 },
                 error: (err) => {
                     console.error('Error al consultar el dashboard:', err);
+                    this.folioPorAbrir = null;
                     this.resetDashboard();
                 }
             });
