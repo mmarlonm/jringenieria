@@ -1,7 +1,7 @@
 import { EtiquetaIvaComponent } from 'app/shared/components/etiqueta-iva/etiqueta-iva.component';
 import { SelectorIvaComponent } from 'app/shared/components/selector-iva/selector-iva.component';
 import { MontoIvaComponent } from 'app/shared/components/monto-iva/monto-iva.component';
-import { ModoIva, factorIvaDeKpis, seriesVentasEnModo } from 'app/shared/utils/iva';
+import { ModoIva, factorIvaDeKpis, seriesVentasEnModo, sinIvaEstimado } from 'app/shared/utils/iva';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -139,6 +139,26 @@ export class ReportVentasAgenteDashboardComponent implements OnInit {
     get promedioPar(): { sin: number; con: number } {
         const facturas = this.kpis.totalFacturas || 0;
         return { sin: facturas > 0 ? (this.kpis.utilidadBruta || 0) / facturas : 0, con: this.kpis.ventaPromedio || 0 };
+    }
+
+    /**
+     * El neto del documento es real solo si el API lo manda. Un 0 con un total distinto de cero es el valor por omisión
+     * del API (su lector de este reporte no lo llenaba), no un neto: en ese caso el sin IVA se calcula al 16 %.
+     */
+    private netoDeFilaEsReal(row: any): boolean {
+        const neto = row?.netoDocumento;
+        if (neto === null || neto === undefined) return false;
+        return !(Number(neto) === 0 && (Number(row?.totalDocumento) || 0) !== 0);
+    }
+
+    /** Importe sin IVA de una fila del detalle: el real del sistema o, si no viene, el calculado al 16 %. */
+    sinIvaFila(row: any): number {
+        return this.netoDeFilaEsReal(row) ? Number(row.netoDocumento) : sinIvaEstimado(row?.totalDocumento);
+    }
+
+    /** «sin» cuando el importe sin IVA de la fila es un cálculo al 16 % (se marca con «≈»); null si es el real. */
+    estimadoFila(row: any): ModoIva | null {
+        return this.netoDeFilaEsReal(row) ? null : 'sin';
     }
 
     get ivaDelPeriodo(): number {

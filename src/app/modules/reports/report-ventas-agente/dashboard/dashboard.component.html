@@ -280,7 +280,7 @@
                                     {{ row.vendedor }}
                                 </td>
                                 <td class="p-2 text-right whitespace-nowrap">
-                                    <app-monto-iva [sinIva]="row.netoDocumento" [conIva]="row.totalDocumento" [principal]="modoIva"
+                                    <app-monto-iva [sinIva]="sinIvaFila(row)" [conIva]="row.totalDocumento" [estimado]="estimadoFila(row)" [principal]="modoIva"
                                         [clasePrincipal]="row.totalDocumento < 0 ? 'text-rose-600 font-bold' : ''"></app-monto-iva>
                                 </td>
                             </tr>
