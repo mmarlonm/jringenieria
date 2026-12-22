@@ -2,6 +2,17 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { saveAs } from 'file-saver';
 
+/** Ajustes opcionales de una exportación; sin ellos todo sale como siempre. */
+export interface OpcionesExportExcel {
+    /**
+     * Formato numérico por columna (mismo orden que `headers`). Si una columna no trae formato,
+     * se decide por su nombre: «monto», «total» o «precio» salen como moneda y el resto en General.
+     */
+    formatos?: (string | undefined)[];
+    /** Celdas del bloque de encabezado de la plantilla que se rellenan (dirección → texto), p. ej. { C3: 'Física' }. */
+    celdas?: Record<string, string>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CommonExcelExportService {
 
@@ -14,8 +25,9 @@ export class CommonExcelExportService {
      * @param filename Nombre del archivo final sin extensión
      * @param headers Array de títulos de columnas
      * @param rows Array bidimensional con los valores de las celdas
+     * @param opciones Ajustes opcionales (formato por columna, celdas del encabezado)
      */
-    async exportTableToExcel(filename: string, headers: string[], rows: any[][]): Promise<void> {
+    async exportTableToExcel(filename: string, headers: string[], rows: any[][], opciones: OpcionesExportExcel = {}): Promise<void> {
         // 1. Obtener datos del colaborador en sesión
         let nombre = 'N/A';
         let puesto = 'Supervisor de obra';
@@ -51,6 +63,9 @@ export class CommonExcelExportService {
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(templateBuffer);
 
+        // Los nombres definidos de la plantilla (el filtro de «Reporte de Gastos») quedarían apuntando a una hoja que ya no existe
+        try { workbook.definedNames.model = []; } catch (_) {}
+
         const sheet = workbook.getWorksheet('Reporte de Gastos') || workbook.worksheets[0];
         if (!sheet) {
             console.error('No se pudo abrir la hoja de la plantilla');
@@ -84,6 +99,11 @@ export class CommonExcelExportService {
         cellFechaEnvio.value = new Date();
         cellFechaEnvio.numFmt = 'DD/MM/YYYY';
 
+        // Los textos de ejemplo de la plantilla (Proyecto, Periodo, No. de reporte) no deben salir en ningún reporte
+        ['C3', 'H3', 'H4'].forEach(addr => this._setCellValue(sheet, addr, null));
+        // Datos propios del reporte en el bloque de encabezado
+        Object.entries(opciones.celdas ?? {}).forEach(([addr, texto]) => this._setCellValue(sheet, addr, texto));
+
         // 6. Eliminar firmas fijas del template original en fila 72 y 73
         try {
             ['C72', 'I72', 'L72', 'C73', 'I73', 'L73'].forEach(addr => {
@@ -108,39 +128,35 @@ export class CommonExcelExportService {
         // 8. Escribir filas de datos (comenzando en Fila 7, Columna B)
         rows.forEach((row, rowIndex) => {
             const rowNumber = 7 + rowIndex;
+            // Cebra de la plantilla (blanco / gris) para TODAS las filas, no solo las que la plantilla ya traía pintadas
+            const relleno = rowIndex % 2 === 0 ? 'FFFFFFFF' : 'FFF2F5F8';
             row.forEach((value, colIndex) => {
                 const colLetter = this._getColumnLetter(2 + colIndex);
                 const cell = sheet.getCell(`${colLetter}${rowNumber}`);
-                
-                // Formatear valores
-                if (value instanceof Date) {
-                    cell.value = value;
-                    cell.numFmt = 'DD/MM/YYYY';
-                } else if (typeof value === 'number') {
-                    cell.value = value;
-                    // La plantilla trae formato de fecha en la columna B: un número (p. ej. el folio) se vería como fecha
-                    cell.numFmt = 'General';
-                    // Detectar si parece moneda o decimal
-                    if (headers[colIndex]?.toLowerCase().includes('monto') || 
-                        headers[colIndex]?.toLowerCase().includes('total') || 
-                        headers[colIndex]?.toLowerCase().includes('precio')) {
-                        cell.numFmt = '$#,##0.00';
-                    }
-                } else {
-                    cell.value = value;
-                }
-
-                // Bordes sutiles y alineación
-                cell.border = {
-                    bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-                    right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
-                };
-                cell.alignment = { 
-                    vertical: 'middle', 
-                    horizontal: typeof value === 'number' ? 'right' : 'left' 
+                cell.value = value;
+                // Un estilo NUEVO por celda: los de la plantilla se comparten entre celdas y cambiar el formato de una
+                // columna (p. ej. Total en moneda) se lo cambiaba también a las vecinas (CIAT salía en pesos)
+                cell.style = {
+                    numFmt: this._formatoNumerico(value, headers[colIndex], opciones.formatos?.[colIndex]),
+                    font: { name: 'Arial', size: 10 },
+                    fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: relleno } },
+                    border: {
+                        bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                        right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+                    },
+                    alignment: { vertical: 'middle', horizontal: typeof value === 'number' ? 'right' : 'left' }
                 };
             });
         });
+
+        // Encabezados y rayas que la plantilla trae a la derecha de la tabla (hasta la columna N) sin datos
+        for (let fila = 6; fila <= Math.min(6 + rows.length, 73); fila++) {
+            for (let col = 2 + headers.length; col <= 14; col++) {
+                const cell = sheet.getCell(`${this._getColumnLetter(col)}${fila}`);
+                cell.value = null;
+                cell.style = {};
+            }
+        }
 
         // 9. Colocar firmas dinámicamente al final del listado
         const signatureLineRow = 7 + rows.length + 3;
@@ -161,11 +177,15 @@ export class CommonExcelExportService {
             sheet.getCell(`${col}${signatureLabelRow}`).font = { size: 9, italic: true };
         });
 
-        // Auto-ajustar el ancho de las columnas ocupadas
+        // Auto-ajustar el ancho de las columnas ocupadas según la tabla (encabezado y datos); el título combinado
+        // de B1:N1 y las firmas no cuentan, o todas las columnas quedaban en el máximo
+        const ultimaFilaTabla = 6 + rows.length;
         sheet.columns.forEach((column, i) => {
             if (i >= 1 && i <= headers.length) { // Solo columnas B en adelante
                 let maxLength = 0;
                 column.eachCell({ includeEmpty: true }, (cell) => {
+                    const fila = Number(cell.row);
+                    if (fila < 6 || fila > ultimaFilaTabla) return;
                     if (cell.value) {
                         const len = cell.value.toString().length;
                         if (len > maxLength) maxLength = len;
@@ -182,7 +202,25 @@ export class CommonExcelExportService {
         });
 
         const safeFilename = filename.replace(/[\s\/\\:*?"<>|]/g, '_');
-        saveAs(blob, `${safeFilename}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        this._descargar(blob, `${safeFilename}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    /** Punto único de descarga (las pruebas lo sustituyen). */
+    protected _descargar(blob: Blob, nombre: string): void {
+        saveAs(blob, nombre);
+    }
+
+    /**
+     * Formato de una celda: fecha, el de la columna si el reporte lo indicó o, si no, por el nombre de la columna
+     * («monto», «total» y «precio» salen como moneda).
+     */
+    private _formatoNumerico(value: any, header: string | undefined, formato?: string): string {
+        if (value instanceof Date) return 'DD/MM/YYYY';
+        if (typeof value !== 'number') return 'General';
+        if (formato) return formato;
+        const nombre = (header ?? '').toLowerCase();
+        const esMoneda = nombre.includes('monto') || nombre.includes('total') || nombre.includes('precio');
+        return esMoneda ? '$#,##0.00' : 'General';
     }
 
     private _setCellValue(sheet: any, address: string, value: any): void {

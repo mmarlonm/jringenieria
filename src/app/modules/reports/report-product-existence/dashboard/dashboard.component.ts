@@ -21,7 +21,7 @@ import { MatSort } from '@angular/material/sort';
 import { MatSortModule } from '@angular/material/sort';
 import { SelectionModel } from '@angular/cdk/collections';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { CommonExcelExportService } from 'app/shared/utils/common-excel-export.service';
+import { CommonExcelExportService, OpcionesExportExcel } from 'app/shared/utils/common-excel-export.service';
 
 @Component({
     selector: 'app-reporte-product-existence-dashboard',
@@ -81,6 +81,9 @@ export class ReportProductExistenceDashboardComponent implements OnInit {
 
     public productosFiltrados: any[] = [];
 
+    /** Razón social y corte con que se consultaron los datos que hay en la tabla (van en la cabecera del Excel). */
+    private corteConsultado: { esMoral: boolean; fecha: Date | null } = { esMoral: false, fecha: null };
+
     constructor(
         private reportProductExistenceService: ReportProductExistenceService,
         private dialog: MatDialog,
@@ -93,9 +96,11 @@ export class ReportProductExistenceDashboardComponent implements OnInit {
     }
 
     consultar(): void {
+        const corte = { esMoral: this.esMoral, fecha: this.fechaCorte };
         this.reportProductExistenceService
             .getExistenciasPorSucursal(this.fechaCorte, this.esMoral)
             .subscribe(resp => {
+                this.corteConsultado = corte;
                 this.dataSource.data = resp;
                 this.dataSource.sort = this.sort;
 
@@ -211,13 +216,42 @@ export class ReportProductExistenceDashboardComponent implements OnInit {
         return codes.includes(String(codigo));
     }
 
-    exportarExcel(): void {
-        if (!this.dataSource.data || this.dataSource.data.length === 0) return;
+    /**
+     * Filas tal como se ven en la tabla: con el filtro aplicado y en el orden elegido en los encabezados.
+     * (Se calcula aquí y no con `filteredData`, que solo se actualiza mientras la tabla está dibujada.)
+     */
+    private filasVisibles(): any[] {
+        const { data, filter, filterPredicate } = this.dataSource;
+        const filtradas = filter ? data.filter(fila => filterPredicate(fila, filter)) : data;
+        return this.sort ? this.dataSource.sortData(filtradas.slice(), this.sort) : filtradas;
+    }
+
+    /** Qué filtro está aplicado, en palabras, para la cabecera del Excel. */
+    private descripcionFiltro(): string {
+        const codigos = this.filtroCodes.split(',').filter(c => c.trim() !== '').length;
+        if (codigos > 0) return `Códigos pegados (${codigos})`;
+        return this.filtroTexto.trim() || 'Sin filtro';
+    }
+
+    /** dd/MM/aaaa; sin fecha de corte el API toma el día de hoy. */
+    private textoFecha(fecha: Date | null): string {
+        const d = fecha ? new Date(fecha) : new Date();
+        const dos = (n: number) => String(n).padStart(2, '0');
+        return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    /**
+     * Exporta a Excel lo que se ve en pantalla (filtro y orden incluidos). Las existencias van como cantidades,
+     * no como pesos, y la cabecera dice la razón social y el corte de los datos, el filtro y cuántos productos son.
+     */
+    async exportarExcel(): Promise<void> {
+        const filas = this.filasVisibles();
+        if (filas.length === 0) return;
 
         const headers = [
-            'Codigo Producto',
+            'Código',
             'Marca',
-            'Linea',
+            'Línea',
             'Producto',
             'QRO',
             'PCH',
@@ -226,7 +260,7 @@ export class ReportProductExistenceDashboardComponent implements OnInit {
             'Total'
         ];
 
-        const rows = this.dataSource.data.map(r => [
+        const rows = filas.map(r => [
             r.codigoProducto || '',
             r.marca || '',
             r.linea || '',
@@ -238,8 +272,23 @@ export class ReportProductExistenceDashboardComponent implements OnInit {
             r.total || 0
         ]);
 
+        const cantidad = '#,##0.00;[Red]-#,##0.00';   // las existencias negativas salen en rojo
+        const opciones: OpcionesExportExcel = {
+            formatos: [undefined, undefined, undefined, undefined, cantidad, cantidad, cantidad, cantidad, cantidad],
+            celdas: {
+                B3: 'Razón social',
+                C3: this.corteConsultado.esMoral ? 'Moral' : 'Física',
+                D3: 'Fecha de corte:',
+                H3: this.textoFecha(this.corteConsultado.fecha),
+                B4: 'Filtro',
+                C4: this.descripcionFiltro(),
+                D4: 'Productos:',
+                H4: String(filas.length)
+            }
+        };
+
         try {
-            this._excelService.exportTableToExcel('Existencias_Sucursales', headers, rows);
+            await this._excelService.exportTableToExcel('Existencias_Sucursales', headers, rows, opciones);
         } catch (err) {
             console.error('Error al exportar a Excel:', err);
         }
