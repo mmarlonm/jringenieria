@@ -13,8 +13,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from '../almacen.types';
+import { AlertasAlmacen, FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from '../almacen.types';
 import { claseEstatusEntrega, etiquetaEstatusEntrega, formatearFechaCalendario, mensajeErrorAlmacen } from '../almacen.utils';
+import { DevolucionesListaComponent } from '../devoluciones-lista/devoluciones-lista.component';
+import { PendientesReflejarComponent } from '../pendientes-reflejar/pendientes-reflejar.component';
 
 interface OpcionEstatus {
     valor: FiltroEstatusOrden;
@@ -29,11 +31,34 @@ const OPCIONES_ESTATUS: readonly OpcionEstatus[] = [
     { valor: 'SinAbrir', etiqueta: 'Sin abrir' }
 ];
 
+export type TabAlmacen = 'recepciones' | 'devoluciones' | 'pendientes';
+
+type ClaveAlerta = keyof AlertasAlmacen;
+
+interface TarjetaAlerta {
+    clave: ClaveAlerta;
+    etiqueta: string;
+    icono: string;
+    valor: number;
+    /** Las que no tienen un filtro o pestaña a donde llevar solo informan. */
+    clicable: boolean;
+}
+
+const DATOS_ALERTAS: ReadonlyArray<{ clave: ClaveAlerta; etiqueta: string; icono: string; clicable: boolean }> = [
+    { clave: 'vencidas', etiqueta: 'Vencidas', icono: 'event_busy', clicable: true },
+    { clave: 'sinFechaCompromiso', etiqueta: 'Sin fecha compromiso', icono: 'edit_calendar', clicable: true },
+    { clave: 'excesosPorAutorizar', etiqueta: 'Excesos por autorizar', icono: 'priority_high', clicable: false },
+    { clave: 'sinFactura', etiqueta: 'Sin factura', icono: 'receipt_long', clicable: true },
+    { clave: 'pendientesReflejar', etiqueta: 'Pendientes de reflejar', icono: 'sync_problem', clicable: true },
+    { clave: 'devolucionesAbiertas', etiqueta: 'Devoluciones abiertas', icono: 'assignment_return', clicable: true }
+];
+
 @Component({
     selector: 'app-almacen-ordenes-lista',
     standalone: true,
     imports: [
         CommonModule,
+        DevolucionesListaComponent,
         FormsModule,
         MatButtonModule,
         MatCheckboxModule,
@@ -42,7 +67,8 @@ const OPCIONES_ESTATUS: readonly OpcionEstatus[] = [
         MatInputModule,
         MatPaginatorModule,
         MatProgressSpinnerModule,
-        MatSelectModule
+        MatSelectModule,
+        PendientesReflejarComponent
     ],
     templateUrl: './ordenes-lista.component.html'
 })
@@ -51,6 +77,7 @@ export class OrdenesListaComponent implements OnInit {
     private readonly _router = inject(Router);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
+    private _subAlertas?: Subscription;
     private readonly _sucursalesConocidas = new Map<string, string>();
 
     readonly opcionesEstatus = OPCIONES_ESTATUS;
@@ -59,6 +86,9 @@ export class OrdenesListaComponent implements OnInit {
     readonly claseEstatus = claseEstatusEntrega;
     readonly formatearFecha = formatearFechaCalendario;
 
+    tab: TabAlmacen = 'recepciones';
+    /** `null` mientras no llegan o si fallaron: las tarjetas son secundarias y no bloquean la lista. */
+    alertas: AlertasAlmacen | null = null;
     opcionesSucursal: string[] = [];
     ordenes: OrdenResumen[] = [];
     total = 0;
@@ -76,7 +106,59 @@ export class OrdenesListaComponent implements OnInit {
 
     ngOnInit(): void {
         this._cargarSucursalesCatalogo();
+        this.cargarAlertas();
         this.cargar();
+    }
+
+    get tarjetasAlerta(): TarjetaAlerta[] {
+        const alertas = this.alertas;
+        if (!alertas) {
+            return [];
+        }
+        return DATOS_ALERTAS.map((d) => ({ ...d, valor: alertas[d.clave] }));
+    }
+
+    cargarAlertas(): void {
+        this._subAlertas?.unsubscribe();
+        this._subAlertas = this._service
+            .obtenerAlertas(this.filtroSucursal.trim() || undefined)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (alertas) => (this.alertas = alertas),
+                error: () => (this.alertas = null)
+            });
+    }
+
+    seleccionarTab(tab: TabAlmacen): void {
+        if (this.tab === tab) {
+            return;
+        }
+        this.tab = tab;
+        // Lo que se hizo en otra pestaña (marcar, devolver) mueve los conteos.
+        this.cargarAlertas();
+    }
+
+    /** Lleva a donde se arregla la alerta: un filtro de recepciones o la pestaña que corresponde. */
+    abrirAlerta(clave: ClaveAlerta): void {
+        switch (clave) {
+            case 'pendientesReflejar':
+                this.seleccionarTab('pendientes');
+                return;
+            case 'devolucionesAbiertas':
+                this.seleccionarTab('devoluciones');
+                return;
+            case 'vencidas':
+            case 'sinFechaCompromiso':
+            case 'sinFactura':
+                this.tab = 'recepciones';
+                this.filtroEstatus = clave === 'vencidas' ? 'Vencida' : '';
+                this.filtroSinCompromiso = clave === 'sinFechaCompromiso';
+                this.filtroSinFactura = clave === 'sinFactura';
+                this.aplicarFiltros();
+                return;
+            default:
+                return;
+        }
     }
 
     cargar(): void {
@@ -119,6 +201,7 @@ export class OrdenesListaComponent implements OnInit {
     aplicarFiltros(): void {
         this.pagina = 1;
         this.cargar();
+        this.cargarAlertas();
     }
 
     limpiarFiltros(): void {
@@ -130,6 +213,7 @@ export class OrdenesListaComponent implements OnInit {
         this.filtroSinFactura = false;
         this.pagina = 1;
         this.cargar();
+        this.cargarAlertas();
     }
 
     alCambiarPagina(evento: PageEvent): void {

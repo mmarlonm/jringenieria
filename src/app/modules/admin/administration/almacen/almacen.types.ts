@@ -273,6 +273,16 @@ export interface ArchivoEvidencia {
     fechaUtc: string;
 }
 
+/** Conteos del tablero de alertas de Almacén (contrato §7). */
+export interface AlertasAlmacen {
+    vencidas: number;
+    sinFechaCompromiso: number;
+    excesosPorAutorizar: number;
+    sinFactura: number;
+    pendientesReflejar: number;
+    devolucionesAbiertas: number;
+}
+
 export interface FiltroBackOrders {
     proveedor?: string | null;
     sucursal?: string | null;

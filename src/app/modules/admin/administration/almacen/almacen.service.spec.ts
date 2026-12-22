@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from 'environments/environment';
 import { AlmacenService } from './almacen.service';
 import {
+    AlertasAlmacen,
     Almacen,
     AlmacenPermisos,
     ArchivoEvidencia,
@@ -652,6 +653,23 @@ describe('AlmacenService', () => {
             const req = httpMock.expectOne((r) => r.url === `${API}/catalogo`);
             expect(req.request.params.get('soloActivos')).toBe('false');
             req.flush([]);
+        });
+    });
+
+    describe('alertas (G6)', () => {
+        it('obtenerAlertas_hace_GET_con_la_sucursal_solo_si_se_indica', () => {
+            let recibido: AlertasAlmacen | undefined;
+            service.obtenerAlertas('Querétaro').subscribe((res) => (recibido = res));
+            const conSucursal = httpMock.expectOne((r) => r.url === `${API}/alertas`);
+            expect(conSucursal.request.method).toBe('GET');
+            expect(conSucursal.request.params.get('sucursal')).toBe('Querétaro');
+            conSucursal.flush({ vencidas: 1, sinFechaCompromiso: 2, excesosPorAutorizar: 3, sinFactura: 4, pendientesReflejar: 5, devolucionesAbiertas: 6 });
+            expect(recibido?.devolucionesAbiertas).toBe(6);
+
+            service.obtenerAlertas().subscribe();
+            const sin = httpMock.expectOne((r) => r.url === `${API}/alertas`);
+            expect(sin.request.params.has('sucursal')).toBeFalse();
+            sin.flush({ vencidas: 0, sinFechaCompromiso: 0, excesosPorAutorizar: 0, sinFactura: 0, pendientesReflejar: 0, devolucionesAbiertas: 0 });
         });
     });
 });

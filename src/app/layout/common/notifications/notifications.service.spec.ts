@@ -95,4 +95,9 @@ describe('NotificationsService', () => {
     const enlace = (service as any).enlaceDe({ tipo: 'CotProducto', referenciaId: 42 });
     expect(enlace).toBe('/dashboards/quote-products/42');
   });
+
+  it('Un_aviso_de_Almacen_abre_el_detalle_de_la_orden_de_compra', () => {
+    const enlace = (service as any).enlaceDe({ tipo: 'Almacen', referenciaId: 1234 });
+    expect(enlace).toBe('/administration/almacen/orden/1234');
+  });
 });

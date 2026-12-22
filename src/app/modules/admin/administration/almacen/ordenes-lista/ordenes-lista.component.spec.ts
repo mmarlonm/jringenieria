@@ -45,7 +45,10 @@ describe('OrdenesListaComponent', () => {
         almacenes: Almacen[] = [],
         errorCatalogo?: HttpErrorResponse
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
-        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes']);
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes', 'obtenerAlertas']);
+        servicio.obtenerAlertas.and.returnValue(
+            of({ vencidas: 0, sinFechaCompromiso: 0, excesosPorAutorizar: 0, sinFactura: 0, pendientesReflejar: 0, devolucionesAbiertas: 0 })
+        );
         if (error) {
             servicio.listarOrdenes.and.returnValue(throwError(() => error));
         } else {

@@ -4,6 +4,7 @@ import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
 import {
     ActualizarAlmacenRequest,
+    AlertasAlmacen,
     Almacen,
     AlmacenPermisos,
     ArchivoEvidencia,
@@ -164,6 +165,11 @@ export class AlmacenService {
 
     eliminarArchivo(idRecepcion: number, nombre: string): Observable<void> {
         return this._http.delete<void>(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`);
+    }
+
+    /** Conteos del tablero de alertas; `sucursal` filtra por la de la solicitud. */
+    obtenerAlertas(sucursal?: string | null): Observable<AlertasAlmacen> {
+        return this._http.get<AlertasAlmacen>(`${this._api}/alertas`, { params: this._query({ sucursal }) });
     }
 
     // ── Back Orders ────────────────────────────────────────────────────────

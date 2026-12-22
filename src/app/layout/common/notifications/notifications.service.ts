@@ -75,6 +75,8 @@ export class NotificationsService {
             case 'Prospecto': return '/crm/catalogo-prospectos/' + item.referenciaId;
             case 'Pedido': return '/crm/pedidos/' + item.referenciaId;
             case 'Compra': return '/administration/tablero-compras';
+            // Avisos del módulo Almacén: ReferenciaId es la solicitud de la OC, y ahí está su detalle.
+            case 'Almacen': return `/administration/almacen/orden/${item.referenciaId}`;
             default: return `/dashboards/tasks?id=${item.referenciaId}`;
         }
     }
