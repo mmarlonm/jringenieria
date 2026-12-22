@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BackOrderFila } from '../almacen.types';
-import { etiquetaEstatusEntrega, formatearFechaCalendario } from '../almacen.utils';
+import { etiquetaEstatusEntrega, formatearFechaCalendario, hoyCalendarioMexico } from '../almacen.utils';
 
 interface ColumnaBackOrders {
     encabezado: string;
@@ -77,9 +77,9 @@ export class BackOrdersExcelService {
     }
 
     /** Genera el archivo y lo baja desde un enlace temporal del propio navegador (no hay ninguna URL del API). */
-    async exportar(filas: readonly BackOrderFila[]): Promise<void> {
+    async exportar(filas: readonly BackOrderFila[], ahora: Date = new Date()): Promise<void> {
         const blob = await this.generar(filas);
-        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+        const hoy = hoyCalendarioMexico(ahora);
         const url = URL.createObjectURL(blob);
         const enlace = document.createElement('a');
         enlace.href = url;

@@ -157,6 +157,36 @@ describe('NuevaDevolucionDialogComponent', () => {
         expect(cmp.errorMensaje).toContain('al menos 5');
     });
 
+    it('No_envia_una_cantidad_mayor_al_tope_de_999999999', async () => {
+        const { cmp } = await montar();
+        llenar(cmp, { cantidad: '1000000000' });
+
+        cmp.registrar();
+
+        expect(servicio.registrarDevolucion).not.toHaveBeenCalled();
+        expect(cmp.errorMensaje).toContain('999,999,999');
+    });
+
+    it('No_envia_una_descripcion_de_mas_de_1000_caracteres', async () => {
+        const { cmp } = await montar();
+        llenar(cmp, { descripcion: 'a'.repeat(1001) });
+
+        cmp.registrar();
+
+        expect(servicio.registrarDevolucion).not.toHaveBeenCalled();
+        expect(cmp.errorMensaje).toContain('1000');
+    });
+
+    it('Una_descripcion_de_exactamente_1000_caracteres_si_se_envia', async () => {
+        const { cmp } = await montar();
+        servicio.registrarDevolucion.and.returnValue(of(devolucionFixture()));
+        llenar(cmp, { descripcion: 'a'.repeat(1000) });
+
+        cmp.registrar();
+
+        expect(servicio.registrarDevolucion).toHaveBeenCalledTimes(1);
+    });
+
     it('No_envia_sin_elegir_partida', async () => {
         const { cmp } = await montar();
         llenar(cmp, { idOcPartida: null });
@@ -226,6 +256,32 @@ describe('NuevaDevolucionDialogComponent', () => {
         cmp.registrar();
 
         expect(dialogRef.close).toHaveBeenCalledOnceWith({ recargar: true, mensaje: 'La OC tiene una recepción heredada.' });
+    });
+
+    it('Un_404_cierra_pidiendo_recargar_con_el_mensaje_del_API', async () => {
+        const { cmp } = await montar();
+        servicio.registrarDevolucion.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'La orden de compra ya no existe.' } }))
+        );
+        llenar(cmp);
+
+        cmp.registrar();
+
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ recargar: true, mensaje: 'La orden de compra ya no existe.' });
+    });
+
+    it('Un_422_se_muestra_y_el_dialogo_sigue_abierto', async () => {
+        const { cmp } = await montar();
+        servicio.registrarDevolucion.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 422, error: { mensaje: 'La devolución no es válida.' } }))
+        );
+        llenar(cmp);
+
+        cmp.registrar();
+
+        expect(cmp.errorMensaje).toBe('La devolución no es válida.');
+        expect(cmp.enviando).toBeFalse();
+        expect(dialogRef.close).not.toHaveBeenCalled();
     });
 
     it('El_doble_clic_envia_una_sola_devolucion', async () => {

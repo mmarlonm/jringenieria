@@ -136,6 +136,26 @@ describe('BackOrdersExcelService (G4)', () => {
         expect(hoja.getRow(1).getCell(17).value).toBe('Sin factura');
     });
 
+    it('Exportar_baja_el_archivo_con_la_fecha_de_Mexico_desde_un_enlace_temporal_del_navegador', async () => {
+        const clics: HTMLAnchorElement[] = [];
+        const crear = spyOn(URL, 'createObjectURL').and.returnValue('blob:prueba');
+        spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+            clics.push(this);
+            // El enlace está en el documento mientras se hace clic.
+            expect(document.body.contains(this)).toBeTrue();
+        });
+
+        // 03:00 UTC del 15 es todavía el 14 a las 21:00 en México (UTC-6); una fecha pasada evita coincidir con «hoy».
+        await servicio.exportar([fila()], new Date('2026-03-15T03:00:00Z'));
+
+        expect(crear).toHaveBeenCalledTimes(1);
+        expect((crear.calls.mostRecent().args[0] as Blob).size).toBeGreaterThan(0);
+        expect(clics.length).toBe(1);
+        expect(clics[0].download).toBe('back-orders-2026-03-14.xlsx');
+        expect(clics[0].href).toContain('blob:prueba');
+        expect(document.body.contains(clics[0])).toBeFalse();
+    });
+
     it('El_nombre_del_archivo_lleva_la_fecha', () => {
         expect(servicio.nombreArchivo('2026-12-21')).toBe('back-orders-2026-12-21.xlsx');
     });

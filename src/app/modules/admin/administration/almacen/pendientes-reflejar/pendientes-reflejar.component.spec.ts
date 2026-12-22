@@ -43,7 +43,7 @@ describe('PendientesReflejarComponent', () => {
 
     async function montar(
         filas: PendienteReflejar[] = [pendiente()],
-        opciones: { error?: HttpErrorResponse; permisos?: AlmacenPermisos } = {}
+        opciones: { error?: HttpErrorResponse; permisos?: AlmacenPermisos; catalogoFalla?: boolean } = {}
     ): Promise<{ fixture: ComponentFixture<PendientesReflejarComponent>; cmp: PendientesReflejarComponent }> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
             'listarPendientesReflejar',
@@ -53,7 +53,9 @@ describe('PendientesReflejarComponent', () => {
         ]);
         servicio.listarPendientesReflejar.and.returnValue(opciones.error ? throwError(() => opciones.error) : of(filas));
         servicio.misPermisos.and.returnValue(of(opciones.permisos ?? PERMISOS));
-        servicio.catalogoAlmacenes.and.returnValue(of(ALMACENES));
+        servicio.catalogoAlmacenes.and.returnValue(
+            opciones.catalogoFalla ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(ALMACENES)
+        );
 
         await TestBed.configureTestingModule({
             imports: [PendientesReflejarComponent, NoopAnimationsModule],
@@ -135,6 +137,14 @@ describe('PendientesReflejarComponent', () => {
         const { cmp } = await montar([pendiente({ sucursal: 'Querétaro' }), pendiente({ idRecepcion: 9, sucursal: 'querétaro' })]);
 
         expect(cmp.opcionesSucursal).toEqual(['Monterrey', 'Querétaro']);
+    });
+
+    it('Si_falla_el_catalogo_las_sucursales_salen_solo_de_las_filas_y_la_lista_sigue', async () => {
+        const { cmp } = await montar([pendiente({ sucursal: 'Querétaro' })], { catalogoFalla: true });
+
+        expect(cmp.errorMensaje).toBeNull();
+        expect(cmp.pendientes.length).toBe(1);
+        expect(cmp.opcionesSucursal).toEqual(['Querétaro']);
     });
 
     it('Limpiar_quita_los_filtros_y_vuelve_a_consultar', async () => {

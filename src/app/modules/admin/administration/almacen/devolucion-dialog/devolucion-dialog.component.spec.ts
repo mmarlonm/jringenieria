@@ -177,6 +177,18 @@ describe('DevolucionDialogComponent', () => {
         expect(dialogRef.close).toHaveBeenCalledOnceWith({ recargar: true, mensaje: 'La devolución ya estaba cancelada.' });
     });
 
+    it('Un_404_cierra_pidiendo_recargar_con_el_mensaje_del_API', async () => {
+        const { cmp } = await montar();
+        servicio.cambiarEstatusDevolucion.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'La devolución ya no existe.' } }))
+        );
+        cmp.destino = 'Cancelada';
+
+        cmp.guardar();
+
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ recargar: true, mensaje: 'La devolución ya no existe.' });
+    });
+
     it('El_doble_clic_envia_una_sola_vez', async () => {
         const { cmp } = await montar();
         servicio.cambiarEstatusDevolucion.and.returnValue(new Subject<Devolucion>());

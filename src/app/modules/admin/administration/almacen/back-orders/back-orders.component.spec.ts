@@ -46,7 +46,10 @@ describe('BackOrdersComponent (G4)', () => {
     let servicio: jasmine.SpyObj<AlmacenService>;
     let excel: jasmine.SpyObj<BackOrdersExcelService>;
 
-    async function montar(inicial: ResultadoBackOrders | HttpErrorResponse = resultado(2)): Promise<{
+    async function montar(
+        inicial: ResultadoBackOrders | HttpErrorResponse = resultado(2),
+        catalogoFalla = false
+    ): Promise<{
         fixture: ComponentFixture<BackOrdersComponent>;
         cmp: BackOrdersComponent;
     }> {
@@ -54,7 +57,7 @@ describe('BackOrdersComponent (G4)', () => {
         servicio.listarBackOrders.and.returnValue(
             inicial instanceof HttpErrorResponse ? throwError(() => inicial) : of(inicial)
         );
-        servicio.catalogoAlmacenes.and.returnValue(of([]));
+        servicio.catalogoAlmacenes.and.returnValue(catalogoFalla ? throwError(() => new HttpErrorResponse({ status: 500 })) : of([]));
         excel = jasmine.createSpyObj<BackOrdersExcelService>('BackOrdersExcelService', ['exportar']);
         excel.exportar.and.resolveTo();
 
@@ -95,6 +98,14 @@ describe('BackOrdersComponent (G4)', () => {
         expect(t).toContain('INT-0001');
         expect(t).toContain('01/12/2026');
         expect(t).toContain('28/12/2026');
+    });
+
+    it('Si_falla_el_catalogo_las_sucursales_salen_solo_de_las_filas_y_la_lista_sigue', async () => {
+        const { cmp } = await montar(resultado(2, { sucursal: 'Querétaro' }), true);
+
+        expect(cmp.errorMensaje).toBeNull();
+        expect(cmp.filas.length).toBe(2);
+        expect(cmp.opcionesSucursal).toEqual(['Querétaro']);
     });
 
     it('Los_filtros_se_mandan_recortados_y_los_vacios_se_omiten', async () => {
