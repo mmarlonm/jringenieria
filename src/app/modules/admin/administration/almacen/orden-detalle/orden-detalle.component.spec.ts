@@ -5,7 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OrdenDetalle, ResultadoSincronizacion } from '../almacen.types';
+import { OrdenDetalle, ResultadoRechazarLinea, ResultadoSincronizacion } from '../almacen.types';
 import { CompromisoDialogResult } from '../compromiso-dialog/compromiso-dialog.component';
 import { MotivoDialogResult } from '../motivo-dialog/motivo-dialog.component';
 import { RegistrarRecepcionDialogResult } from '../registrar-recepcion/registrar-recepcion-dialog.component';
@@ -152,7 +152,10 @@ describe('OrdenDetalleComponent', () => {
             'obtenerOrden',
             'sincronizarPartidas',
             'cerrarSaldo',
-            'reabrirSaldo'
+            'reabrirSaldo',
+            'autorizarLinea',
+            'rechazarLinea',
+            'anularRecepcion'
         ]);
         if (error) {
             servicio.obtenerOrden.and.returnValue(throwError(() => error));
@@ -636,5 +639,306 @@ describe('OrdenDetalleComponent', () => {
 
         expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
         expect(texto(fixture)).toContain('La partida 1 ya tiene movimientos y cambió su código en CONTPAQi.');
+    });
+
+    it('Las_lineas_PendienteAutorizacion_muestran_Autorizar_y_Rechazar_solo_con_permiso', async () => {
+        const base = ordenDetalleContrato();
+        const recepcionConExceso = {
+            ...base.recepciones[0],
+            partidas: [
+                base.recepciones[0].partidas[0],
+                {
+                    idRecepcionPartida: 104,
+                    idOcPartida: 11,
+                    numeroPartida: 1,
+                    codigoProducto: 'INT-0001',
+                    cantidadRecibida: 2,
+                    estadoFisico: 'Bueno' as const,
+                    observaciones: 'Excedente de caja',
+                    estatus: 'PendienteAutorizacion' as const,
+                    esExceso: true,
+                    motivoResolucion: null
+                }
+            ]
+        };
+
+        // Sin permiso autorizar: ocultos
+        const fixtureSin = await montar(
+            ordenDetalleContrato({
+                excesosPorAutorizar: 1,
+                permisos: { ...base.permisos, autorizar: false },
+                recepciones: [recepcionConExceso]
+            })
+        );
+        expect(fixtureSin.nativeElement.querySelectorAll('[data-testid="btn-autorizar-linea"]').length).toBe(0);
+        expect(fixtureSin.nativeElement.querySelectorAll('[data-testid="btn-rechazar-linea"]').length).toBe(0);
+
+        // Con permiso autorizar: solo en la línea PendienteAutorizacion (no en la Aceptada)
+        TestBed.resetTestingModule();
+        const fixtureCon = await montar(
+            ordenDetalleContrato({
+                excesosPorAutorizar: 1,
+                permisos: { ...base.permisos, autorizar: true },
+                recepciones: [recepcionConExceso]
+            })
+        );
+        expect(fixtureCon.nativeElement.querySelectorAll('[data-testid="btn-autorizar-linea"]').length).toBe(1);
+        expect(fixtureCon.nativeElement.querySelectorAll('[data-testid="btn-rechazar-linea"]').length).toBe(1);
+    });
+
+    it('Autorizar_recarga_la_OC', async () => {
+        const base = ordenDetalleContrato();
+        const ordenConExceso = ordenDetalleContrato({
+            excesosPorAutorizar: 1,
+            permisos: { ...base.permisos, autorizar: true },
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    partidas: [
+                        {
+                            idRecepcionPartida: 104,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 2,
+                            estadoFisico: 'Bueno',
+                            observaciones: null,
+                            estatus: 'PendienteAutorizacion',
+                            esExceso: true,
+                            motivoResolucion: null
+                        }
+                    ]
+                }
+            ]
+        });
+        const ordenAutorizada = ordenDetalleContrato({
+            excesosPorAutorizar: 0,
+            estatusEntrega: 'Completa',
+            partidasPendientes: 0,
+            permisos: { ...base.permisos, autorizar: true }
+        });
+
+        const fixture = await montar(ordenConExceso);
+        servicio.autorizarLinea.and.returnValue(of(ordenAutorizada));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const openSpy = spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: 'Aprobado por gerencia' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-autorizar-linea"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(servicio.autorizarLinea).toHaveBeenCalledWith(104, 'Aprobado por gerencia');
+        expect(fixture.componentInstance.orden?.estatusEntrega).toBe('Completa');
+        expect(fixture.componentInstance.orden?.excesosPorAutorizar).toBe(0);
+    });
+
+    it('Rechazar_pide_motivo_y_avisa_que_se_creo_la_devolucion', async () => {
+        const base = ordenDetalleContrato();
+        const ordenConExceso = ordenDetalleContrato({
+            excesosPorAutorizar: 1,
+            permisos: { ...base.permisos, autorizar: true },
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    partidas: [
+                        {
+                            idRecepcionPartida: 104,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 2,
+                            estadoFisico: 'Bueno',
+                            observaciones: null,
+                            estatus: 'PendienteAutorizacion',
+                            esExceso: true,
+                            motivoResolucion: null
+                        }
+                    ]
+                }
+            ]
+        });
+        const ordenRechazada = ordenDetalleContrato({
+            excesosPorAutorizar: 0,
+            permisos: { ...base.permisos, autorizar: true }
+        });
+        const respuesta: ResultadoRechazarLinea = {
+            idDevolucion: 77,
+            orden: ordenRechazada
+        };
+
+        const fixture = await montar(ordenConExceso);
+        servicio.rechazarLinea.and.returnValue(of(respuesta));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const openSpy = spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: 'No se solicitó cantidad extra' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-rechazar-linea"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(servicio.rechazarLinea).toHaveBeenCalledWith(104, 'No se solicitó cantidad extra');
+        expect(fixture.componentInstance.orden?.excesosPorAutorizar).toBe(0);
+        const contenido = texto(fixture);
+        expect(contenido).toContain('devolución');
+        expect(contenido).toContain('#77');
+    });
+
+    it('Anular_pide_motivo_y_recarga', async () => {
+        const base = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true }
+        });
+        const ordenAnulada = ordenDetalleContrato({
+            permisos: { ...base.permisos, autorizar: true },
+            estatusEntrega: 'Pendiente',
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    anulada: true,
+                    anuladaMotivo: 'Captura duplicada por error'
+                }
+            ]
+        });
+
+        const fixture = await montar(base);
+        servicio.anularRecepcion.and.returnValue(of(ordenAnulada));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const openSpy = spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: 'Captura duplicada por error' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-anular-recepcion"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(servicio.anularRecepcion).toHaveBeenCalledWith(55, 'Captura duplicada por error');
+        expect(fixture.componentInstance.orden?.recepciones[0].anulada).toBeTrue();
+        expect(fixture.componentInstance.orden?.estatusEntrega).toBe('Pendiente');
+    });
+
+    it('Una_recepcion_anulada_se_muestra_tachada_y_sin_acciones', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            permisos: { ...base.permisos, autorizar: true },
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 55,
+                    anulada: true,
+                    anuladaMotivo: 'Error de captura',
+                    partidas: [
+                        {
+                            idRecepcionPartida: 104,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 2,
+                            estadoFisico: 'Bueno',
+                            observaciones: null,
+                            estatus: 'PendienteAutorizacion',
+                            esExceso: true,
+                            motivoResolucion: null
+                        }
+                    ]
+                }
+            ]
+        });
+
+        const fixture = await montar(orden);
+        const recEl = fixture.nativeElement.querySelector('[data-testid="recepcion-55"]') as HTMLElement;
+        expect(recEl).not.toBeNull();
+        expect(recEl.querySelector('.line-through')).not.toBeNull();
+        expect(recEl.querySelector('[data-testid="btn-anular-recepcion"]')).toBeNull();
+        expect(recEl.querySelector('[data-testid="btn-autorizar-linea"]')).toBeNull();
+        expect(recEl.querySelector('[data-testid="btn-rechazar-linea"]')).toBeNull();
+    });
+
+    it('Un_409_al_anular_por_devoluciones_muestra_el_mensaje', async () => {
+        const base = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true }
+        });
+        const err409 = new HttpErrorResponse({
+            status: 409,
+            error: {
+                mensaje: 'No se puede anular la recepción porque tiene devoluciones activas ligadas.',
+                faltantes: null
+            }
+        });
+
+        const fixture = await montar(base);
+        servicio.obtenerOrden.calls.reset();
+        servicio.anularRecepcion.and.returnValue(throwError(() => err409));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: 'Intento de anulación con devolución' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-anular-recepcion"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain(
+            'No se puede anular la recepción porque tiene devoluciones activas ligadas.'
+        );
+    });
+
+    it('Un_409_al_autorizar_recarga_la_OC_y_muestra_el_mensaje', async () => {
+        const base = ordenDetalleContrato();
+        const ordenConExceso = ordenDetalleContrato({
+            excesosPorAutorizar: 1,
+            permisos: { ...base.permisos, autorizar: true },
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    partidas: [
+                        {
+                            idRecepcionPartida: 104,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 2,
+                            estadoFisico: 'Bueno',
+                            observaciones: null,
+                            estatus: 'PendienteAutorizacion',
+                            esExceso: true,
+                            motivoResolucion: null
+                        }
+                    ]
+                }
+            ]
+        });
+        const err409 = new HttpErrorResponse({
+            status: 409,
+            error: {
+                mensaje: 'La línea de exceso ya fue resuelta por otro usuario.',
+                faltantes: null
+            }
+        });
+
+        const fixture = await montar(ordenConExceso);
+        servicio.obtenerOrden.calls.reset();
+        servicio.autorizarLinea.and.returnValue(throwError(() => err409));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: '' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-autorizar-linea"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain('La línea de exceso ya fue resuelta por otro usuario.');
     });
 });

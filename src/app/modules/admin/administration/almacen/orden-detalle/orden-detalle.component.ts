@@ -9,7 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OcPartida, OrdenDetalle, RecepcionPartidaDetalle } from '../almacen.types';
+import { OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
 import {
     claseEstadoFisico,
     claseEstatusEntrega,
@@ -423,5 +423,168 @@ export class OrdenDetalleComponent implements OnInit {
         if (status === 409) {
             this.cargar(false);
         }
+    }
+
+    autorizarLineaExceso(recepcion: RecepcionDetalle, linea: RecepcionPartidaDetalle): void {
+        if (
+            !this.orden ||
+            !this.orden.permisos.autorizar ||
+            recepcion.anulada ||
+            linea.estatus !== 'PendienteAutorizacion' ||
+            this.accionEnCurso
+        ) {
+            return;
+        }
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Autorizar exceso · Partida #${linea.numeroPartida}`,
+                    descripcion: `Se autorizará el excedente de ${linea.cantidadRecibida} (${linea.codigoProducto}) y se sumará a la cantidad recibida.`,
+                    etiqueta: 'Comentario (opcional)',
+                    placeholder: 'Agrega un comentario de autorización si lo deseas',
+                    textoConfirmar: 'Autorizar exceso',
+                    colorConfirmar: 'primary',
+                    mostrarCampoTexto: true,
+                    requerido: false,
+                    maxCaracteres: 500
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this.accionEnCurso = true;
+                const comentario = res.texto !== '' ? res.texto : null;
+                this._service
+                    .autorizarLinea(linea.idRecepcionPartida, comentario)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe({
+                        next: (ordenActualizada) => {
+                            this.accionEnCurso = false;
+                            this.orden = ordenActualizada;
+                            this.advertenciasAviso = [];
+                            this.avisoTipo = 'ok';
+                            this.avisoMensaje = `Exceso de la partida #${linea.numeroPartida} autorizado correctamente.`;
+                        },
+                        error: (err: unknown) => {
+                            this.accionEnCurso = false;
+                            this._manejarErrorAccion(err, 'No se pudo autorizar la línea de exceso.');
+                        }
+                    });
+            });
+    }
+
+    rechazarLineaExceso(recepcion: RecepcionDetalle, linea: RecepcionPartidaDetalle): void {
+        if (
+            !this.orden ||
+            !this.orden.permisos.autorizar ||
+            recepcion.anulada ||
+            linea.estatus !== 'PendienteAutorizacion' ||
+            this.accionEnCurso
+        ) {
+            return;
+        }
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Rechazar exceso · Partida #${linea.numeroPartida}`,
+                    descripcion: `Se rechazará el excedente de ${linea.cantidadRecibida} (${linea.codigoProducto}) y se creará una devolución por excedente no autorizado.`,
+                    etiqueta: 'Motivo de rechazo',
+                    placeholder: 'Explica por qué se rechaza este excedente',
+                    textoConfirmar: 'Rechazar exceso',
+                    colorConfirmar: 'warn',
+                    mostrarCampoTexto: true,
+                    requerido: true,
+                    minCaracteres: 5,
+                    maxCaracteres: 500
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this.accionEnCurso = true;
+                this._service
+                    .rechazarLinea(linea.idRecepcionPartida, res.texto)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe({
+                        next: (resultado) => {
+                            this.accionEnCurso = false;
+                            this.orden = resultado.orden;
+                            this.advertenciasAviso = [];
+                            this.avisoTipo = 'ok';
+                            this.avisoMensaje = `Exceso rechazado. Se creó la devolución #${resultado.idDevolucion} (Excedente no autorizado).`;
+                        },
+                        error: (err: unknown) => {
+                            this.accionEnCurso = false;
+                            this._manejarErrorAccion(err, 'No se pudo rechazar la línea de exceso.');
+                        }
+                    });
+            });
+    }
+
+    anularRecepcion(recepcion: RecepcionDetalle): void {
+        if (!this.orden || !this.orden.permisos.autorizar || recepcion.anulada || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Anular recepción #${recepcion.idRecepcion}`,
+                    descripcion:
+                        'La recepción quedará anulada y sus cantidades dejarán de contar. Si tiene devoluciones activas ligadas, primero deberán cancelarse.',
+                    etiqueta: 'Motivo de anulación',
+                    placeholder: 'Explica por qué se anula esta recepción',
+                    textoConfirmar: 'Anular recepción',
+                    colorConfirmar: 'warn',
+                    mostrarCampoTexto: true,
+                    requerido: true,
+                    minCaracteres: 5,
+                    maxCaracteres: 500
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this.accionEnCurso = true;
+                this._service
+                    .anularRecepcion(recepcion.idRecepcion, res.texto)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe({
+                        next: (ordenActualizada) => {
+                            this.accionEnCurso = false;
+                            this.orden = ordenActualizada;
+                            this.advertenciasAviso = [];
+                            this.avisoTipo = 'ok';
+                            this.avisoMensaje = `Recepción #${recepcion.idRecepcion} anulada correctamente.`;
+                        },
+                        error: (err: unknown) => {
+                            this.accionEnCurso = false;
+                            this._manejarErrorAccion(err, 'No se pudo anular la recepción.');
+                        }
+                    });
+            });
     }
 }

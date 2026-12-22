@@ -554,6 +554,9 @@
                                 mat-stroked-button
                                 color="warn"
                                 type="button"
+                                class="min-h-[48px]"
+                                [disabled]="accionEnCurso"
+                                (click)="anularRecepcion(rec)"
                             >
                                 Anular recepción
                             </button>
@@ -565,6 +568,7 @@
                         <div
                             *ngFor="let linea of rec.partidas"
                             class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                            [ngClass]="rec.anulada ? 'line-through' : ''"
                         >
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-semibold text-gray-900 dark:text-gray-100">
@@ -601,10 +605,26 @@
                                 *ngIf="orden.permisos.autorizar && !rec.anulada && linea.estatus === 'PendienteAutorizacion'"
                                 class="flex items-center gap-2 shrink-0"
                             >
-                                <button data-testid="btn-autorizar-linea" mat-stroked-button color="primary" type="button">
+                                <button
+                                    data-testid="btn-autorizar-linea"
+                                    mat-stroked-button
+                                    color="primary"
+                                    type="button"
+                                    class="min-h-[48px]"
+                                    [disabled]="accionEnCurso"
+                                    (click)="autorizarLineaExceso(rec, linea)"
+                                >
                                     Autorizar
                                 </button>
-                                <button data-testid="btn-rechazar-linea" mat-stroked-button color="warn" type="button">
+                                <button
+                                    data-testid="btn-rechazar-linea"
+                                    mat-stroked-button
+                                    color="warn"
+                                    type="button"
+                                    class="min-h-[48px]"
+                                    [disabled]="accionEnCurso"
+                                    (click)="rechazarLineaExceso(rec, linea)"
+                                >
                                     Rechazar
                                 </button>
                             </div>
