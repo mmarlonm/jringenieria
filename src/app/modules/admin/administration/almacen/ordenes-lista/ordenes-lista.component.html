@@ -80,6 +80,17 @@
         >
             Pendientes de reflejar
         </button>
+        <button
+            data-testid="tab-facturas"
+            role="tab"
+            type="button"
+            class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+            [attr.aria-selected]="tab === 'facturas'"
+            [ngClass]="tab === 'facturas' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+            (click)="seleccionarTab('facturas')"
+        >
+            Facturas por revisar
+        </button>
     </div>
 
     <div *ngIf="tab === 'devoluciones'" class="mt-6" role="tabpanel">
@@ -87,6 +98,9 @@
     </div>
     <div *ngIf="tab === 'pendientes'" class="mt-6" role="tabpanel">
         <app-almacen-pendientes-reflejar></app-almacen-pendientes-reflejar>
+    </div>
+    <div *ngIf="tab === 'facturas'" class="mt-6" role="tabpanel">
+        <app-almacen-facturas-por-revisar></app-almacen-facturas-por-revisar>
     </div>
 
     <!-- Recepciones -->
@@ -306,6 +320,13 @@
                                     >
                                         Recepción heredada
                                     </span>
+                                    <span
+                                        *ngIf="orden.facturasPorRevisar > 0"
+                                        data-testid="chip-facturas-revisar"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                                    >
+                                        Facturas por revisar ({{ orden.facturasPorRevisar }})
+                                    </span>
                                 </div>
                             </td>
                         </tr>
@@ -363,7 +384,7 @@
                     </div>
 
                     <div
-                        *ngIf="orden.partidasSinCompromiso > 0 || orden.sinFactura || orden.excesosPorAutorizar > 0 || orden.tieneRecepcionHeredada"
+                        *ngIf="orden.partidasSinCompromiso > 0 || orden.sinFactura || orden.excesosPorAutorizar > 0 || orden.tieneRecepcionHeredada || orden.facturasPorRevisar > 0"
                         class="flex flex-wrap items-center gap-1.5 pt-1"
                     >
                         <span
@@ -389,6 +410,13 @@
                             class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
                         >
                             Recepción heredada
+                        </span>
+                        <span
+                            *ngIf="orden.facturasPorRevisar > 0"
+                            data-testid="chip-facturas-revisar"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        >
+                            Facturas por revisar ({{ orden.facturasPorRevisar }})
                         </span>
                     </div>
                 </article>

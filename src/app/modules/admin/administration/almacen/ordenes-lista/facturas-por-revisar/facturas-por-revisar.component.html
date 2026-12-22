@@ -1,0 +1,211 @@
+<div class="space-y-6">
+    <!-- Filtros -->
+    <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Buscar</mat-label>
+                <input
+                    matInput
+                    data-testid="filtro-texto-facturas"
+                    [(ngModel)]="filtroTexto"
+                    (keyup.enter)="aplicarFiltros()"
+                    placeholder="Folio, UUID, emisor o folio OC..."
+                />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Sucursal</mat-label>
+                <mat-select
+                    data-testid="filtro-sucursal-facturas"
+                    [(ngModel)]="filtroSucursal"
+                    (selectionChange)="aplicarFiltros()"
+                >
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let suc of opcionesSucursal" [value]="suc">
+                        {{ suc }}
+                    </mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+            <button mat-flat-button color="primary" type="button" class="px-5" (click)="aplicarFiltros()">
+                <mat-icon>search</mat-icon>
+                <span class="ml-1">Buscar</span>
+            </button>
+            <button mat-stroked-button type="button" class="px-5" (click)="limpiarFiltros()">
+                <mat-icon>filter_alt_off</mat-icon>
+                <span class="ml-1">Limpiar</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Contenido -->
+    <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <!-- Cargando -->
+        <div *ngIf="cargando" class="p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+            <mat-spinner diameter="40"></mat-spinner>
+            <span class="text-sm font-medium">Cargando facturas por revisar...</span>
+        </div>
+
+        <!-- Error -->
+        <div
+            *ngIf="!cargando && errorMensaje"
+            class="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200"
+            role="alert"
+        >
+            <div class="flex items-start gap-3 min-w-0">
+                <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+                <span class="text-sm font-semibold break-words">{{ errorMensaje }}</span>
+            </div>
+            <button mat-stroked-button type="button" class="shrink-0" (click)="cargar()">
+                Reintentar
+            </button>
+        </div>
+
+        <!-- Estado vacío -->
+        <div
+            *ngIf="!cargando && !errorMensaje && facturas.length === 0"
+            data-testid="facturas-revisar-vacio"
+            class="p-12 text-center text-gray-500 dark:text-gray-400"
+        >
+            <mat-icon class="text-gray-400 mb-2">task_alt</mat-icon>
+            <p class="text-base font-semibold text-gray-700 dark:text-gray-200">
+                No hay facturas por revisar
+            </p>
+            <p class="text-sm mt-1">
+                Todas las facturas con diferencias han sido revisadas o no coinciden con los filtros.
+            </p>
+        </div>
+
+        <!-- Tabla responsiva -->
+        <div *ngIf="!cargando && !errorMensaje && facturas.length > 0" class="p-4 sm:p-0">
+            <app-tabla-responsiva>
+                <ng-template appTablaEscritorio>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                            <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                                <tr>
+                                    <th class="py-3 px-4">Folio / UUID</th>
+                                    <th class="py-3 px-4">Proveedor</th>
+                                    <th class="py-3 px-4">Órdenes</th>
+                                    <th class="py-3 px-4">Tipo</th>
+                                    <th class="py-3 px-4">Fecha CFDI</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                    <th class="py-3 px-4">Estatus</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                <tr
+                                    *ngFor="let f of facturas; trackBy: trackPorId"
+                                    data-testid="fila-factura-revisar"
+                                    (click)="abrirDetalle(f)"
+                                    (keydown.enter)="abrirDetalle(f)"
+                                    tabindex="0"
+                                    class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                                >
+                                    <td class="py-3 px-4 align-top whitespace-nowrap">
+                                        <div class="font-bold text-primary">
+                                            {{ formatearFolio(f.serie, f.folio, f.uuid) }}
+                                        </div>
+                                        <div class="font-mono text-xs text-gray-500 dark:text-gray-400">
+                                            {{ abreviarUuid(f.uuid) }}
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 align-top">
+                                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ f.emisorNombre }}</div>
+                                        <div class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ f.emisorRfc }}</div>
+                                    </td>
+                                    <td class="py-3 px-4 align-top font-medium whitespace-nowrap">
+                                        {{ foliosOrdenes(f) }}
+                                    </td>
+                                    <td class="py-3 px-4 align-top whitespace-nowrap">
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                                            [ngClass]="claseTipo(f.tipo)"
+                                        >
+                                            {{ etiquetaTipo(f.tipo) }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-4 align-top whitespace-nowrap">
+                                        {{ formatearFecha(f.fechaCfdi) }}
+                                    </td>
+                                    <td class="py-3 px-4 align-top text-right font-semibold whitespace-nowrap">
+                                        {{ formatearImporte(f.total, f.moneda) }}
+                                    </td>
+                                    <td class="py-3 px-4 align-top whitespace-nowrap">
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                            [ngClass]="claseEstatus(f.estatus)"
+                                        >
+                                            {{ etiquetaEstatus(f.estatus) }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-4 align-top text-right whitespace-nowrap">
+                                        <button
+                                            data-testid="btn-revisar-factura"
+                                            mat-stroked-button
+                                            type="button"
+                                            class="min-h-[48px]"
+                                            (click)="abrirDetalle(f); $event.stopPropagation()"
+                                        >
+                                            Ver detalle
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </ng-template>
+
+                <ng-template appTablaTarjetas>
+                    <div
+                        *ngFor="let f of facturas; trackBy: trackPorId"
+                        data-testid="fila-factura-revisar"
+                        class="cursor-pointer"
+                        (click)="abrirDetalle(f)"
+                    >
+                        <app-tarjeta-fila>
+                            <span tarjeta-titulo>{{ formatearFolio(f.serie, f.folio, f.uuid) }}</span>
+                            <span
+                                tarjeta-insignia
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                [ngClass]="claseEstatus(f.estatus)"
+                            >
+                                {{ etiquetaEstatus(f.estatus) }}
+                            </span>
+                            <span tarjeta-subtitulo>
+                                {{ f.emisorNombre }} · UUID {{ abreviarUuid(f.uuid) }}
+                            </span>
+                            <app-tarjeta-dato etiqueta="Órdenes" completo>{{ foliosOrdenes(f) }}</app-tarjeta-dato>
+                            <app-tarjeta-dato etiqueta="Fecha CFDI">{{ formatearFecha(f.fechaCfdi) }}</app-tarjeta-dato>
+                            <app-tarjeta-dato etiqueta="Total">{{ formatearImporte(f.total, f.moneda) }}</app-tarjeta-dato>
+                            <button
+                                tarjeta-acciones
+                                data-testid="btn-revisar-factura"
+                                mat-stroked-button
+                                type="button"
+                                class="min-h-[48px] w-full"
+                                (click)="abrirDetalle(f); $event.stopPropagation()"
+                            >
+                                Ver detalle
+                            </button>
+                        </app-tarjeta-fila>
+                    </div>
+                </ng-template>
+            </app-tabla-responsiva>
+        </div>
+
+        <!-- Paginación -->
+        <mat-paginator
+            *ngIf="!errorMensaje && total > 0"
+            [length]="total"
+            [pageSize]="tam"
+            [pageIndex]="pagina - 1"
+            [pageSizeOptions]="pageSizeOptions"
+            showFirstLastButtons
+            (page)="alCambiarPagina($event)"
+        ></mat-paginator>
+    </section>
+</div>

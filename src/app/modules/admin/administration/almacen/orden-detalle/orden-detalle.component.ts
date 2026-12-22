@@ -9,7 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { Devolucion, OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
+import { Devolucion, FacturaResumen, OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
 import {
     claseEstadoFisico,
     claseEstatusDevolucion,
@@ -54,6 +54,7 @@ import {
     RegistrarRecepcionDialogData,
     RegistrarRecepcionDialogResult
 } from '../registrar-recepcion/registrar-recepcion-dialog.component';
+import { FacturasTabComponent } from './facturas-tab/facturas-tab.component';
 
 export interface EntradaHistorialPartida {
     idRecepcion: number;
@@ -72,6 +73,7 @@ export interface EntradaHistorialPartida {
     standalone: true,
     imports: [
         CommonModule,
+        FacturasTabComponent,
         MatButtonModule,
         MatDialogModule,
         MatIconModule,
@@ -101,6 +103,7 @@ export class OrdenDetalleComponent implements OnInit {
 
     idSolicitud = 0;
     orden: OrdenDetalle | null = null;
+    tabDetalle: 'recepciones' | 'facturas' = 'recepciones';
     cargando = false;
     accionEnCurso = false;
     sincronizando = false;
@@ -324,6 +327,18 @@ export class OrdenDetalleComponent implements OnInit {
     cerrarAviso(): void {
         this.avisoMensaje = null;
         this.advertenciasAviso = [];
+    }
+
+    seleccionarTabDetalle(tab: 'recepciones' | 'facturas'): void {
+        this.tabDetalle = tab;
+    }
+
+    abrirCargarFactura(): void {
+        // Cableado al diálogo de carga en F3.
+    }
+
+    abrirDetalleFactura(_factura: FacturaResumen): void {
+        // Cableado al diálogo de detalle en F4.
     }
 
     abrirCompromiso(): void {

@@ -282,4 +282,16 @@ describe('OrdenesListaComponent', () => {
         expect(fixture.componentInstance.ordenes.length).toBe(2);
         expect(fixture.componentInstance.opcionesSucursal).toEqual(['Puebla', 'Querétaro']);
     });
+
+    it('El_chip_de_la_lista_aparece_solo_con_facturasPorRevisar_mayor_a_cero', async () => {
+        const sinFacturas = ordenResumen({ idSolicitud: 20, folioOC: 'OC-20', facturasPorRevisar: 0 });
+        const conFacturas = ordenResumen({ idSolicitud: 21, folioOC: 'OC-21', facturasPorRevisar: 2 });
+        const fixture = await montar(pagina([sinFacturas, conFacturas]));
+
+        const filas = fixture.nativeElement.querySelectorAll('tbody tr');
+        expect(filas[0].querySelector('[data-testid="chip-facturas-revisar"]')).toBeNull();
+        const chip = filas[1].querySelector('[data-testid="chip-facturas-revisar"]');
+        expect(chip).not.toBeNull();
+        expect(chip?.textContent).toContain('Facturas por revisar (2)');
+    });
 });

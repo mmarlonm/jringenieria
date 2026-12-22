@@ -1,0 +1,194 @@
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, EventEmitter, OnInit, Output, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { Subscription } from 'rxjs';
+import {
+    TablaEscritorioDirective,
+    TablaResponsivaComponent,
+    TablaTarjetasDirective
+} from 'app/shared/components/tabla-responsiva/tabla-responsiva.component';
+import {
+    TarjetaDatoComponent,
+    TarjetaFilaComponent
+} from 'app/shared/components/tabla-responsiva/tarjeta-fila.component';
+import { AlmacenService } from '../../almacen.service';
+import { AlmacenPermisos, FacturaResumen, FiltroFacturas } from '../../almacen.types';
+import {
+    abreviarUuid,
+    claseEstatusFactura,
+    claseTipoFactura,
+    etiquetaEstatusFactura,
+    etiquetaTipoFactura,
+    formatearFechaCalendario,
+    formatearFolioFactura,
+    formatearImporteFactura,
+    mensajeErrorAlmacen
+} from '../../almacen.utils';
+
+@Component({
+    selector: 'app-almacen-facturas-por-revisar',
+    standalone: true,
+    imports: [
+        CommonModule,
+        FormsModule,
+        MatButtonModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        MatPaginatorModule,
+        MatProgressSpinnerModule,
+        MatSelectModule,
+        TablaEscritorioDirective,
+        TablaResponsivaComponent,
+        TablaTarjetasDirective,
+        TarjetaDatoComponent,
+        TarjetaFilaComponent
+    ],
+    templateUrl: './facturas-por-revisar.component.html'
+})
+export class FacturasPorRevisarComponent implements OnInit {
+    private readonly _service = inject(AlmacenService);
+    private readonly _destroyRef = inject(DestroyRef);
+    private _subLista?: Subscription;
+
+    @Output() verFactura = new EventEmitter<FacturaResumen>();
+
+    readonly pageSizeOptions = [10, 25, 50, 100];
+    readonly formatearFolio = formatearFolioFactura;
+    readonly abreviarUuid = abreviarUuid;
+    readonly etiquetaTipo = etiquetaTipoFactura;
+    readonly claseTipo = claseTipoFactura;
+    readonly etiquetaEstatus = etiquetaEstatusFactura;
+    readonly claseEstatus = claseEstatusFactura;
+    readonly formatearFecha = formatearFechaCalendario;
+    readonly formatearImporte = formatearImporteFactura;
+
+    facturas: FacturaResumen[] = [];
+    opcionesSucursal: string[] = [];
+    permisos: AlmacenPermisos | null = null;
+    total = 0;
+    pagina = 1;
+    tam = 25;
+    cargando = false;
+    errorMensaje: string | null = null;
+
+    filtroTexto = '';
+    filtroSucursal = '';
+
+    ngOnInit(): void {
+        this._cargarSucursales();
+        this._cargarPermisos();
+        this.cargar();
+    }
+
+    cargar(): void {
+        this._subLista?.unsubscribe();
+        this.cargando = true;
+        this.errorMensaje = null;
+
+        const filtro: FiltroFacturas = {
+            estatus: 'PendienteRevision',
+            texto: this.filtroTexto.trim() || undefined,
+            sucursal: this.filtroSucursal.trim() || undefined,
+            pagina: this.pagina,
+            tam: this.tam
+        };
+
+        this._subLista = this._service
+            .listarFacturas(filtro)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (res) => {
+                    this.facturas = res.items;
+                    this.total = res.total;
+                    this.pagina = res.pagina;
+                    this.tam = res.tam;
+                    this.cargando = false;
+                },
+                error: (err: unknown) => {
+                    this.facturas = [];
+                    this.total = 0;
+                    this.cargando = false;
+                    this.errorMensaje = mensajeErrorAlmacen(err, 'No se pudieron cargar las facturas por revisar.');
+                }
+            });
+    }
+
+    aplicarFiltros(): void {
+        this.pagina = 1;
+        this.cargar();
+    }
+
+    limpiarFiltros(): void {
+        this.filtroTexto = '';
+        this.filtroSucursal = '';
+        this.pagina = 1;
+        this.cargar();
+    }
+
+    alCambiarPagina(evento: PageEvent): void {
+        this.pagina = evento.pageIndex + 1;
+        this.tam = evento.pageSize;
+        this.cargar();
+    }
+
+    abrirDetalle(factura: FacturaResumen): void {
+        this.verFactura.emit(factura);
+    }
+
+    foliosOrdenes(factura: FacturaResumen): string {
+        if (!factura.ordenes.length) {
+            return '—';
+        }
+        return factura.ordenes.map((o) => o.folioOC).join(', ');
+    }
+
+    trackPorId(_: number, factura: FacturaResumen): number {
+        return factura.idFactura;
+    }
+
+    private _cargarSucursales(): void {
+        this._service
+            .catalogoAlmacenes(true)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (almacenes) => {
+                    const mapa = new Map<string, string>();
+                    for (const a of almacenes) {
+                        const limpia = a.sucursal?.trim();
+                        if (!limpia) {
+                            continue;
+                        }
+                        const clave = limpia.toLocaleLowerCase('es-MX');
+                        if (!mapa.has(clave)) {
+                            mapa.set(clave, limpia);
+                        }
+                    }
+                    this.opcionesSucursal = Array.from(mapa.values()).sort((a, b) =>
+                        a.localeCompare(b, 'es', { sensitivity: 'base' })
+                    );
+                },
+                error: () => {
+                    // Si el catálogo falla, la lista de facturas sigue operando.
+                }
+            });
+    }
+
+    private _cargarPermisos(): void {
+        this._service
+            .misPermisos()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (p) => (this.permisos = p),
+                error: () => (this.permisos = null)
+            });
+    }
+}

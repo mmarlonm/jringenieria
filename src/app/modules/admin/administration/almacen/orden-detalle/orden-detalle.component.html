@@ -209,6 +209,41 @@
             </div>
         </section>
 
+        <!-- Pestañas del detalle -->
+        <div role="tablist" aria-label="Secciones de la orden de compra" class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700">
+            <button
+                data-testid="tab-orden-recepciones"
+                role="tab"
+                type="button"
+                class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+                [attr.aria-selected]="tabDetalle === 'recepciones'"
+                [ngClass]="tabDetalle === 'recepciones' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+                (click)="seleccionarTabDetalle('recepciones')"
+            >
+                Partidas y recepciones
+            </button>
+            <button
+                data-testid="tab-orden-facturas"
+                role="tab"
+                type="button"
+                class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+                [attr.aria-selected]="tabDetalle === 'facturas'"
+                [ngClass]="tabDetalle === 'facturas' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+                (click)="seleccionarTabDetalle('facturas')"
+            >
+                Facturas ({{ orden.facturas.length }})
+            </button>
+        </div>
+
+        <app-almacen-facturas-tab
+            *ngIf="tabDetalle === 'facturas'"
+            [orden]="orden"
+            [accionEnCurso]="accionEnCurso"
+            (cargarFactura)="abrirCargarFactura()"
+            (verFactura)="abrirDetalleFactura($event)"
+        ></app-almacen-facturas-tab>
+
+        <ng-container *ngIf="tabDetalle === 'recepciones'">
         <!-- Sección: Partidas -->
         <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
@@ -753,5 +788,6 @@
                 </article>
             </div>
         </section>
+        </ng-container>
     </ng-container>
 </div>

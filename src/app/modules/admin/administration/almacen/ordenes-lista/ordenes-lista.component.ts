@@ -17,6 +17,7 @@ import { AlertasAlmacen, FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from 
 import { claseEstatusEntrega, etiquetaEstatusEntrega, formatearFechaCalendario, mensajeErrorAlmacen } from '../almacen.utils';
 import { DevolucionesListaComponent } from '../devoluciones-lista/devoluciones-lista.component';
 import { PendientesReflejarComponent } from '../pendientes-reflejar/pendientes-reflejar.component';
+import { FacturasPorRevisarComponent } from './facturas-por-revisar/facturas-por-revisar.component';
 
 interface OpcionEstatus {
     valor: FiltroEstatusOrden;
@@ -31,7 +32,7 @@ const OPCIONES_ESTATUS: readonly OpcionEstatus[] = [
     { valor: 'SinAbrir', etiqueta: 'Sin abrir' }
 ];
 
-export type TabAlmacen = 'recepciones' | 'devoluciones' | 'pendientes';
+export type TabAlmacen = 'recepciones' | 'devoluciones' | 'pendientes' | 'facturas';
 
 type ClaveAlerta = keyof AlertasAlmacen;
 
@@ -59,6 +60,7 @@ const DATOS_ALERTAS: ReadonlyArray<{ clave: ClaveAlerta; etiqueta: string; icono
     imports: [
         CommonModule,
         DevolucionesListaComponent,
+        FacturasPorRevisarComponent,
         FormsModule,
         MatButtonModule,
         MatCheckboxModule,

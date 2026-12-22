@@ -1,12 +1,18 @@
 import {
+    abreviarUuid,
     destinosDevolucion,
+    formatearCantidadFactura,
+    formatearFolioFactura,
     formatearTamano,
     validarArchivoEvidencia,
+    validarArchivoPdfFactura,
+    validarArchivoXmlFactura,
     etiquetaMotivoDevolucion,
     etiquetaResolucionDevolucion,
     formatearFechaCalendario,
     MOTIVOS_DEVOLUCION_MANUALES,
-    tieneMasDeCuatroDecimales
+    tieneMasDeCuatroDecimales,
+    tieneMasDeSeisDecimales
 } from './almacen.utils';
 
 describe('almacen.utils', () => {
@@ -67,6 +73,36 @@ describe('almacen.utils', () => {
             expect(formatearTamano(500)).toBe('500 B');
             expect(formatearTamano(2048)).toBe('2.0 KB');
             expect(formatearTamano(5 * 1024 * 1024)).toBe('5.0 MB');
+        });
+    });
+
+    describe('facturas de proveedores (Fase 2a)', () => {
+        it('formatearFolioFactura_usa_serie_folio_o_8_caracteres_del_uuid', () => {
+            expect(formatearFolioFactura('A', '1042', '11111111-2222-3333-4444-555555555555')).toBe('A-1042');
+            expect(formatearFolioFactura(null, '1042', '11111111-2222-3333-4444-555555555555')).toBe('1042');
+            expect(formatearFolioFactura(null, null, 'ABCD1234-2222-3333-4444-555555555555')).toBe('abcd1234');
+            expect(abreviarUuid('ABCD1234-2222-3333-4444-555555555555')).toBe('abcd1234');
+        });
+
+        it('tieneMasDeSeisDecimales_y_formatearCantidadFactura_respetan_6_decimales', () => {
+            expect(tieneMasDeSeisDecimales('1.123456')).toBeFalse();
+            expect(tieneMasDeSeisDecimales('1.1234560')).toBeFalse();
+            expect(tieneMasDeSeisDecimales('1.1234567')).toBeTrue();
+            expect(formatearCantidadFactura(10)).toBe('10');
+            expect(formatearCantidadFactura(1.25)).toBe('1.25');
+            expect(formatearCantidadFactura(0.123456)).toBe('0.123456');
+        });
+
+        it('validarArchivoXmlFactura_y_Pdf_rechazan_extension_vacio_y_tamano', () => {
+            expect(validarArchivoXmlFactura({ name: 'cfdi.xml', size: 100 })).toBeNull();
+            expect(validarArchivoXmlFactura({ name: 'cfdi.pdf', size: 100 })).toContain('.xml');
+            expect(validarArchivoXmlFactura({ name: 'cfdi.xml', size: 0 })).toContain('vacío');
+            expect(validarArchivoXmlFactura({ name: 'cfdi.xml', size: 2 * 1024 * 1024 + 1 })).toContain('2 MB');
+
+            expect(validarArchivoPdfFactura({ name: 'fac.pdf', size: 100 })).toBeNull();
+            expect(validarArchivoPdfFactura({ name: 'fac.jpg', size: 100 })).toContain('.pdf');
+            expect(validarArchivoPdfFactura({ name: 'fac.pdf', size: 0 })).toContain('vacío');
+            expect(validarArchivoPdfFactura({ name: 'fac.pdf', size: 10 * 1024 * 1024 + 1 })).toContain('10 MB');
         });
     });
 });

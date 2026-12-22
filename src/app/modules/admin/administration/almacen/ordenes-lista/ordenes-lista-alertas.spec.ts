@@ -41,7 +41,8 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
             'obtenerAlertas',
             'misPermisos',
             'listarDevoluciones',
-            'listarPendientesReflejar'
+            'listarPendientesReflejar',
+            'listarFacturas'
         ]);
         servicio.listarOrdenes.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
         servicio.catalogoAlmacenes.and.returnValue(of([]));
@@ -49,6 +50,7 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
         servicio.misPermisos.and.returnValue(of(PERMISOS));
         servicio.listarDevoluciones.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
         servicio.listarPendientesReflejar.and.returnValue(of([]));
+        servicio.listarFacturas.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
 
         await TestBed.configureTestingModule({
             imports: [OrdenesListaComponent, NoopAnimationsModule],
@@ -233,8 +235,19 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
     it('Las_pestanas_y_las_tarjetas_clicables_llevan_la_clase_de_48_px', async () => {
         const fixture = await montar();
 
-        for (const id of ['tab-recepciones', 'tab-devoluciones', 'tab-pendientes', 'alerta-vencidas', 'alerta-pendientesReflejar']) {
+        for (const id of ['tab-recepciones', 'tab-devoluciones', 'tab-pendientes', 'tab-facturas', 'alerta-vencidas', 'alerta-pendientesReflejar']) {
             expect(ids(fixture, id)[0].className).withContext(id).toContain('min-h-[48px]');
         }
+    });
+
+    it('La_pestana_Facturas_por_revisar_muestra_el_listado_de_facturas', async () => {
+        const fixture = await montar();
+
+        ids(fixture, 'tab-facturas')[0].click();
+        fixture.detectChanges();
+
+        expect(ids(fixture, 'tab-facturas')[0].getAttribute('aria-selected')).toBe('true');
+        expect(hay(fixture, 'app-almacen-facturas-por-revisar')).toBeTrue();
+        expect(servicio.listarFacturas).toHaveBeenCalledTimes(1);
     });
 });

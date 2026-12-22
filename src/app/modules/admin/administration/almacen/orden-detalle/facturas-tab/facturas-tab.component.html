@@ -1,0 +1,159 @@
+<section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                Facturas ({{ orden.facturas.length }})
+            </h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                CFDI de proveedor ligados a las partidas o importes de esta orden de compra.
+            </p>
+        </div>
+
+        <button
+            *ngIf="orden.permisos.facturasRegistrar"
+            data-testid="btn-cargar-factura"
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="min-h-[48px] shrink-0"
+            [disabled]="accionEnCurso"
+            (click)="cargarFactura.emit()"
+        >
+            <mat-icon>upload_file</mat-icon>
+            <span class="ml-1">Cargar factura</span>
+        </button>
+    </div>
+
+    <!-- Estado vacío -->
+    <div
+        *ngIf="orden.facturas.length === 0"
+        data-testid="facturas-vacio"
+        class="p-10 text-center text-gray-500 dark:text-gray-400"
+    >
+        <mat-icon class="text-gray-400 mb-2">receipt_long</mat-icon>
+        <p class="text-base font-semibold text-gray-700 dark:text-gray-200">
+            Esta orden aún no tiene facturas registradas.
+        </p>
+        <p class="text-sm mt-1">
+            Carga el XML del proveedor para ligar los conceptos a las partidas de la orden.
+        </p>
+    </div>
+
+    <!-- Tabla responsiva -->
+    <div *ngIf="orden.facturas.length > 0" class="p-4 sm:p-0">
+        <app-tabla-responsiva>
+            <ng-template appTablaEscritorio>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                        <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                            <tr>
+                                <th class="py-3 px-4">Folio</th>
+                                <th class="py-3 px-4">UUID</th>
+                                <th class="py-3 px-4">Tipo</th>
+                                <th class="py-3 px-4">Fecha CFDI</th>
+                                <th class="py-3 px-4 text-right">Total</th>
+                                <th class="py-3 px-4">Estatus</th>
+                                <th class="py-3 px-4 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            <tr
+                                *ngFor="let f of orden.facturas; trackBy: trackPorId"
+                                data-testid="fila-factura"
+                                (click)="abrirDetalle(f)"
+                                (keydown.enter)="abrirDetalle(f)"
+                                [attr.tabindex]="f.estatus === 'Anulada' ? null : 0"
+                                class="transition-colors"
+                                [ngClass]="
+                                    f.estatus === 'Anulada'
+                                        ? 'opacity-65 line-through bg-gray-50/70 dark:bg-gray-900/30'
+                                        : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                                "
+                            >
+                                <td class="py-3 px-4 align-top font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                    {{ formatearFolio(f.serie, f.folio, f.uuid) }}
+                                </td>
+                                <td class="py-3 px-4 align-top font-mono text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                                    {{ abreviarUuid(f.uuid) }}
+                                </td>
+                                <td class="py-3 px-4 align-top whitespace-nowrap">
+                                    <span
+                                        data-testid="chip-tipo-factura"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                                        [ngClass]="claseTipo(f.tipo)"
+                                    >
+                                        {{ etiquetaTipo(f.tipo) }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 align-top whitespace-nowrap">
+                                    {{ formatearFecha(f.fechaCfdi) }}
+                                </td>
+                                <td class="py-3 px-4 align-top text-right font-semibold whitespace-nowrap">
+                                    {{ formatearImporte(f.total, f.moneda) }}
+                                </td>
+                                <td class="py-3 px-4 align-top whitespace-nowrap">
+                                    <span
+                                        data-testid="chip-estatus-factura"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                        [ngClass]="claseEstatus(f.estatus)"
+                                    >
+                                        {{ etiquetaEstatus(f.estatus) }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 align-top text-right whitespace-nowrap">
+                                    <button
+                                        *ngIf="f.estatus !== 'Anulada'"
+                                        data-testid="btn-ver-factura"
+                                        mat-stroked-button
+                                        type="button"
+                                        class="min-h-[48px]"
+                                        (click)="abrirDetalle(f); $event.stopPropagation()"
+                                    >
+                                        Ver detalle
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </ng-template>
+
+            <ng-template appTablaTarjetas>
+                <div
+                    *ngFor="let f of orden.facturas; trackBy: trackPorId"
+                    data-testid="fila-factura"
+                    (click)="abrirDetalle(f)"
+                    [ngClass]="f.estatus === 'Anulada' ? 'opacity-65 line-through' : 'cursor-pointer'"
+                >
+                    <app-tarjeta-fila>
+                        <span tarjeta-titulo>{{ formatearFolio(f.serie, f.folio, f.uuid) }}</span>
+                        <span
+                            tarjeta-insignia
+                            data-testid="chip-estatus-factura"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                            [ngClass]="claseEstatus(f.estatus)"
+                        >
+                            {{ etiquetaEstatus(f.estatus) }}
+                        </span>
+                        <span tarjeta-subtitulo class="font-mono">
+                            UUID: {{ abreviarUuid(f.uuid) }} · {{ etiquetaTipo(f.tipo) }}
+                        </span>
+                        <app-tarjeta-dato etiqueta="Fecha CFDI">{{ formatearFecha(f.fechaCfdi) }}</app-tarjeta-dato>
+                        <app-tarjeta-dato etiqueta="Total">{{ formatearImporte(f.total, f.moneda) }}</app-tarjeta-dato>
+                        <button
+                            *ngIf="f.estatus !== 'Anulada'"
+                            tarjeta-acciones
+                            data-testid="btn-ver-factura"
+                            mat-stroked-button
+                            type="button"
+                            class="min-h-[48px] w-full"
+                            (click)="abrirDetalle(f); $event.stopPropagation()"
+                        >
+                            Ver detalle
+                        </button>
+                    </app-tarjeta-fila>
+                </div>
+            </ng-template>
+        </app-tabla-responsiva>
+    </div>
+</section>
