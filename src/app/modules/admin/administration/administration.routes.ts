@@ -56,5 +56,9 @@ export default [
     {
         path: 'notificaciones',
         loadComponent: () => import('./notificaciones/notificaciones-config.component').then(m => m.NotificacionesConfigComponent)
+    },
+    {
+        path: 'almacen',
+        loadChildren: () => import('./almacen/almacen.routes').then(m => m.default)
     }
 ] as Routes;
