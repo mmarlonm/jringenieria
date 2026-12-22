@@ -99,6 +99,38 @@ export function formatearFechaCalendario(valor: string | null | undefined): stri
     return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+/**
+ * Formatea un instante UTC (ISO 8601; si viene sin zona se toma como UTC, que es como lo guarda el API)
+ * como dd/MM/yyyy HH:mm en la hora de la Ciudad de México. Usa Intl porque el pipe `date` de Angular no acepta zonas IANA.
+ */
+export function formatearFechaHoraMexico(valor: string | null | undefined): string {
+    const texto = valor?.trim();
+    if (!texto) {
+        return '—';
+    }
+    const traeZona = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(texto);
+    const instante = new Date(traeZona ? texto : `${texto}Z`);
+    if (Number.isNaN(instante.getTime())) {
+        return '—';
+    }
+    try {
+        const partes = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Mexico_City',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }).formatToParts(instante);
+        const parte = (tipo: string): string | undefined => partes.find((p) => p.type === tipo)?.value;
+        const [dia, mes, anio, hora, minuto] = [parte('day'), parte('month'), parte('year'), parte('hour'), parte('minute')];
+        return dia && mes && anio && hora && minuto ? `${dia}/${mes}/${anio} ${hora}:${minuto}` : '—';
+    } catch {
+        return '—';
+    }
+}
+
 /** Devuelve la fecha de hoy (yyyy-MM-dd) en zona America/Mexico_City. */
 export function hoyCalendarioMexico(ahora: Date = new Date()): string {
     try {

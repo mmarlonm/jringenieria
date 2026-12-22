@@ -43,6 +43,7 @@ export class FacturasTabComponent {
     @Input() accionEnCurso = false;
 
     @Output() cargarFactura = new EventEmitter<void>();
+    @Output() verEquivalencias = new EventEmitter<void>();
     @Output() verFactura = new EventEmitter<FacturaResumen>();
 
     readonly formatearFolio = formatearFolioFactura;

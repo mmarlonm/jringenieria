@@ -63,6 +63,21 @@ describe('FacturasTabComponent (F2)', () => {
         expect(filas[1].textContent).toContain('Vigente');
     });
 
+    it('El_boton_Equivalencias_de_codigo_esta_siempre_y_avisa_al_padre', async () => {
+        const base = ordenDetalleFixture();
+        const orden = ordenDetalleFixture({ facturas: [], permisos: { ...base.permisos, facturasRegistrar: false } });
+        const fixture = await montar(orden);
+        const avisos: number[] = [];
+        fixture.componentInstance.verEquivalencias.subscribe(() => avisos.push(1));
+
+        const boton = fixture.nativeElement.querySelector('[data-testid="btn-equivalencias"]') as HTMLButtonElement;
+        expect(boton).not.toBeNull();
+        expect(boton.className).toContain('min-h-[48px]');
+        boton.click();
+
+        expect(avisos.length).toBe(1);
+    });
+
     it('Las_anuladas_se_muestran_tachadas_sin_acciones', async () => {
         const anulada = facturaResumenFixture({
             idFactura: 40,

@@ -4,6 +4,7 @@ import {
     destinosDevolucion,
     etiquetaEstatusFacturacion,
     formatearCantidadFactura,
+    formatearFechaHoraMexico,
     formatearFolioFactura,
     formatearTamano,
     validarArchivoEvidencia,
@@ -109,6 +110,19 @@ describe('almacen.utils', () => {
             expect(formatearCantidadFactura(10)).toBe('10');
             expect(formatearCantidadFactura(1.25)).toBe('1.25');
             expect(formatearCantidadFactura(0.123456)).toBe('0.123456');
+        });
+
+        it('formatearFechaHoraMexico_convierte_un_instante_UTC_a_hora_de_Mexico', () => {
+            expect(formatearFechaHoraMexico('2026-12-23T03:30:00Z')).toBe('22/12/2026 21:30');
+            expect(formatearFechaHoraMexico('2026-12-22T18:05:09.1234567Z')).toBe('22/12/2026 12:05');
+            expect(formatearFechaHoraMexico('2026-12-22T06:00:00Z')).toBe('22/12/2026 00:00');
+        });
+
+        it('formatearFechaHoraMexico_toma_como_UTC_el_texto_sin_zona_y_no_inventa_fechas', () => {
+            expect(formatearFechaHoraMexico('2026-12-23T03:30:00')).toBe('22/12/2026 21:30');
+            expect(formatearFechaHoraMexico(null)).toBe('—');
+            expect(formatearFechaHoraMexico('')).toBe('—');
+            expect(formatearFechaHoraMexico('no es fecha')).toBe('—');
         });
 
         it('validarArchivoXmlFactura_y_Pdf_rechazan_extension_vacio_y_tamano', () => {

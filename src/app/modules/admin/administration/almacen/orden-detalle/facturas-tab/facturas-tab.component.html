@@ -9,19 +9,31 @@
             </p>
         </div>
 
-        <button
-            *ngIf="orden.permisos.facturasRegistrar"
-            data-testid="btn-cargar-factura"
-            mat-flat-button
-            color="primary"
-            type="button"
-            class="min-h-[48px] shrink-0"
-            [disabled]="accionEnCurso"
-            (click)="cargarFactura.emit()"
-        >
-            <mat-icon>upload_file</mat-icon>
-            <span class="ml-1">Cargar factura</span>
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+            <button
+                data-testid="btn-equivalencias"
+                mat-stroked-button
+                type="button"
+                class="min-h-[48px]"
+                (click)="verEquivalencias.emit()"
+            >
+                <mat-icon>sync_alt</mat-icon>
+                <span class="ml-1">Equivalencias de código</span>
+            </button>
+            <button
+                *ngIf="orden.permisos.facturasRegistrar"
+                data-testid="btn-cargar-factura"
+                mat-flat-button
+                color="primary"
+                type="button"
+                class="min-h-[48px]"
+                [disabled]="accionEnCurso"
+                (click)="cargarFactura.emit()"
+            >
+                <mat-icon>upload_file</mat-icon>
+                <span class="ml-1">Cargar factura</span>
+            </button>
+        </div>
     </div>
 
     <!-- Estado vacío -->

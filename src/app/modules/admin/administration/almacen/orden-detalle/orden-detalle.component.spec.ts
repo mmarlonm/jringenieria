@@ -8,6 +8,7 @@ import { AlmacenService } from '../almacen.service';
 import { OrdenDetalle, ResultadoRechazarLinea, ResultadoSincronizacion } from '../almacen.types';
 import { CompromisoDialogResult } from '../compromiso-dialog/compromiso-dialog.component';
 import { MotivoDialogResult } from '../motivo-dialog/motivo-dialog.component';
+import { EquivalenciasDialogComponent } from './equivalencias/equivalencias-dialog.component';
 import { RegistrarRecepcionDialogResult } from '../registrar-recepcion/registrar-recepcion-dialog.component';
 import { OrdenDetalleComponent } from './orden-detalle.component';
 
@@ -1062,6 +1063,24 @@ describe('OrdenDetalleComponent', () => {
         const columnas = celdaHistorial.closest('table')!.querySelectorAll('thead th').length;
         expect(Number(celdaHistorial.getAttribute('colspan'))).toBe(columnas);
     });
+
+    for (const puede of [true, false]) {
+        it(`El_boton_Equivalencias_abre_el_dialogo_y_${puede ? 'permite' : 'no_permite'}_borrar`, async () => {
+            const base = ordenDetalleContrato();
+            const fixture = await montar(ordenDetalleContrato({ permisos: { ...base.permisos, facturasRegistrar: puede } }));
+            (fixture.nativeElement.querySelector('[data-testid="tab-orden-facturas"]') as HTMLButtonElement).click();
+            fixture.detectChanges();
+            const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+                afterClosed: () => of(undefined)
+            } as MatDialogRef<unknown, unknown>);
+
+            (fixture.nativeElement.querySelector('[data-testid="btn-equivalencias"]') as HTMLButtonElement).click();
+
+            expect(abrir).toHaveBeenCalledTimes(1);
+            expect(abrir.calls.mostRecent().args[0]).toBe(EquivalenciasDialogComponent);
+            expect(abrir.calls.mostRecent().args[1]?.data).toEqual({ puedeBorrar: puede });
+        });
+    }
 
     it('Cargar_factura_con_exito_recarga_la_OC_y_muestra_el_aviso', async () => {
         const base = ordenDetalleContrato();

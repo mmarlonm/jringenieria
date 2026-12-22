@@ -57,6 +57,10 @@ import {
     RegistrarRecepcionDialogResult
 } from '../registrar-recepcion/registrar-recepcion-dialog.component';
 import {
+    EquivalenciasDialogComponent,
+    EquivalenciasDialogData
+} from './equivalencias/equivalencias-dialog.component';
+import {
     CargarFacturaDialogComponent,
     CargarFacturaDialogData,
     CargarFacturaDialogResult
@@ -372,6 +376,17 @@ export class OrdenDetalleComponent implements OnInit {
                 this.avisoMensaje = res.mensaje || 'Factura registrada correctamente.';
                 this.cargar(false);
             });
+    }
+
+    abrirEquivalencias(): void {
+        if (!this.orden) {
+            return;
+        }
+        this._dialog.open<EquivalenciasDialogComponent, EquivalenciasDialogData, void>(EquivalenciasDialogComponent, {
+            data: { puedeBorrar: this.orden.permisos.facturasRegistrar },
+            width: '900px',
+            maxWidth: '96vw'
+        });
     }
 
     abrirDetalleFactura(factura: FacturaResumen): void {
