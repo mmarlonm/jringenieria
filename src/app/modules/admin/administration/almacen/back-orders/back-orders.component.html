@@ -227,10 +227,10 @@
                             </td>
                             <td class="py-3 px-4 align-top text-xs break-words max-w-[14rem]">{{ f.observaciones || '—' }}</td>
                             <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right" [ngClass]="f.cantidadFacturada === null ? 'text-gray-400' : ''">
-                                {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-4') }}
+                                {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-6') }}
                             </td>
                             <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right" [ngClass]="f.cantidadPendienteFacturar === null ? 'text-gray-400' : 'font-semibold'">
-                                {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-4') }}
+                                {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-6') }}
                             </td>
                             <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-xs break-words max-w-[12rem]" [ngClass]="f.folioFactura ? '' : 'text-gray-400'">
                                 {{ f.folioFactura || '—' }}
@@ -290,8 +290,8 @@
                             <dt class="text-xs text-gray-500 dark:text-gray-400">Facturación</dt>
                             <dd data-testid="facturacion-movil-bo" class="break-words">
                                 <ng-container *ngIf="f.cantidadFacturada !== null || f.cantidadPendienteFacturar !== null || f.folioFactura; else sinFacturacion">
-                                    Facturada {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-4') }} ·
-                                    Pend. {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-4') }}
+                                    Facturada {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-6') }} ·
+                                    Pend. {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-6') }}
                                     <span *ngIf="f.folioFactura"> · {{ f.folioFactura }}</span>
                                 </ng-container>
                                 <ng-template #sinFacturacion><span class="text-gray-400">—</span></ng-template>

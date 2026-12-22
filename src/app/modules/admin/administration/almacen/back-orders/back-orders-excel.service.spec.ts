@@ -113,6 +113,19 @@ describe('BackOrdersExcelService (G4)', () => {
         expect(r.getCell(20).value).toBe('=1+1');
     });
 
+    it('Las_dos_cantidades_de_facturacion_son_numeros_y_conservan_hasta_6_decimales_en_el_formato', async () => {
+        const ExcelJS = (await import('exceljs')).default;
+        const hoja = await leer(await servicio.generar([fila({ cantidadFacturada: 0.000025, cantidadPendienteFacturar: 0.999975 })]));
+
+        const r = hoja.getRow(2);
+        for (const columna of [18, 19]) {
+            expect(r.getCell(columna).type).withContext(`columna ${columna}`).toBe(ExcelJS.ValueType.Number);
+            expect(r.getCell(columna).numFmt).withContext(`columna ${columna}`).toContain('#,##0.######');
+        }
+        expect(r.getCell(18).value).toBe(0.000025);
+        expect(r.getCell(19).value).toBe(0.999975);
+    });
+
     it('Sin_facturas_las_tres_columnas_de_facturacion_quedan_vacias', async () => {
         const hoja = await leer(await servicio.generar([fila({ cantidadFacturada: null, cantidadPendienteFacturar: null, folioFactura: null })]));
 

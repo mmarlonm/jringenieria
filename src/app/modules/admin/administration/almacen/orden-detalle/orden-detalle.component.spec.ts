@@ -1054,6 +1054,26 @@ describe('OrdenDetalleComponent', () => {
         expect((tarjetas[1].querySelector('[data-testid="chip-facturacion-movil"]')?.textContent ?? '').trim()).toBe('Facturada de más');
     });
 
+    it('El_historial_expandido_abarca_17_columnas_cuando_hay_permiso_de_autorizar', async () => {
+        const base = ordenConFacturacion();
+        const fixture = await montar({ ...base, permisos: { ...base.permisos, autorizar: true } });
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="toggle-historial-11"]')!.click();
+        fixture.detectChanges();
+
+        const celdaHistorial = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="historial-partida-11"]')!.closest('td')!;
+        expect(celdaHistorial.closest('table')!.querySelectorAll('thead th').length).toBe(17);
+        expect(Number(celdaHistorial.getAttribute('colspan'))).toBe(17);
+    });
+
+    it('Los_chips_de_facturacion_del_celular_llevan_el_color_de_su_estatus', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const chips = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="chip-facturacion-movil"]'));
+
+        expect(chips.length).toBe(2);
+        expect(chips[0].className).toContain('bg-amber-100');
+        expect(chips[1].className).toContain('bg-red-100');
+    });
+
     it('El_historial_expandido_ocupa_todas_las_columnas_con_las_nuevas', async () => {
         const fixture = await montar(ordenConFacturacion());
         (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="toggle-historial-11"]')!.click();

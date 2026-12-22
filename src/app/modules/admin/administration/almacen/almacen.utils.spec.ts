@@ -131,6 +131,12 @@ describe('almacen.utils', () => {
             expect(formatearFechaHoraMexico('2026-12-22T06:00:00Z')).toBe('22/12/2026 00:00');
         });
 
+        it('formatearFechaHoraMexico_respeta_el_desfase_que_trae_el_texto', () => {
+            expect(formatearFechaHoraMexico('2026-12-22T21:30:00-06:00')).toBe('22/12/2026 21:30');
+            expect(formatearFechaHoraMexico('2026-12-23T05:30:00+02:00')).toBe('22/12/2026 21:30');
+            expect(formatearFechaHoraMexico('2026-12-23T03:30:00.123+00:00')).toBe('22/12/2026 21:30');
+        });
+
         it('formatearFechaHoraMexico_toma_como_UTC_el_texto_sin_zona_y_no_inventa_fechas', () => {
             expect(formatearFechaHoraMexico('2026-12-23T03:30:00')).toBe('22/12/2026 21:30');
             expect(formatearFechaHoraMexico(null)).toBe('—');

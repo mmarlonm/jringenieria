@@ -2,8 +2,10 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatPaginator, PageEvent } from '@angular/material/paginator';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 import { AlmacenService } from '../../almacen.service';
 import { EquivalenciaCodigo, FiltroEquivalencias, PaginaAlmacen } from '../../almacen.types';
 import { EquivalenciasDialogComponent, EquivalenciasDialogData } from './equivalencias-dialog.component';
@@ -19,6 +21,8 @@ function pagina(items: EquivalenciaCodigo[], total = items.length, pag = 1, tam 
 describe('EquivalenciasDialogComponent (G4)', () => {
     let servicio: jasmine.SpyObj<AlmacenService>;
     let dialogRef: jasmine.SpyObj<MatDialogRef<EquivalenciasDialogComponent, void>>;
+    let clicFuera$: Subject<MouseEvent>;
+    let teclas$: Subject<KeyboardEvent>;
 
     async function montar(
         puedeBorrar: boolean,
@@ -28,7 +32,15 @@ describe('EquivalenciasDialogComponent (G4)', () => {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarEquivalencias', 'borrarEquivalencia']);
         servicio.listarEquivalencias.and.returnValue(lista);
         servicio.borrarEquivalencia.and.returnValue(of(undefined));
-        dialogRef = jasmine.createSpyObj<MatDialogRef<EquivalenciasDialogComponent, void>>('MatDialogRef', ['close']);
+        clicFuera$ = new Subject<MouseEvent>();
+        teclas$ = new Subject<KeyboardEvent>();
+        dialogRef = jasmine.createSpyObj<MatDialogRef<EquivalenciasDialogComponent, void>>('MatDialogRef', [
+            'close',
+            'backdropClick',
+            'keydownEvents'
+        ]);
+        dialogRef.backdropClick.and.returnValue(clicFuera$);
+        dialogRef.keydownEvents.and.returnValue(teclas$);
         const data: EquivalenciasDialogData = { puedeBorrar };
 
         await TestBed.configureTestingModule({
@@ -311,6 +323,161 @@ describe('EquivalenciasDialogComponent (G4)', () => {
         const borrar = todos(fixture, 'btn-borrar-equivalencia');
         expect(borrar.length).toBe(2);
         expect(borrar[0].className).toContain('min-h-[48px]');
+    });
+
+    it('Un_404_al_borrar_la_ultima_fila_de_una_pagina_posterior_regresa_a_la_pagina_anterior', async () => {
+        const fixture = await montar(true, of(pagina([eq(26)], 26, 2, 25)));
+        servicio.borrarEquivalencia.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'La equivalencia ya no existe.' } }))
+        );
+        todos(fixture, 'btn-borrar-equivalencia')[0].click();
+        fixture.detectChanges();
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValue(of(pagina([eq(1), eq(2)], 25, 1, 25)));
+
+        todos(fixture, 'btn-confirmar-borrado')[0].click();
+        fixture.detectChanges();
+
+        expect(ultimoFiltro().pagina).toBe(1);
+        expect(todos(fixture, 'fila-equivalencia').length).toBe(2);
+        expect((fixture.nativeElement as HTMLElement).querySelector('mat-paginator')).not.toBeNull();
+    });
+
+    it('Si_la_pagina_pedida_ya_no_existe_regresa_a_la_ultima_pagina_con_filas_y_no_deja_la_pantalla_vacia', async () => {
+        const fixture = await montar(false);
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValues(of(pagina([], 30, 3, 25)), of(pagina([eq(26)], 30, 2, 25)));
+
+        fixture.componentInstance.alCambiarPagina({ pageIndex: 2, pageSize: 25, length: 60 } as PageEvent);
+        fixture.detectChanges();
+
+        expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(2);
+        expect(ultimoFiltro().pagina).toBe(2);
+        expect(todos(fixture, 'fila-equivalencia').length).toBe(1);
+        expect(todos(fixture, 'equivalencias-vacio').length).toBe(0);
+    });
+
+    it('Si_de_verdad_no_hay_equivalencias_una_pagina_vacia_no_provoca_recargas_en_cadena', async () => {
+        const fixture = await montar(false);
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValue(of(pagina([], 0, 3, 25)));
+
+        fixture.componentInstance.alCambiarPagina({ pageIndex: 2, pageSize: 25, length: 0 } as PageEvent);
+        fixture.detectChanges();
+
+        expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(1);
+        expect(todos(fixture, 'equivalencias-vacio').length).toBe(1);
+    });
+
+    describe('con un borrado en camino', () => {
+        let respuesta: Subject<void>;
+        let fixture: ComponentFixture<EquivalenciasDialogComponent>;
+
+        beforeEach(async () => {
+            fixture = await montar(true);
+            respuesta = new Subject<void>();
+            servicio.borrarEquivalencia.and.returnValue(respuesta);
+            todos(fixture, 'btn-borrar-equivalencia')[0].click();
+            fixture.detectChanges();
+            todos(fixture, 'btn-confirmar-borrado')[0].click();
+            fixture.detectChanges();
+        });
+
+        it('No_se_cierra_ni_con_Cerrar_ni_con_clic_fuera_ni_con_Escape_hasta_que_termina', () => {
+            expect((todos(fixture, 'btn-cerrar-equivalencias')[0] as HTMLButtonElement).disabled).toBeTrue();
+            expect(dialogRef.disableClose).toBeTrue();
+
+            fixture.componentInstance.cerrar();
+            clicFuera$.next(new MouseEvent('click'));
+            teclas$.next(new KeyboardEvent('keydown', { key: 'Escape' }));
+            expect(dialogRef.close).not.toHaveBeenCalled();
+
+            respuesta.next();
+            respuesta.complete();
+            fixture.detectChanges();
+            teclas$.next(new KeyboardEvent('keydown', { key: 'Enter' }));
+            expect(dialogRef.close).not.toHaveBeenCalled();
+            teclas$.next(new KeyboardEvent('keydown', { key: 'Escape' }));
+            expect(dialogRef.close).toHaveBeenCalledTimes(1);
+            clicFuera$.next(new MouseEvent('click'));
+            expect(dialogRef.close).toHaveBeenCalledTimes(2);
+        });
+
+        it('Limpiar_Buscar_y_el_paginador_no_hacen_nada_hasta_que_termina', () => {
+            servicio.listarEquivalencias.calls.reset();
+            fixture.componentInstance.filtroRfc = 'AAA010101AAA';
+            fixture.componentInstance.filtroTexto = 'tornillo';
+
+            expect((todos(fixture, 'btn-limpiar-equivalencias')[0] as HTMLButtonElement).disabled).toBeTrue();
+            expect((todos(fixture, 'btn-buscar-equivalencias')[0] as HTMLButtonElement).disabled).toBeTrue();
+            expect(fixture.debugElement.query(By.directive(MatPaginator)).componentInstance.disabled).toBeTrue();
+            fixture.componentInstance.limpiar();
+            fixture.componentInstance.buscar();
+            fixture.componentInstance.alCambiarPagina({ pageIndex: 1, pageSize: 25, length: 80 } as PageEvent);
+
+            expect(servicio.listarEquivalencias).not.toHaveBeenCalled();
+            expect(fixture.componentInstance.pagina).toBe(1);
+            expect(fixture.componentInstance.confirmandoId).toBe(1);
+            expect(fixture.componentInstance.filtroRfc).toBe('AAA010101AAA');
+            expect(fixture.componentInstance.filtroTexto).toBe('tornillo');
+        });
+
+        it('Cancelar_y_pedir_borrar_otra_fila_no_cambian_la_confirmacion_en_curso', () => {
+            fixture.componentInstance.cancelarBorrado();
+            fixture.componentInstance.pedirBorrado(fixture.componentInstance.items[1]);
+
+            expect(fixture.componentInstance.confirmandoId).toBe(1);
+            expect((todos(fixture, 'btn-cancelar-borrado')[0] as HTMLButtonElement).disabled).toBeTrue();
+        });
+    });
+
+    it('Al_borrar_la_unica_fila_de_la_pagina_1_no_pide_la_pagina_0', async () => {
+        const fixture = await montar(true, of(pagina([eq(1)], 1, 1, 25)));
+        todos(fixture, 'btn-borrar-equivalencia')[0].click();
+        fixture.detectChanges();
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValue(of(pagina([], 0, 1, 25)));
+
+        todos(fixture, 'btn-confirmar-borrado')[0].click();
+
+        expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(1);
+        expect(ultimoFiltro().pagina).toBe(1);
+    });
+
+    it('Buscar_quita_el_aviso_de_borrado_y_la_confirmacion_pendiente', async () => {
+        const fixture = await montar(true);
+        todos(fixture, 'btn-borrar-equivalencia')[1].click();
+        fixture.detectChanges();
+        todos(fixture, 'btn-confirmar-borrado')[0].click();
+        fixture.detectChanges();
+        expect(todos(fixture, 'aviso-equivalencia-borrada').length).toBe(1);
+        todos(fixture, 'btn-borrar-equivalencia')[0].click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.confirmandoId).not.toBeNull();
+
+        todos(fixture, 'btn-buscar-equivalencias')[0].click();
+        fixture.detectChanges();
+
+        expect(todos(fixture, 'aviso-equivalencia-borrada').length).toBe(0);
+        expect(fixture.componentInstance.confirmandoId).toBeNull();
+    });
+
+    it('Cambiar_de_pagina_quita_el_error_de_borrado_y_la_confirmacion_pendiente', async () => {
+        const fixture = await montar(true);
+        servicio.borrarEquivalencia.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 500, error: { mensaje: 'Falló el borrado.' } }))
+        );
+        todos(fixture, 'btn-borrar-equivalencia')[0].click();
+        fixture.detectChanges();
+        todos(fixture, 'btn-confirmar-borrado')[0].click();
+        fixture.detectChanges();
+        expect(todos(fixture, 'error-borrar-equivalencia').length).toBe(1);
+
+        fixture.componentInstance.alCambiarPagina({ pageIndex: 0, pageSize: 50, length: 2 } as PageEvent);
+        fixture.detectChanges();
+
+        expect(todos(fixture, 'error-borrar-equivalencia').length).toBe(0);
+        expect(fixture.componentInstance.confirmandoId).toBeNull();
     });
 
     it('Cerrar_cierra_el_dialogo', async () => {

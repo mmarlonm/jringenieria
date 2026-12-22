@@ -66,6 +66,7 @@ export class FacturasPorRevisarComponent implements OnInit {
     private readonly _dialog = inject(MatDialog);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
+    private _subAbrir?: Subscription;
     private _permisos$?: Observable<AlmacenPermisos | null>;
 
     @Output() verFactura = new EventEmitter<FacturaResumen>();
@@ -152,7 +153,9 @@ export class FacturasPorRevisarComponent implements OnInit {
     abrirDetalle(factura: FacturaResumen): void {
         this.verFactura.emit(factura);
         // Si los permisos todavía no llegan se espera: abrir antes escondería los botones de aceptar/anular/desligar.
-        (this._permisos$ ?? of(this.permisos))
+        // Un segundo clic antes de que lleguen los permisos reemplaza al primero: se abre un solo diálogo.
+        this._subAbrir?.unsubscribe();
+        this._subAbrir = (this._permisos$ ?? of(this.permisos))
             .pipe(take(1), takeUntilDestroyed(this._destroyRef))
             .subscribe((permisos) => this._abrirDialogoDetalle(factura, permisos));
     }

@@ -304,6 +304,16 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
         expect(hay(fixture, 'app-almacen-facturas-por-revisar')).toBeTrue();
     });
 
+    it('La_tarjeta_Facturas_por_revisar_vuelve_a_pedir_las_alertas_al_abrir_la_pestana', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+        servicio.obtenerAlertas.calls.reset();
+
+        ids(fixture, 'alerta-facturasPorRevisar')[0].click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerAlertas).toHaveBeenCalledTimes(1);
+    });
+
     it('La_pestana_Facturas_por_revisar_muestra_el_listado_de_facturas', async () => {
         const fixture = await montar();
 

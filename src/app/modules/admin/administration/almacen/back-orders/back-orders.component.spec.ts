@@ -282,6 +282,32 @@ describe('BackOrdersComponent (G4)', () => {
         });
     });
 
+    it('Con_cantidades_de_facturacion_de_6_decimales_no_las_redondea_a_4', async () => {
+        const { fixture } = await montar(
+            resultado(1, { cantidadFacturada: 0.000025, cantidadPendienteFacturar: 0.999975, folioFactura: 'A-1' })
+        );
+
+        const celdas = ids(fixture, 'celda-facturacion-bo').map((c) => (c.textContent ?? '').trim());
+        expect(celdas).toEqual(['0.000025', '0.999975', 'A-1']);
+        const movil = (ids(fixture, 'facturacion-movil-bo')[0].textContent ?? '').replace(/\s+/g, ' ');
+        expect(movil).toContain('0.000025');
+        expect(movil).toContain('0.999975');
+    });
+
+    it('En_el_celular_los_ceros_de_facturacion_se_muestran_como_0_y_no_como_guion', async () => {
+        const { fixture } = await montar(resultado(1, { cantidadFacturada: 0, cantidadPendienteFacturar: 0, folioFactura: null }));
+
+        const movil = (ids(fixture, 'facturacion-movil-bo')[0].textContent ?? '').replace(/\s+/g, ' ').trim();
+        expect(movil).toBe('Facturada 0 · Pend. 0');
+    });
+
+    it('Una_sucursal_que_llega_por_la_URL_aparece_en_el_selector_aunque_el_catalogo_falle_y_no_haya_filas', async () => {
+        const { cmp } = await montar(resultado(0), true, { sucursal: 'León' });
+
+        expect(cmp.filtroSucursal).toBe('León');
+        expect(cmp.opcionesSucursal).toContain('León');
+    });
+
     it('Un_filtro_de_facturacion_desconocido_en_la_URL_se_ignora', async () => {
         const { cmp } = await montar(resultado(1), false, { facturacion: 'Cualquier<script>' });
 

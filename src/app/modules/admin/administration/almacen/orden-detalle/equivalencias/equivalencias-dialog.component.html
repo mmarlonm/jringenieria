@@ -42,6 +42,7 @@
                 mat-stroked-button
                 type="button"
                 class="min-h-[48px]"
+                [disabled]="borrandoId !== null"
                 (click)="limpiar()"
             >
                 Limpiar
@@ -52,7 +53,7 @@
                 color="primary"
                 type="button"
                 class="min-h-[48px]"
-                [disabled]="cargando"
+                [disabled]="cargando || borrandoId !== null"
                 (click)="buscar()"
             >
                 <mat-icon>search</mat-icon>
@@ -209,6 +210,7 @@
             [pageSize]="tam"
             [pageIndex]="pagina - 1"
             [pageSizeOptions]="pageSizeOptions"
+            [disabled]="borrandoId !== null"
             showFirstLastButtons
             (page)="alCambiarPagina($event)"
         ></mat-paginator>
@@ -216,7 +218,14 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="gap-2 pt-2">
-    <button data-testid="btn-cerrar-equivalencias" mat-stroked-button type="button" class="min-h-[48px]" (click)="cerrar()">
+    <button
+        data-testid="btn-cerrar-equivalencias"
+        mat-stroked-button
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="borrandoId !== null"
+        (click)="cerrar()"
+    >
         Cerrar
     </button>
 </mat-dialog-actions>

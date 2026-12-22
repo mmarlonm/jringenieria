@@ -11,6 +11,8 @@ interface ColumnaBackOrders {
 }
 
 const FORMATO_CANTIDAD = '#,##0.####';
+/** Las cantidades de factura admiten hasta 6 decimales (contrato v1.1 §0). */
+const FORMATO_CANTIDAD_FACTURA = '#,##0.######';
 const FORMATO_MONEDA = '#,##0.00';
 
 /** Fecha de calendario a dd/MM/yyyy sin pasar por Date; sin fecha, celda vacía. */
@@ -40,8 +42,8 @@ export const COLUMNAS_BACK_ORDERS: readonly ColumnaBackOrders[] = [
     { encabezado: 'Observaciones', ancho: 40, valor: (f) => f.observaciones },
     { encabezado: 'Cantidad devuelta', ancho: 14, formato: FORMATO_CANTIDAD, valor: (f) => f.cantidadDevuelta },
     { encabezado: 'Sin factura', ancho: 12, valor: (f) => (f.sinFactura ? 'Sí' : 'No') },
-    { encabezado: 'Cantidad facturada', ancho: 14, formato: FORMATO_CANTIDAD, valor: (f) => f.cantidadFacturada },
-    { encabezado: 'Cantidad pendiente de facturar', ancho: 18, formato: FORMATO_CANTIDAD, valor: (f) => f.cantidadPendienteFacturar },
+    { encabezado: 'Cantidad facturada', ancho: 14, formato: FORMATO_CANTIDAD_FACTURA, valor: (f) => f.cantidadFacturada },
+    { encabezado: 'Cantidad pendiente de facturar', ancho: 18, formato: FORMATO_CANTIDAD_FACTURA, valor: (f) => f.cantidadPendienteFacturar },
     { encabezado: 'Folio factura', ancho: 24, valor: (f) => f.folioFactura }
 ];
 

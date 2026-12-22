@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Subscription } from 'rxjs';
+import { Subscription, filter } from 'rxjs';
 import {
     TablaEscritorioDirective,
     TablaResponsivaComponent,
@@ -80,6 +80,22 @@ export class EquivalenciasDialogComponent implements OnInit {
     avisoBorrado: string | null = null;
     errorBorrado: string | null = null;
 
+    constructor() {
+        // Escape y clic fuera pasan por cerrar(): así no se cierra con un borrado en camino (no se vería si falló).
+        this._dialogRef.disableClose = true;
+        this._dialogRef
+            .backdropClick()
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => this.cerrar());
+        this._dialogRef
+            .keydownEvents()
+            .pipe(
+                filter((e) => e.key === 'Escape'),
+                takeUntilDestroyed()
+            )
+            .subscribe(() => this.cerrar());
+    }
+
     ngOnInit(): void {
         this.cargar();
     }
@@ -106,6 +122,13 @@ export class EquivalenciasDialogComponent implements OnInit {
                     this.pagina = res.pagina;
                     this.tam = res.tam;
                     this.cargando = false;
+                    // Otra persona pudo borrar filas y la página pedida ya no existe: sin esto la pantalla quedaría
+                    // vacía y sin paginador aunque haya filas en las páginas anteriores.
+                    const ultimaPagina = Math.max(1, Math.ceil(res.total / Math.max(1, res.tam)));
+                    if (res.items.length === 0 && res.total > 0 && res.pagina > ultimaPagina) {
+                        this.pagina = ultimaPagina;
+                        this.cargar();
+                    }
                 },
                 error: (err: unknown) => {
                     this.items = [];
@@ -117,18 +140,27 @@ export class EquivalenciasDialogComponent implements OnInit {
     }
 
     buscar(): void {
+        if (this.borrandoId !== null) {
+            return;
+        }
         this._limpiarMensajes();
         this.pagina = 1;
         this.cargar();
     }
 
     limpiar(): void {
+        if (this.borrandoId !== null) {
+            return;
+        }
         this.filtroRfc = '';
         this.filtroTexto = '';
         this.buscar();
     }
 
     alCambiarPagina(evento: PageEvent): void {
+        if (this.borrandoId !== null) {
+            return;
+        }
         this._limpiarMensajes();
         this.pagina = evento.pageIndex + 1;
         this.tam = evento.pageSize;
@@ -165,10 +197,7 @@ export class EquivalenciasDialogComponent implements OnInit {
                     this.borrandoId = null;
                     this.confirmandoId = null;
                     this.avisoBorrado = 'Equivalencia borrada.';
-                    // Si era la única fila de una página posterior, la página ya no existe: se regresa a la anterior.
-                    if (this.items.length === 1 && this.pagina > 1) {
-                        this.pagina -= 1;
-                    }
+                    this._retrocederSiEraLaUnicaFila();
                     this.cargar();
                 },
                 error: (err: unknown) => {
@@ -177,6 +206,7 @@ export class EquivalenciasDialogComponent implements OnInit {
                     if ((err as { status?: number } | null)?.status === 404) {
                         // Alguien más ya la borró: se quita de la lista y no queda nada por confirmar.
                         this.confirmandoId = null;
+                        this._retrocederSiEraLaUnicaFila();
                         this.cargar();
                     }
                 }
@@ -184,11 +214,21 @@ export class EquivalenciasDialogComponent implements OnInit {
     }
 
     cerrar(): void {
+        if (this.borrandoId !== null) {
+            return;
+        }
         this._dialogRef.close();
     }
 
     trackPorId(_: number, equivalencia: EquivalenciaCodigo): number {
         return equivalencia.idEquivalencia;
+    }
+
+    /** Si se quitó la única fila de una página posterior, esa página ya no existe: se regresa a la anterior. */
+    private _retrocederSiEraLaUnicaFila(): void {
+        if (this.items.length === 1 && this.pagina > 1) {
+            this.pagina -= 1;
+        }
     }
 
     private _limpiarMensajes(): void {
