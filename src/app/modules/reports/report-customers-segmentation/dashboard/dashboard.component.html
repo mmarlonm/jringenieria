@@ -41,7 +41,7 @@
 
             <mat-form-field class="w-full sm:w-48" subscriptSizing="dynamic">
                 <mat-label>Empresa</mat-label>
-                <mat-select [(ngModel)]="esMoral">
+                <mat-select [(ngModel)]="esMoral" (selectionChange)="consultar()">
                     <mat-option [value]="0">Todas</mat-option>
                     <mat-option [value]="1">Jesús Ricardo (Física)</mat-option>
                     <mat-option [value]="2">JR Ingeniería (Moral)</mat-option>

@@ -28,7 +28,7 @@
 
             <mat-form-field class="w-full sm:w-48" subscriptSizing="dynamic">
                 <mat-label>Tipo Cliente</mat-label>
-                <mat-select [(ngModel)]="esMoral">
+                <mat-select [(ngModel)]="esMoral" (selectionChange)="consultar()">
                     <mat-option value="3">Todas</mat-option>
                     <mat-option value="1">Física</mat-option>
                     <mat-option value="2">Moral</mat-option>

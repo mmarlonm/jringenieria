@@ -22,7 +22,7 @@
         class="bg-card rounded-xl shadow dark:border dark:border-gray-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 shrink-0">
         <mat-form-field appearance="outline">
             <mat-label>Tipo persona</mat-label>
-            <mat-select [(ngModel)]="esMoral">
+            <mat-select [(ngModel)]="esMoral" (selectionChange)="consultar()">
                 <mat-option [value]="0">Todas</mat-option>
                 <mat-option [value]="1">Persona física</mat-option>
                 <mat-option [value]="2">Persona moral</mat-option>

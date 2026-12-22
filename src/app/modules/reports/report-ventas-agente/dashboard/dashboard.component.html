@@ -16,7 +16,7 @@
 
         <mat-form-field appearance="outline" class="w-full">
             <mat-label>Tipo de persona</mat-label>
-            <mat-select [(ngModel)]="esMoral">
+            <mat-select [(ngModel)]="esMoral" (selectionChange)="consultar()">
                 <mat-option [value]="0">Todas</mat-option>
                 <mat-option [value]="1">Persona física</mat-option>
                 <mat-option [value]="2">Persona moral</mat-option>
