@@ -152,9 +152,10 @@ describe('CatalogoAlmacenesComponent (G5)', () => {
     });
 
     it('Un_404_al_editar_muestra_el_mensaje_en_errorAccion_y_recarga', async () => {
-        const { fixture } = await montar();
+        const { fixture, cmp } = await montar();
         const resultado: AlmacenDialogResult = { almacen: null, mensaje: 'El almacén ya no existe.' };
         espiarDialogo(fixture, resultado);
+        cmp.avisoMensaje = 'Se guardó el almacén «X».'; // el aviso de éxito de una acción anterior no debe quedarse
         servicio.catalogoAlmacenes.calls.reset();
 
         ids(fixture, 'btn-editar-almacen')[0].click();
