@@ -46,7 +46,7 @@ describe('BackOrdersExcelService (G4)', () => {
         return libro.worksheets[0];
     }
 
-    it('Las_columnas_son_los_15_campos_de_JR_mas_devuelta_y_sin_factura_sin_los_de_facturacion', () => {
+    it('Las_columnas_son_los_15_campos_de_JR_mas_devuelta_sin_factura_y_las_tres_de_facturacion', () => {
         expect(COLUMNAS_BACK_ORDERS.map((c) => c.encabezado)).toEqual([
             'Folio OC',
             'Proveedor',
@@ -64,7 +64,10 @@ describe('BackOrdersExcelService (G4)', () => {
             'Estatus de entrega',
             'Observaciones',
             'Cantidad devuelta',
-            'Sin factura'
+            'Sin factura',
+            'Cantidad facturada',
+            'Cantidad pendiente de facturar',
+            'Folio factura'
         ]);
     });
 
@@ -93,6 +96,43 @@ describe('BackOrdersExcelService (G4)', () => {
         expect(r.getCell(17).value).toBe('Sí');
         expect(hoja.getRow(3).getCell(1).value).toBe('OC-2000');
         expect(hoja.getRow(3).getCell(15).value).toBe('Cerrada por el proveedor');
+    });
+
+    it('Las_tres_columnas_de_facturacion_traen_sus_valores_y_el_folio_es_texto_aunque_empiece_como_formula', async () => {
+        const ExcelJS = (await import('exceljs')).default;
+        const hoja = await leer(
+            await servicio.generar([fila({ cantidadFacturada: 4.5, cantidadPendienteFacturar: 5.5, folioFactura: '=1+1' })])
+        );
+
+        const r = hoja.getRow(2);
+        expect(r.getCell(18).value).toBe(4.5);
+        expect(r.getCell(19).value).toBe(5.5);
+        expect(r.getCell(18).type).toBe(ExcelJS.ValueType.Number);
+        expect(r.getCell(18).numFmt).toContain('#,##0.####');
+        expect(r.getCell(20).type).toBe(ExcelJS.ValueType.String);
+        expect(r.getCell(20).value).toBe('=1+1');
+    });
+
+    it('Las_dos_cantidades_de_facturacion_son_numeros_y_conservan_hasta_6_decimales_en_el_formato', async () => {
+        const ExcelJS = (await import('exceljs')).default;
+        const hoja = await leer(await servicio.generar([fila({ cantidadFacturada: 0.000025, cantidadPendienteFacturar: 0.999975 })]));
+
+        const r = hoja.getRow(2);
+        for (const columna of [18, 19]) {
+            expect(r.getCell(columna).type).withContext(`columna ${columna}`).toBe(ExcelJS.ValueType.Number);
+            expect(r.getCell(columna).numFmt).withContext(`columna ${columna}`).toContain('#,##0.######');
+        }
+        expect(r.getCell(18).value).toBe(0.000025);
+        expect(r.getCell(19).value).toBe(0.999975);
+    });
+
+    it('Sin_facturas_las_tres_columnas_de_facturacion_quedan_vacias', async () => {
+        const hoja = await leer(await servicio.generar([fila({ cantidadFacturada: null, cantidadPendienteFacturar: null, folioFactura: null })]));
+
+        const r = hoja.getRow(2);
+        expect(r.getCell(18).value).toBeNull();
+        expect(r.getCell(19).value).toBeNull();
+        expect(r.getCell(20).value).toBeNull();
     });
 
     it('Los_numeros_son_celdas_numericas_y_los_importes_llevan_formato_de_moneda', async () => {

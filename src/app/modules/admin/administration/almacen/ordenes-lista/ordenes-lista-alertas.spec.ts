@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
 import { AlertasAlmacen, AlmacenPermisos } from '../almacen.types';
@@ -13,7 +13,10 @@ const ALERTAS: AlertasAlmacen = {
     excesosPorAutorizar: 2,
     sinFactura: 5,
     pendientesReflejar: 9,
-    devolucionesAbiertas: 3
+    devolucionesAbiertas: 3,
+    recibidoSinFacturar: 0,
+    facturadoSinRecibir: 0,
+    facturasPorRevisar: 0
 };
 
 const PERMISOS: AlmacenPermisos = {
@@ -23,7 +26,9 @@ const PERMISOS: AlmacenPermisos = {
     devoluciones: true,
     reflejo: true,
     alertas: true,
-    catalogo: false
+    catalogo: false,
+    facturasRegistrar: false,
+    facturasRevisar: false
 };
 
 describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
@@ -36,7 +41,8 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
             'obtenerAlertas',
             'misPermisos',
             'listarDevoluciones',
-            'listarPendientesReflejar'
+            'listarPendientesReflejar',
+            'listarFacturas'
         ]);
         servicio.listarOrdenes.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
         servicio.catalogoAlmacenes.and.returnValue(of([]));
@@ -44,6 +50,7 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
         servicio.misPermisos.and.returnValue(of(PERMISOS));
         servicio.listarDevoluciones.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
         servicio.listarPendientesReflejar.and.returnValue(of([]));
+        servicio.listarFacturas.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
 
         await TestBed.configureTestingModule({
             imports: [OrdenesListaComponent, NoopAnimationsModule],
@@ -228,8 +235,93 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
     it('Las_pestanas_y_las_tarjetas_clicables_llevan_la_clase_de_48_px', async () => {
         const fixture = await montar();
 
-        for (const id of ['tab-recepciones', 'tab-devoluciones', 'tab-pendientes', 'alerta-vencidas', 'alerta-pendientesReflejar']) {
+        for (const id of ['tab-recepciones', 'tab-devoluciones', 'tab-pendientes', 'tab-facturas', 'alerta-vencidas', 'alerta-pendientesReflejar']) {
             expect(ids(fixture, id)[0].className).withContext(id).toContain('min-h-[48px]');
         }
+    });
+
+    const ALERTAS_CON_FACTURACION: AlertasAlmacen = { ...ALERTAS, recibidoSinFacturar: 8, facturadoSinRecibir: 2, facturasPorRevisar: 6 };
+
+    it('Muestra_tambien_los_tres_conteos_de_facturacion_con_su_etiqueta', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+
+        const texto = (clave: string) => ids(fixture, `alerta-${clave}`)[0].textContent!.replace(/\s+/g, ' ').trim();
+        expect(texto('recibidoSinFacturar')).toContain('8');
+        expect(texto('recibidoSinFacturar')).toContain('Recibido sin facturar');
+        expect(texto('facturadoSinRecibir')).toContain('2');
+        expect(texto('facturadoSinRecibir')).toContain('Facturado sin recibir');
+        expect(texto('facturasPorRevisar')).toContain('6');
+        expect(texto('facturasPorRevisar')).toContain('Facturas por revisar');
+    });
+
+    it('Las_tres_tarjetas_de_facturacion_son_botones_de_48_px', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+
+        for (const id of ['alerta-recibidoSinFacturar', 'alerta-facturadoSinRecibir', 'alerta-facturasPorRevisar']) {
+            const tarjeta = ids(fixture, id)[0];
+            expect(tarjeta.tagName).withContext(id).toBe('BUTTON');
+            expect(tarjeta.className).withContext(id).toContain('min-h-[48px]');
+        }
+    });
+
+    it('La_tarjeta_Recibido_sin_facturar_abre_Back_Orders_con_su_filtro', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+        const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+
+        ids(fixture, 'alerta-recibidoSinFacturar')[0].click();
+
+        expect(navegar).toHaveBeenCalledOnceWith(['/administration/almacen/back-orders'], { queryParams: { facturacion: 'RecibidoSinFacturar' } });
+    });
+
+    it('La_tarjeta_Facturado_sin_recibir_abre_Back_Orders_con_su_filtro', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+        const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+
+        ids(fixture, 'alerta-facturadoSinRecibir')[0].click();
+
+        expect(navegar).toHaveBeenCalledOnceWith(['/administration/almacen/back-orders'], { queryParams: { facturacion: 'FacturadoSinRecibir' } });
+    });
+
+    it('Las_tarjetas_de_Back_Orders_llevan_la_sucursal_que_estan_contando', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+        const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+        fixture.componentInstance.filtroSucursal = ' Querétaro ';
+
+        ids(fixture, 'alerta-recibidoSinFacturar')[0].click();
+
+        expect(navegar).toHaveBeenCalledOnceWith(['/administration/almacen/back-orders'], {
+            queryParams: { facturacion: 'RecibidoSinFacturar', sucursal: 'Querétaro' }
+        });
+    });
+
+    it('La_tarjeta_Facturas_por_revisar_abre_la_pestana_de_facturas', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+
+        ids(fixture, 'alerta-facturasPorRevisar')[0].click();
+        fixture.detectChanges();
+
+        expect(ids(fixture, 'tab-facturas')[0].getAttribute('aria-selected')).toBe('true');
+        expect(hay(fixture, 'app-almacen-facturas-por-revisar')).toBeTrue();
+    });
+
+    it('La_tarjeta_Facturas_por_revisar_vuelve_a_pedir_las_alertas_al_abrir_la_pestana', async () => {
+        const fixture = await montar(ALERTAS_CON_FACTURACION);
+        servicio.obtenerAlertas.calls.reset();
+
+        ids(fixture, 'alerta-facturasPorRevisar')[0].click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerAlertas).toHaveBeenCalledTimes(1);
+    });
+
+    it('La_pestana_Facturas_por_revisar_muestra_el_listado_de_facturas', async () => {
+        const fixture = await montar();
+
+        ids(fixture, 'tab-facturas')[0].click();
+        fixture.detectChanges();
+
+        expect(ids(fixture, 'tab-facturas')[0].getAttribute('aria-selected')).toBe('true');
+        expect(hay(fixture, 'app-almacen-facturas-por-revisar')).toBeTrue();
+        expect(servicio.listarFacturas).toHaveBeenCalledTimes(1);
     });
 });

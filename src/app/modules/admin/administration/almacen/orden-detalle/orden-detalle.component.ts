@@ -9,15 +9,17 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { Devolucion, OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
+import { Devolucion, FacturaResumen, OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
 import {
     claseEstadoFisico,
     claseEstatusDevolucion,
     claseEstatusEntrega,
+    claseEstatusFacturacion,
     claseEstatusLinea,
     etiquetaEstadoFisico,
     etiquetaEstatusDevolucion,
     etiquetaEstatusEntrega,
+    etiquetaEstatusFacturacion,
     etiquetaEstatusLinea,
     etiquetaMotivoDevolucion,
     formatearFechaCalendario,
@@ -54,6 +56,21 @@ import {
     RegistrarRecepcionDialogData,
     RegistrarRecepcionDialogResult
 } from '../registrar-recepcion/registrar-recepcion-dialog.component';
+import {
+    EquivalenciasDialogComponent,
+    EquivalenciasDialogData
+} from './equivalencias/equivalencias-dialog.component';
+import {
+    CargarFacturaDialogComponent,
+    CargarFacturaDialogData,
+    CargarFacturaDialogResult
+} from './cargar-factura/cargar-factura-dialog.component';
+import {
+    FacturaDetalleDialogComponent,
+    FacturaDetalleDialogData,
+    FacturaDetalleDialogResult
+} from './factura-detalle/factura-detalle-dialog.component';
+import { FacturasTabComponent } from './facturas-tab/facturas-tab.component';
 
 export interface EntradaHistorialPartida {
     idRecepcion: number;
@@ -72,6 +89,7 @@ export interface EntradaHistorialPartida {
     standalone: true,
     imports: [
         CommonModule,
+        FacturasTabComponent,
         MatButtonModule,
         MatDialogModule,
         MatIconModule,
@@ -90,6 +108,8 @@ export class OrdenDetalleComponent implements OnInit {
 
     readonly etiquetaEstatus = etiquetaEstatusEntrega;
     readonly claseEstatus = claseEstatusEntrega;
+    readonly etiquetaFacturacion = etiquetaEstatusFacturacion;
+    readonly claseFacturacion = claseEstatusFacturacion;
     readonly formatearFecha = formatearFechaCalendario;
     readonly etiquetaEstadoFisico = etiquetaEstadoFisico;
     readonly claseEstadoFisico = claseEstadoFisico;
@@ -101,6 +121,7 @@ export class OrdenDetalleComponent implements OnInit {
 
     idSolicitud = 0;
     orden: OrdenDetalle | null = null;
+    tabDetalle: 'recepciones' | 'facturas' = 'recepciones';
     cargando = false;
     accionEnCurso = false;
     sincronizando = false;
@@ -324,6 +345,82 @@ export class OrdenDetalleComponent implements OnInit {
     cerrarAviso(): void {
         this.avisoMensaje = null;
         this.advertenciasAviso = [];
+    }
+
+    seleccionarTabDetalle(tab: 'recepciones' | 'facturas'): void {
+        this.tabDetalle = tab;
+    }
+
+    abrirCargarFactura(): void {
+        if (!this.orden || !this.orden.permisos.facturasRegistrar || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            CargarFacturaDialogComponent,
+            CargarFacturaDialogData,
+            CargarFacturaDialogResult
+        >(CargarFacturaDialogComponent, {
+            data: { orden: this.orden },
+            width: '820px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.recargar) {
+                    return;
+                }
+                this.advertenciasAviso = [];
+                this.avisoTipo = 'ok';
+                this.avisoMensaje = res.mensaje || 'Factura registrada correctamente.';
+                this.cargar(false);
+            });
+    }
+
+    abrirEquivalencias(): void {
+        if (!this.orden) {
+            return;
+        }
+        this._dialog.open<EquivalenciasDialogComponent, EquivalenciasDialogData, void>(EquivalenciasDialogComponent, {
+            data: { puedeBorrar: this.orden.permisos.facturasRegistrar },
+            width: '900px',
+            maxWidth: '96vw'
+        });
+    }
+
+    abrirDetalleFactura(factura: FacturaResumen): void {
+        if (!this.orden || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            FacturaDetalleDialogComponent,
+            FacturaDetalleDialogData,
+            FacturaDetalleDialogResult
+        >(FacturaDetalleDialogComponent, {
+            data: {
+                idFactura: factura.idFactura,
+                idSolicitudActual: this.orden.idSolicitud,
+                permisos: {
+                    facturasRegistrar: this.orden.permisos.facturasRegistrar,
+                    facturasRevisar: this.orden.permisos.facturasRevisar
+                }
+            },
+            width: '900px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.recargar) {
+                    return;
+                }
+                this.advertenciasAviso = [];
+                this.avisoTipo = 'ok';
+                this.avisoMensaje = res.mensaje || 'Factura actualizada correctamente.';
+                this.cargar(false);
+            });
     }
 
     abrirCompromiso(): void {

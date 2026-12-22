@@ -1,11 +1,15 @@
 import {
+    DiferenciaFactura,
     EstadoFisico,
     EstatusDestinoDevolucion,
     EstatusDevolucion,
     EstatusEntrega,
+    EstatusFactura,
+    EstatusFacturacion,
     EstatusLineaRecepcion,
     MotivoDevolucion,
-    ResolucionDevolucion
+    ResolucionDevolucion,
+    TipoFactura
 } from './almacen.types';
 
 export const ETIQUETAS_ESTATUS: Record<EstatusEntrega, string> = {
@@ -95,6 +99,38 @@ export function formatearFechaCalendario(valor: string | null | undefined): stri
     return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+/**
+ * Formatea un instante UTC (ISO 8601; si viene sin zona se toma como UTC, que es como lo guarda el API)
+ * como dd/MM/yyyy HH:mm en la hora de la Ciudad de México. Usa Intl porque el pipe `date` de Angular no acepta zonas IANA.
+ */
+export function formatearFechaHoraMexico(valor: string | null | undefined): string {
+    const texto = valor?.trim();
+    if (!texto) {
+        return '—';
+    }
+    const traeZona = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(texto);
+    const instante = new Date(traeZona ? texto : `${texto}Z`);
+    if (Number.isNaN(instante.getTime())) {
+        return '—';
+    }
+    try {
+        const partes = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Mexico_City',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }).formatToParts(instante);
+        const parte = (tipo: string): string | undefined => partes.find((p) => p.type === tipo)?.value;
+        const [dia, mes, anio, hora, minuto] = [parte('day'), parte('month'), parte('year'), parte('hour'), parte('minute')];
+        return dia && mes && anio && hora && minuto ? `${dia}/${mes}/${anio} ${hora}:${minuto}` : '—';
+    } catch {
+        return '—';
+    }
+}
+
 /** Devuelve la fecha de hoy (yyyy-MM-dd) en zona America/Mexico_City. */
 export function hoyCalendarioMexico(ahora: Date = new Date()): string {
     try {
@@ -123,6 +159,9 @@ export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error 
     const mensaje = e?.error?.mensaje;
     if (typeof mensaje === 'string' && mensaje.trim() !== '') {
         return mensaje.trim();
+    }
+    if (e?.status === 413) {
+        return 'El archivo es demasiado grande.';
     }
     if (e?.status === 403) {
         return 'No tienes permiso para realizar esta acción.';
@@ -259,4 +298,182 @@ export function tieneMasDeCuatroDecimales(valor: number | string | null | undefi
     }
     const decimalesSinCeros = partes[1].replace(/0+$/, '');
     return decimalesSinCeros.length > 4;
+}
+
+// ── Facturas de proveedores — Fase 2a ────────────────────────────────────────
+
+export const MAX_BYTES_XML_FACTURA = 2 * 1024 * 1024;
+export const MAX_BYTES_PDF_FACTURA = 10 * 1024 * 1024;
+
+export const ETIQUETAS_TIPO_FACTURA: Record<TipoFactura, string> = {
+    Factura: 'Factura',
+    Anticipo: 'Anticipo',
+    NotaCredito: 'Nota de crédito',
+    AjusteImporte: 'Ajuste por importe'
+};
+
+export const CLASES_TIPO_FACTURA: Record<TipoFactura, string> = {
+    Factura: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+    Anticipo: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300',
+    NotaCredito: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
+    AjusteImporte: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
+};
+
+export const ETIQUETAS_ESTATUS_FACTURA: Record<EstatusFactura, string> = {
+    Vigente: 'Vigente',
+    PendienteRevision: 'Con diferencias',
+    Anulada: 'Anulada'
+};
+
+export const CLASES_ESTATUS_FACTURA: Record<EstatusFactura, string> = {
+    Vigente: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    PendienteRevision: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    Anulada: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+};
+
+export const ETIQUETAS_DIFERENCIA_FACTURA: Record<DiferenciaFactura, string> = {
+    Cantidad: 'Cantidad',
+    Precio: 'Precio',
+    Moneda: 'Moneda',
+    Rfc: 'RFC'
+};
+
+export function etiquetaTipoFactura(tipo: TipoFactura): string {
+    return ETIQUETAS_TIPO_FACTURA[tipo];
+}
+
+export function claseTipoFactura(tipo: TipoFactura): string {
+    return CLASES_TIPO_FACTURA[tipo];
+}
+
+export function etiquetaEstatusFactura(estatus: EstatusFactura): string {
+    return ETIQUETAS_ESTATUS_FACTURA[estatus];
+}
+
+export function claseEstatusFactura(estatus: EstatusFactura): string {
+    return CLASES_ESTATUS_FACTURA[estatus];
+}
+
+/** Facturación de una PARTIDA de la OC (contrato §2); no se confunde con el estatus de la FACTURA ni con el de entrega. */
+export const ETIQUETAS_ESTATUS_FACTURACION: Record<EstatusFacturacion, string> = {
+    SinFacturar: 'Sin facturar',
+    Parcial: 'Facturada parcial',
+    Facturada: 'Facturada',
+    Excedida: 'Facturada de más'
+};
+
+export const CLASES_ESTATUS_FACTURACION: Record<EstatusFacturacion, string> = {
+    SinFacturar: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+    Parcial: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    Facturada: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    Excedida: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+};
+
+export function etiquetaEstatusFacturacion(estatus: EstatusFacturacion): string {
+    return ETIQUETAS_ESTATUS_FACTURACION[estatus];
+}
+
+export function claseEstatusFacturacion(estatus: EstatusFacturacion): string {
+    return CLASES_ESTATUS_FACTURACION[estatus];
+}
+
+export function etiquetaDiferenciaFactura(diferencia: DiferenciaFactura): string {
+    return ETIQUETAS_DIFERENCIA_FACTURA[diferencia];
+}
+
+/** Serie-Folio del CFDI; si no trae serie ni folio, los 8 primeros caracteres del UUID en minúsculas. */
+export function formatearFolioFactura(
+    serie: string | null | undefined,
+    folio: string | null | undefined,
+    uuid: string
+): string {
+    const s = serie?.trim() ?? '';
+    const f = folio?.trim() ?? '';
+    if (s && f) {
+        return `${s}-${f}`;
+    }
+    if (f) {
+        return f;
+    }
+    if (s) {
+        return s;
+    }
+    return abreviarUuid(uuid);
+}
+
+export function abreviarUuid(uuid: string | null | undefined): string {
+    const limpio = uuid?.trim() ?? '';
+    return limpio ? limpio.slice(0, 8).toLowerCase() : '—';
+}
+
+export function formatearImporteFactura(valor: number, moneda = 'MXN'): string {
+    const monto = new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(valor);
+    return `$${monto} ${moneda}`;
+}
+
+/** Muestra cantidades de factura (hasta 6 decimales) sin ceros inútiles a la derecha. */
+export function formatearCantidadFactura(valor: number): string {
+    return new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 6
+    }).format(valor);
+}
+
+/** true si el número (o su texto) lleva más de 6 decimales significativos. */
+export function tieneMasDeSeisDecimales(valor: number | string | null | undefined): boolean {
+    if (valor === null || valor === undefined || valor === '') {
+        return false;
+    }
+    const texto = String(valor).trim();
+    if (texto === '') {
+        return false;
+    }
+    if (/e/i.test(texto)) {
+        const num = Number(texto);
+        if (!Number.isFinite(num)) {
+            return false;
+        }
+        return Math.abs(Math.round(num * 1_000_000) - num * 1_000_000) > 1e-6;
+    }
+    const partes = texto.split('.');
+    if (partes.length < 2) {
+        return false;
+    }
+    const decimalesSinCeros = partes[1].replace(/0+$/, '');
+    return decimalesSinCeros.length > 6;
+}
+
+/** Valida un archivo XML antes de enviarlo (el API vuelve a validar). Devuelve mensaje o `null`. */
+export function validarArchivoXmlFactura(archivo: { name: string; size: number }): string | null {
+    const punto = archivo.name.lastIndexOf('.');
+    const extension = punto >= 0 ? archivo.name.slice(punto + 1).toLowerCase() : '';
+    if (extension !== 'xml') {
+        return 'Solo se aceptan archivos XML (.xml).';
+    }
+    if (archivo.size <= 0) {
+        return 'El archivo XML está vacío.';
+    }
+    if (archivo.size > MAX_BYTES_XML_FACTURA) {
+        return 'El archivo XML pesa más de 2 MB.';
+    }
+    return null;
+}
+
+/** Valida un archivo PDF opcional de factura antes de enviarlo (el API vuelve a validar). */
+export function validarArchivoPdfFactura(archivo: { name: string; size: number }): string | null {
+    const punto = archivo.name.lastIndexOf('.');
+    const extension = punto >= 0 ? archivo.name.slice(punto + 1).toLowerCase() : '';
+    if (extension !== 'pdf') {
+        return 'El archivo opcional debe ser PDF (.pdf).';
+    }
+    if (archivo.size <= 0) {
+        return 'El archivo PDF está vacío.';
+    }
+    if (archivo.size > MAX_BYTES_PDF_FACTURA) {
+        return 'El archivo PDF pesa más de 10 MB.';
+    }
+    return null;
 }

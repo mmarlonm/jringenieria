@@ -1,0 +1,421 @@
+<h2 mat-dialog-title class="flex items-center justify-between gap-2 text-lg font-bold">
+    <span class="flex items-center gap-2 min-w-0">
+        <mat-icon class="text-primary shrink-0">receipt_long</mat-icon>
+        <span class="truncate">
+            Detalle de factura
+            <ng-container *ngIf="factura">
+                · {{ formatearFolio(factura.serie, factura.folio, factura.uuid) }}
+            </ng-container>
+        </span>
+    </span>
+    <span
+        *ngIf="factura"
+        data-testid="chip-estatus-detalle"
+        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+        [ngClass]="claseEstatus(factura.estatus)"
+    >
+        {{ etiquetaEstatus(factura.estatus) }}
+    </span>
+</h2>
+
+<mat-dialog-content class="dialogo-alto space-y-5">
+    <!-- Cargando -->
+    <div *ngIf="cargando" class="py-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+        <mat-spinner diameter="36"></mat-spinner>
+        <span class="text-sm">Cargando detalle de la factura...</span>
+    </div>
+
+    <!-- Aviso -->
+    <div
+        *ngIf="avisoMensaje"
+        data-testid="aviso-detalle-factura"
+        class="p-3.5 rounded-lg border text-sm flex items-start gap-2"
+        [ngClass]="
+            avisoTipo === 'alerta'
+                ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200'
+                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200'
+        "
+        role="status"
+    >
+        <mat-icon class="shrink-0">{{ avisoTipo === 'alerta' ? 'warning' : 'check_circle' }}</mat-icon>
+        <span class="break-words">{{ avisoMensaje }}</span>
+    </div>
+
+    <!-- Error -->
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-detalle-factura"
+        class="p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm flex items-start gap-2"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <ng-container *ngIf="!cargando && factura">
+        <!-- Banner anulada -->
+        <section
+            *ngIf="factura.estatus === 'Anulada'"
+            data-testid="banner-factura-anulada"
+            class="p-3.5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-200 text-xs space-y-1"
+            role="status"
+        >
+            <p class="font-bold text-sm">Factura anulada</p>
+            <p *ngIf="factura.anuladaMotivo" class="break-words">Motivo: {{ factura.anuladaMotivo }}</p>
+            <p>
+                Anulada por {{ factura.anuladaPorNombre || 'usuario desconocido' }}
+                <span *ngIf="factura.anuladaEnUtc">
+                    · {{ factura.anuladaEnUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                </span>
+            </p>
+        </section>
+
+        <!-- Cabecera CFDI -->
+        <section class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                    [ngClass]="claseTipo(factura.tipo)"
+                >
+                    {{ etiquetaTipo(factura.tipo) }} ({{ factura.tipoComprobante }})
+                </span>
+                <span class="font-mono text-xs text-gray-600 dark:text-gray-300 break-all">
+                    UUID: {{ factura.uuid }}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div class="min-w-0">
+                    <span class="text-gray-500 dark:text-gray-400 block">Emisor</span>
+                    <span class="font-semibold text-gray-900 dark:text-gray-100 break-words">{{ factura.emisorNombre }}</span>
+                    <span class="font-mono text-gray-500 dark:text-gray-400 block">{{ factura.emisorRfc }}</span>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-gray-500 dark:text-gray-400 block">Receptor</span>
+                    <span class="font-semibold text-gray-900 dark:text-gray-100 break-words">{{ factura.receptorNombre }}</span>
+                    <span class="font-mono text-gray-500 dark:text-gray-400 block">{{ factura.receptorRfc }}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 dark:text-gray-400 block">Fecha CFDI / Moneda</span>
+                    <span class="font-semibold text-gray-900 dark:text-gray-100">
+                        {{ formatearFecha(factura.fechaCfdi) }} · {{ factura.moneda }}
+                    </span>
+                    <span *ngIf="factura.tipoCambio !== null" class="text-gray-500 dark:text-gray-400 block">
+                        TC: {{ formatearCantidad(factura.tipoCambio) }}
+                    </span>
+                </div>
+                <div>
+                    <span class="text-gray-500 dark:text-gray-400 block">Totales</span>
+                    <span class="block text-gray-700 dark:text-gray-300">
+                        Subtotal: {{ formatearImporte(factura.subtotal, factura.moneda) }}
+                    </span>
+                    <span *ngIf="factura.descuento > 0" class="block text-gray-700 dark:text-gray-300">
+                        Descuento: -{{ formatearImporte(factura.descuento, factura.moneda) }}
+                    </span>
+                    <span class="block text-gray-700 dark:text-gray-300">
+                        Impuestos: {{ formatearImporte(factura.impuestosTrasladados, factura.moneda) }}
+                    </span>
+                    <span class="block font-bold text-gray-900 dark:text-gray-100">
+                        Total: {{ formatearImporte(factura.total, factura.moneda) }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-4 gap-y-1 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <span>
+                    Cargada por: {{ factura.cargadaPorNombre || ('Usuario ' + factura.cargadaPorUsuarioId) }}
+                </span>
+                <span>{{ factura.cargadaEnUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}</span>
+            </div>
+
+            <!-- Archivos y verificación CONTPAQi -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                    *ngIf="factura.tieneXml"
+                    data-testid="btn-descargar-xml"
+                    mat-stroked-button
+                    type="button"
+                    class="min-h-[48px]"
+                    [disabled]="descargando !== null"
+                    (click)="descargar('xml')"
+                >
+                    <mat-icon>download</mat-icon>
+                    <span class="ml-1">{{ descargando === 'xml' ? 'Descargando XML...' : 'Descargar XML' }}</span>
+                </button>
+                <button
+                    *ngIf="factura.tienePdf"
+                    data-testid="btn-descargar-pdf"
+                    mat-stroked-button
+                    type="button"
+                    class="min-h-[48px]"
+                    [disabled]="descargando !== null"
+                    (click)="descargar('pdf')"
+                >
+                    <mat-icon>picture_as_pdf</mat-icon>
+                    <span class="ml-1">{{ descargando === 'pdf' ? 'Descargando PDF...' : 'Descargar PDF' }}</span>
+                </button>
+                <button
+                    data-testid="btn-verificar-contpaq"
+                    mat-stroked-button
+                    color="primary"
+                    type="button"
+                    class="min-h-[48px]"
+                    [disabled]="verificandoContpaq"
+                    (click)="verificarContpaq()"
+                >
+                    <mat-icon>fact_check</mat-icon>
+                    <span class="ml-1">{{ verificandoContpaq ? 'Verificando...' : 'Verificar en CONTPAQi' }}</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Resultado verificación CONTPAQi -->
+        <section *ngIf="verificacionContpaq as contpaq" class="space-y-2">
+            <div
+                *ngIf="!contpaq.disponible"
+                data-testid="contpaq-no-disponible"
+                class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2"
+                role="status"
+            >
+                <mat-icon class="text-amber-600 dark:text-amber-400 shrink-0">info</mat-icon>
+                <span class="break-words">{{ contpaq.mensaje || 'Consulta en CONTPAQi no disponible.' }}</span>
+            </div>
+
+            <div
+                *ngIf="contpaq.disponible"
+                data-testid="contpaq-resultado"
+                class="p-4 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/50 dark:bg-sky-900/20 space-y-3"
+            >
+                <h3 class="text-xs font-bold uppercase tracking-wide text-sky-900 dark:text-sky-200">
+                    Cruce informativo con CONTPAQi
+                </h3>
+                <div *ngFor="let o of contpaq.ordenes" class="space-y-1.5 text-xs">
+                    <div class="font-semibold text-gray-900 dark:text-gray-100">
+                        {{ o.folioOC }}<ng-container *ngIf="o.empresa"> ({{ o.empresa }})</ng-container>
+                    </div>
+                    <p *ngIf="o.facturas.length === 0" class="text-gray-500 dark:text-gray-400">
+                        Sin facturas encontradas en CONTPAQi para esta orden.
+                    </p>
+                    <div *ngIf="o.facturas.length > 0" class="divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
+                        <div
+                            *ngFor="let cf of o.facturas"
+                            class="p-2.5 flex flex-wrap items-center justify-between gap-2"
+                            [ngClass]="cf.coincideUuid ? 'bg-emerald-50/70 dark:bg-emerald-900/20' : ''"
+                        >
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="font-semibold text-gray-900 dark:text-gray-100">
+                                    Folio prov.: {{ cf.folioProveedor || '—' }}
+                                </div>
+                                <div class="font-mono text-[11px] text-gray-500 dark:text-gray-400 break-all">
+                                    {{ cf.folioFiscalUuid || 'Sin UUID' }}
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <span>Total: {{ formatearImporte(cf.totalFactura, factura.moneda) }}</span>
+                                <span
+                                    *ngIf="cf.coincideUuid"
+                                    data-testid="contpaq-coincide"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+                                >
+                                    Coincide UUID
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Conceptos -->
+        <section class="space-y-2">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">
+                Conceptos del CFDI ({{ factura.conceptos.length }})
+            </h3>
+
+            <app-tabla-responsiva>
+                <ng-template appTablaEscritorio>
+                    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+                        <table class="w-full text-left text-xs text-gray-700 dark:text-gray-300">
+                            <thead class="bg-gray-50 dark:bg-gray-700/50 font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                                <tr>
+                                    <th class="py-2.5 px-3">#</th>
+                                    <th class="py-2.5 px-3">Descripción</th>
+                                    <th class="py-2.5 px-3 text-right">Cant.</th>
+                                    <th class="py-2.5 px-3 text-right">Ligada</th>
+                                    <th class="py-2.5 px-3 text-right">Disponible</th>
+                                    <th class="py-2.5 px-3 text-right">V. unitario</th>
+                                    <th class="py-2.5 px-3 text-right">Importe</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                                <tr *ngFor="let c of factura.conceptos" data-testid="fila-concepto-detalle">
+                                    <td class="py-2.5 px-3 align-top font-semibold">{{ c.indice }}</td>
+                                    <td class="py-2.5 px-3 align-top">
+                                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ c.descripcion }}</div>
+                                        <div *ngIf="c.noIdentificacion || c.unidad" class="text-[11px] text-gray-500 dark:text-gray-400">
+                                            <span *ngIf="c.noIdentificacion" class="font-mono">{{ c.noIdentificacion }}</span>
+                                            <span *ngIf="c.noIdentificacion && c.unidad"> · </span>
+                                            <span *ngIf="c.unidad">{{ c.unidad }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">{{ formatearCantidad(c.cantidad) }}</td>
+                                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap font-semibold">{{ formatearCantidad(c.cantidadLigada) }}</td>
+                                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">{{ formatearCantidad(c.cantidadDisponible) }}</td>
+                                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">{{ formatearImporte(c.valorUnitario, factura.moneda) }}</td>
+                                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap font-semibold">{{ formatearImporte(c.importe, factura.moneda) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </ng-template>
+
+                <ng-template appTablaTarjetas>
+                    <div *ngFor="let c of factura.conceptos" data-testid="fila-concepto-detalle">
+                        <app-tarjeta-fila>
+                            <span tarjeta-titulo>#{{ c.indice }} · {{ c.descripcion }}</span>
+                            <span *ngIf="c.noIdentificacion" tarjeta-subtitulo class="font-mono">{{ c.noIdentificacion }}</span>
+                            <app-tarjeta-dato etiqueta="Cantidad">{{ formatearCantidad(c.cantidad) }}</app-tarjeta-dato>
+                            <app-tarjeta-dato etiqueta="Ligada / Disp.">
+                                {{ formatearCantidad(c.cantidadLigada) }} / {{ formatearCantidad(c.cantidadDisponible) }}
+                            </app-tarjeta-dato>
+                            <app-tarjeta-dato etiqueta="V. unitario">{{ formatearImporte(c.valorUnitario, factura.moneda) }}</app-tarjeta-dato>
+                            <app-tarjeta-dato etiqueta="Importe">{{ formatearImporte(c.importe, factura.moneda) }}</app-tarjeta-dato>
+                        </app-tarjeta-fila>
+                    </div>
+                </ng-template>
+            </app-tabla-responsiva>
+        </section>
+
+        <!-- Ligas / Importes por OC -->
+        <section class="space-y-3">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">
+                Órdenes de compra ligadas ({{ factura.ordenes.length }})
+            </h3>
+
+            <article
+                *ngFor="let o of factura.ordenes"
+                [attr.data-testid]="'orden-factura-' + o.idSolicitud"
+                class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-3"
+            >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-gray-900 dark:text-gray-100">{{ o.folioOC }}</span>
+                        <span
+                            *ngFor="let d of o.diferencias"
+                            data-testid="chip-diferencia-oc"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        >
+                            Dif. {{ etiquetaDiferencia(d) }}
+                        </span>
+                        <span
+                            *ngIf="o.diferenciasAceptadas"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+                        >
+                            Diferencias aceptadas
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            *ngIf="puedeAceptarOrden(o)"
+                            data-testid="btn-aceptar-diferencias"
+                            mat-stroked-button
+                            color="primary"
+                            type="button"
+                            class="min-h-[48px]"
+                            [disabled]="accionEnCurso"
+                            (click)="aceptarDiferenciasOrden(o)"
+                        >
+                            Aceptar diferencias
+                        </button>
+                        <button
+                            *ngIf="puedeDesligarOrden()"
+                            data-testid="btn-desligar-oc"
+                            mat-stroked-button
+                            color="warn"
+                            type="button"
+                            class="min-h-[48px]"
+                            [disabled]="accionEnCurso"
+                            (click)="desligarOrden(o)"
+                        >
+                            {{ o.idSolicitud === data.idSolicitudActual ? 'Desligar esta OC' : 'Desligar OC' }}
+                        </button>
+                    </div>
+                </div>
+
+                <p *ngIf="o.diferenciasAceptadas && o.aceptadaMotivo" class="text-xs text-emerald-800 dark:text-emerald-300 break-words">
+                    Aceptadas por {{ o.aceptadaPorNombre || 'usuario' }}
+                    <span *ngIf="o.aceptadaEnUtc">({{ o.aceptadaEnUtc | date:'dd/MM/yyyy HH:mm':'-0600' }})</span>:
+                    {{ o.aceptadaMotivo }}
+                </p>
+
+                <!-- Importe aplicado (solo Anticipo / AjusteImporte) -->
+                <div
+                    *ngIf="esPorImporte && o.importeAplicado !== null"
+                    data-testid="importe-aplicado-oc"
+                    class="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-900/20 text-xs text-indigo-900 dark:text-indigo-200 font-semibold"
+                >
+                    Importe aplicado a {{ o.folioOC }}: {{ formatearImporte(o.importeAplicado, factura.moneda) }}
+                </div>
+
+                <!-- Ligas por partida -->
+                <div
+                    *ngIf="!esPorImporte && o.ligas.length > 0"
+                    class="divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg"
+                >
+                    <div
+                        *ngFor="let liga of o.ligas"
+                        data-testid="fila-liga-detalle"
+                        class="p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-gray-900 dark:text-gray-100">
+                                Partida #{{ liga.numeroPartida }} · {{ liga.codigoProducto }}
+                            </span>
+                            <span>Cant.: <strong>{{ formatearCantidad(liga.cantidad) }}</strong></span>
+                            <span class="text-gray-600 dark:text-gray-300">
+                                XML: {{ formatearImporte(liga.precioNetoXml, factura.moneda) }}
+                                vs OC: {{ formatearImporte(liga.precioOc, factura.moneda) }}
+                            </span>
+                        </div>
+                        <div *ngIf="liga.diferencias.length > 0" class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <span
+                                *ngFor="let dl of liga.diferencias"
+                                data-testid="chip-diferencia-liga"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                            >
+                                {{ etiquetaDiferencia(dl) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+    </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2 pt-2">
+    <button
+        *ngIf="puedeAnular"
+        data-testid="btn-anular-factura"
+        mat-stroked-button
+        color="warn"
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="accionEnCurso"
+        (click)="anular()"
+    >
+        Anular factura
+    </button>
+    <button
+        data-testid="btn-cerrar-detalle-factura"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="accionEnCurso || descargando !== null"
+        (click)="cerrar()"
+    >
+        Cerrar
+    </button>
+</mat-dialog-actions>

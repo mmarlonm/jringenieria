@@ -1,0 +1,231 @@
+<h2 mat-dialog-title class="flex items-center gap-2 text-lg font-bold">
+    <mat-icon class="text-primary">sync_alt</mat-icon>
+    <span>Equivalencias de código</span>
+</h2>
+
+<mat-dialog-content class="dialogo-alto space-y-4">
+    <p class="text-sm text-gray-600 dark:text-gray-300">
+        Son los códigos de proveedor que Almacén ya sabe a qué producto de JR corresponden. Se aprenden al confirmar las
+        ligas de una factura y sirven para proponerlas la próxima vez.
+    </p>
+
+    <!-- Filtros -->
+    <form class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start" (ngSubmit)="buscar()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>RFC del emisor</mat-label>
+            <input
+                matInput
+                name="rfc"
+                data-testid="filtro-rfc-equivalencias"
+                maxlength="13"
+                autocomplete="off"
+                class="uppercase"
+                [(ngModel)]="filtroRfc"
+                (keydown.enter)="buscar(); $event.preventDefault()"
+            />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Código del proveedor o de JR</mat-label>
+            <input
+                matInput
+                name="texto"
+                data-testid="filtro-texto-equivalencias"
+                maxlength="60"
+                autocomplete="off"
+                [(ngModel)]="filtroTexto"
+                (keydown.enter)="buscar(); $event.preventDefault()"
+            />
+        </mat-form-field>
+        <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2 sm:justify-end">
+            <button
+                data-testid="btn-limpiar-equivalencias"
+                mat-stroked-button
+                type="button"
+                class="min-h-[48px]"
+                [disabled]="borrandoId !== null"
+                (click)="limpiar()"
+            >
+                Limpiar
+            </button>
+            <button
+                data-testid="btn-buscar-equivalencias"
+                mat-flat-button
+                color="primary"
+                type="button"
+                class="min-h-[48px]"
+                [disabled]="cargando || borrandoId !== null"
+                (click)="buscar()"
+            >
+                <mat-icon>search</mat-icon>
+                <span class="ml-1">Buscar</span>
+            </button>
+        </div>
+    </form>
+
+    <!-- Mensajes -->
+    <div
+        *ngIf="avisoBorrado"
+        data-testid="aviso-equivalencia-borrada"
+        class="p-3 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 text-sm flex items-start gap-2"
+        role="status"
+    >
+        <mat-icon class="text-green-600 dark:text-green-400 shrink-0">check_circle</mat-icon>
+        <span>{{ avisoBorrado }}</span>
+    </div>
+    <div
+        *ngIf="errorBorrado"
+        data-testid="error-borrar-equivalencia"
+        class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm flex items-start gap-2"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="break-words">{{ errorBorrado }}</span>
+    </div>
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-equivalencias"
+        class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm flex items-start gap-2"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <!-- Cargando -->
+    <div *ngIf="cargando" class="py-6 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+        <mat-spinner diameter="32"></mat-spinner>
+        <span class="text-sm">Consultando equivalencias...</span>
+    </div>
+
+    <!-- Vacío -->
+    <div
+        *ngIf="!cargando && !errorMensaje && items.length === 0"
+        data-testid="equivalencias-vacio"
+        class="py-8 text-center text-gray-500 dark:text-gray-400"
+    >
+        <mat-icon class="text-gray-400 mb-2">sync_alt</mat-icon>
+        <p class="text-base font-semibold text-gray-700 dark:text-gray-200">No hay equivalencias para mostrar.</p>
+        <p class="text-sm mt-1">Se crean solas cuando confirmas las ligas de una factura.</p>
+    </div>
+
+    <!-- Lo que se hace con cada fila: borrar con confirmación en la misma fila -->
+    <ng-template #acciones let-e>
+        <ng-container *ngIf="data.puedeBorrar">
+            <div
+                *ngIf="confirmandoId === e.idEquivalencia; else botonBorrar"
+                data-testid="confirmar-borrado-equivalencia"
+                class="flex flex-col gap-2 text-left"
+            >
+                <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                    ¿Borrar esta equivalencia? Dejará de sugerirse para ese proveedor.
+                </span>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button
+                        data-testid="btn-confirmar-borrado"
+                        mat-flat-button
+                        color="warn"
+                        type="button"
+                        class="min-h-[48px]"
+                        [disabled]="borrandoId !== null"
+                        (click)="confirmarBorrado(e)"
+                    >
+                        {{ borrandoId === e.idEquivalencia ? 'Borrando...' : 'Sí, borrar' }}
+                    </button>
+                    <button
+                        data-testid="btn-cancelar-borrado"
+                        mat-stroked-button
+                        type="button"
+                        class="min-h-[48px]"
+                        [disabled]="borrandoId !== null"
+                        (click)="cancelarBorrado()"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+            <ng-template #botonBorrar>
+                <button
+                    data-testid="btn-borrar-equivalencia"
+                    mat-stroked-button
+                    color="warn"
+                    type="button"
+                    class="min-h-[48px] w-full sm:w-auto"
+                    [disabled]="borrandoId !== null"
+                    (click)="pedirBorrado(e)"
+                >
+                    <mat-icon>delete_outline</mat-icon>
+                    <span class="ml-1">Borrar</span>
+                </button>
+            </ng-template>
+        </ng-container>
+    </ng-template>
+
+    <!-- Tabla responsiva -->
+    <div *ngIf="!errorMensaje && items.length > 0">
+        <app-tabla-responsiva>
+            <ng-template appTablaEscritorio>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                        <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                            <tr>
+                                <th class="py-3 px-4">RFC del emisor</th>
+                                <th class="py-3 px-4">Código del proveedor</th>
+                                <th class="py-3 px-4">Código de JR</th>
+                                <th class="py-3 px-4">Actualizada</th>
+                                <th *ngIf="data.puedeBorrar" class="py-3 px-4 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            <tr *ngFor="let e of items; trackBy: trackPorId" data-testid="fila-equivalencia">
+                                <td class="py-3 px-4 align-top font-mono text-xs whitespace-nowrap">{{ e.rfcEmisor }}</td>
+                                <td class="py-3 px-4 align-top font-semibold text-gray-900 dark:text-gray-100 break-all">{{ e.codigoProveedor }}</td>
+                                <td class="py-3 px-4 align-top font-semibold text-gray-900 dark:text-gray-100 break-all">{{ e.codigoJr }}</td>
+                                <td class="py-3 px-4 align-top whitespace-nowrap">{{ formatearFechaHora(e.actualizadaEnUtc) }}</td>
+                                <td *ngIf="data.puedeBorrar" class="py-3 px-4 align-top text-right">
+                                    <ng-container *ngTemplateOutlet="acciones; context: { $implicit: e }"></ng-container>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </ng-template>
+
+            <ng-template appTablaTarjetas>
+                <div *ngFor="let e of items; trackBy: trackPorId" data-testid="fila-equivalencia">
+                    <app-tarjeta-fila>
+                        <span tarjeta-titulo class="break-all">{{ e.codigoProveedor }}</span>
+                        <span tarjeta-subtitulo class="font-mono">RFC {{ e.rfcEmisor }}</span>
+                        <app-tarjeta-dato etiqueta="Código de JR" completo>{{ e.codigoJr }}</app-tarjeta-dato>
+                        <app-tarjeta-dato etiqueta="Actualizada" completo>{{ formatearFechaHora(e.actualizadaEnUtc) }}</app-tarjeta-dato>
+                        <div tarjeta-acciones *ngIf="data.puedeBorrar">
+                            <ng-container *ngTemplateOutlet="acciones; context: { $implicit: e }"></ng-container>
+                        </div>
+                    </app-tarjeta-fila>
+                </div>
+            </ng-template>
+        </app-tabla-responsiva>
+
+        <mat-paginator
+            [length]="total"
+            [pageSize]="tam"
+            [pageIndex]="pagina - 1"
+            [pageSizeOptions]="pageSizeOptions"
+            [disabled]="borrandoId !== null"
+            showFirstLastButtons
+            (page)="alCambiarPagina($event)"
+        ></mat-paginator>
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2 pt-2">
+    <button
+        data-testid="btn-cerrar-equivalencias"
+        mat-stroked-button
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="borrandoId !== null"
+        (click)="cerrar()"
+    >
+        Cerrar
+    </button>
+</mat-dialog-actions>

@@ -8,6 +8,7 @@ import { AlmacenService } from '../almacen.service';
 import { OrdenDetalle, ResultadoRechazarLinea, ResultadoSincronizacion } from '../almacen.types';
 import { CompromisoDialogResult } from '../compromiso-dialog/compromiso-dialog.component';
 import { MotivoDialogResult } from '../motivo-dialog/motivo-dialog.component';
+import { EquivalenciasDialogComponent } from './equivalencias/equivalencias-dialog.component';
 import { RegistrarRecepcionDialogResult } from '../registrar-recepcion/registrar-recepcion-dialog.component';
 import { OrdenDetalleComponent } from './orden-detalle.component';
 
@@ -31,6 +32,7 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
         excesosPorAutorizar: 0,
         sinFactura: true,
         tieneRecepcionHeredada: false,
+        facturasPorRevisar: 0,
         requiereSincronizar: false,
         puedeRecibir: true,
         recepcionHeredada: null,
@@ -41,7 +43,9 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
             devoluciones: true,
             reflejo: false,
             alertas: false,
-            catalogo: false
+            catalogo: false,
+            facturasRegistrar: false,
+            facturasRevisar: false
         },
         partidas: [
             {
@@ -63,7 +67,10 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
                 cerrada: false,
                 cierreMotivo: null,
                 fechaCompromiso: '2026-12-28',
-                estatus: 'Parcial'
+                estatus: 'Parcial',
+                cantidadFacturada: 0,
+                cantidadPendienteFacturar: 10,
+                estatusFacturacion: 'SinFacturar'
             },
             {
                 idOcPartida: 12,
@@ -84,7 +91,10 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
                 cerrada: false,
                 cierreMotivo: null,
                 fechaCompromiso: '2026-12-28',
-                estatus: 'Completa'
+                estatus: 'Completa',
+                cantidadFacturada: 0,
+                cantidadPendienteFacturar: 2,
+                estatusFacturacion: 'SinFacturar'
             }
         ],
         recepciones: [
@@ -134,6 +144,7 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
             }
         ],
         devoluciones: [],
+        facturas: [],
         ...parcial
     };
 }
@@ -333,7 +344,9 @@ describe('OrdenDetalleComponent', () => {
                 devoluciones: false,
                 reflejo: false,
                 alertas: false,
-                catalogo: false
+                catalogo: false,
+                facturasRegistrar: false,
+                facturasRevisar: false
             }
         });
         const fixture = await montar(orden);
@@ -980,5 +993,137 @@ describe('OrdenDetalleComponent', () => {
 
         expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
         expect(texto(fixture)).toContain('La línea de exceso ya fue resuelta por otro usuario.');
+    });
+
+    function ordenConFacturacion(): OrdenDetalle {
+        const orden = ordenDetalleContrato();
+        orden.partidas[0] = {
+            ...orden.partidas[0],
+            cantidadFacturada: 4,
+            cantidadPendienteFacturar: 6,
+            estatusFacturacion: 'Parcial'
+        };
+        orden.partidas[1] = {
+            ...orden.partidas[1],
+            cantidadFacturada: 3,
+            cantidadPendienteFacturar: 0,
+            estatusFacturacion: 'Excedida'
+        };
+        return orden;
+    }
+
+    it('La_tabla_de_partidas_muestra_facturada_pendiente_de_facturar_y_su_chip', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const raiz = fixture.nativeElement as HTMLElement;
+
+        const encabezados = Array.from(raiz.querySelectorAll('thead th')).map((th) => (th.textContent ?? '').trim());
+        expect(encabezados).toContain('Facturada');
+        expect(encabezados).toContain('Pend. facturar');
+        expect(encabezados).toContain('Facturación');
+
+        const filas = raiz.querySelectorAll('[data-testid="fila-partida"]');
+        const celdas1 = Array.from(filas[0].querySelectorAll('[data-testid^="celda-fact-"]')).map((c) => (c.textContent ?? '').trim());
+        expect(celdas1).toEqual(['4', '6']);
+        expect((filas[0].querySelector('[data-testid="chip-facturacion"]')?.textContent ?? '').trim()).toBe('Facturada parcial');
+
+        const celdas2 = Array.from(filas[1].querySelectorAll('[data-testid^="celda-fact-"]')).map((c) => (c.textContent ?? '').trim());
+        expect(celdas2).toEqual(['3', '0']);
+        expect((filas[1].querySelector('[data-testid="chip-facturacion"]')?.textContent ?? '').trim()).toBe('Facturada de más');
+    });
+
+    it('El_chip_de_facturacion_lleva_el_color_de_su_estatus', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const chips = Array.from(
+            (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="fila-partida"] [data-testid="chip-facturacion"]')
+        );
+
+        expect(chips[0].className).toContain('amber');
+        expect(chips[1].className).toContain('red');
+    });
+
+    it('Las_tarjetas_del_celular_muestran_la_facturacion_de_cada_partida', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const tarjetas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tarjeta-partida"]'));
+
+        const valor = (t: Element, id: string) => (t.querySelector(`[data-testid="${id}"]`)?.textContent ?? '').trim();
+        expect(valor(tarjetas[0], 'movil-fact-facturada')).toBe('4');
+        expect(valor(tarjetas[0], 'movil-fact-pendiente')).toBe('6');
+        expect(valor(tarjetas[1], 'movil-fact-facturada')).toBe('3');
+        expect(valor(tarjetas[1], 'movil-fact-pendiente')).toBe('0');
+        expect((tarjetas[0].querySelector('[data-testid="chip-facturacion-movil"]')?.textContent ?? '').trim()).toBe('Facturada parcial');
+        expect((tarjetas[1].querySelector('[data-testid="chip-facturacion-movil"]')?.textContent ?? '').trim()).toBe('Facturada de más');
+    });
+
+    it('El_historial_expandido_abarca_17_columnas_cuando_hay_permiso_de_autorizar', async () => {
+        const base = ordenConFacturacion();
+        const fixture = await montar({ ...base, permisos: { ...base.permisos, autorizar: true } });
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="toggle-historial-11"]')!.click();
+        fixture.detectChanges();
+
+        const celdaHistorial = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="historial-partida-11"]')!.closest('td')!;
+        expect(celdaHistorial.closest('table')!.querySelectorAll('thead th').length).toBe(17);
+        expect(Number(celdaHistorial.getAttribute('colspan'))).toBe(17);
+    });
+
+    it('Los_chips_de_facturacion_del_celular_llevan_el_color_de_su_estatus', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const chips = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="chip-facturacion-movil"]'));
+
+        expect(chips.length).toBe(2);
+        expect(chips[0].className).toContain('bg-amber-100');
+        expect(chips[1].className).toContain('bg-red-100');
+    });
+
+    it('El_historial_expandido_ocupa_todas_las_columnas_con_las_nuevas', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="toggle-historial-11"]')!.click();
+        fixture.detectChanges();
+
+        const celdaHistorial = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="historial-partida-11"]')!.closest('td')!;
+        const columnas = celdaHistorial.closest('table')!.querySelectorAll('thead th').length;
+        expect(Number(celdaHistorial.getAttribute('colspan'))).toBe(columnas);
+    });
+
+    for (const puede of [true, false]) {
+        it(`El_boton_Equivalencias_abre_el_dialogo_y_${puede ? 'permite' : 'no_permite'}_borrar`, async () => {
+            const base = ordenDetalleContrato();
+            const fixture = await montar(ordenDetalleContrato({ permisos: { ...base.permisos, facturasRegistrar: puede } }));
+            (fixture.nativeElement.querySelector('[data-testid="tab-orden-facturas"]') as HTMLButtonElement).click();
+            fixture.detectChanges();
+            const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+                afterClosed: () => of(undefined)
+            } as MatDialogRef<unknown, unknown>);
+
+            (fixture.nativeElement.querySelector('[data-testid="btn-equivalencias"]') as HTMLButtonElement).click();
+
+            expect(abrir).toHaveBeenCalledTimes(1);
+            expect(abrir.calls.mostRecent().args[0]).toBe(EquivalenciasDialogComponent);
+            expect(abrir.calls.mostRecent().args[1]?.data).toEqual({ puedeBorrar: puede });
+        });
+    }
+
+    it('Cargar_factura_con_exito_recarga_la_OC_y_muestra_el_aviso', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            permisos: { ...base.permisos, facturasRegistrar: true }
+        });
+        const fixture = await montar(orden);
+        servicio.obtenerOrden.calls.reset();
+
+        const tabFacturas = fixture.nativeElement.querySelector('[data-testid="tab-orden-facturas"]') as HTMLButtonElement;
+        tabFacturas.click();
+        fixture.detectChanges();
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ recargar: true, mensaje: 'Factura cargada correctamente.' })
+        } as MatDialogRef<unknown, unknown>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-cargar-factura"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain('Factura cargada correctamente.');
     });
 });

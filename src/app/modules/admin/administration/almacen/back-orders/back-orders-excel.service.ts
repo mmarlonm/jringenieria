@@ -11,6 +11,8 @@ interface ColumnaBackOrders {
 }
 
 const FORMATO_CANTIDAD = '#,##0.####';
+/** Las cantidades de factura admiten hasta 6 decimales (contrato v1.1 §0). */
+const FORMATO_CANTIDAD_FACTURA = '#,##0.######';
 const FORMATO_MONEDA = '#,##0.00';
 
 /** Fecha de calendario a dd/MM/yyyy sin pasar por Date; sin fecha, celda vacía. */
@@ -19,8 +21,8 @@ function fecha(valor: string | null): string | null {
 }
 
 /**
- * Los 15 campos que pidió JR, en su orden, más lo devuelto y «Sin factura». Los tres campos de facturación
- * (Fase 2) todavía no se exportan.
+ * Los 15 campos que pidió JR, en su orden, más lo devuelto y «Sin factura», y al final los tres de facturación
+ * (Fase 2a): se agregaron al final para no mover las columnas que ya se usaban.
  */
 export const COLUMNAS_BACK_ORDERS: readonly ColumnaBackOrders[] = [
     { encabezado: 'Folio OC', ancho: 14, valor: (f) => f.folioOC },
@@ -39,7 +41,10 @@ export const COLUMNAS_BACK_ORDERS: readonly ColumnaBackOrders[] = [
     { encabezado: 'Estatus de entrega', ancho: 16, valor: (f) => (f.estatusEntrega ? etiquetaEstatusEntrega(f.estatusEntrega) : null) },
     { encabezado: 'Observaciones', ancho: 40, valor: (f) => f.observaciones },
     { encabezado: 'Cantidad devuelta', ancho: 14, formato: FORMATO_CANTIDAD, valor: (f) => f.cantidadDevuelta },
-    { encabezado: 'Sin factura', ancho: 12, valor: (f) => (f.sinFactura ? 'Sí' : 'No') }
+    { encabezado: 'Sin factura', ancho: 12, valor: (f) => (f.sinFactura ? 'Sí' : 'No') },
+    { encabezado: 'Cantidad facturada', ancho: 14, formato: FORMATO_CANTIDAD_FACTURA, valor: (f) => f.cantidadFacturada },
+    { encabezado: 'Cantidad pendiente de facturar', ancho: 18, formato: FORMATO_CANTIDAD_FACTURA, valor: (f) => f.cantidadPendienteFacturar },
+    { encabezado: 'Folio factura', ancho: 24, valor: (f) => f.folioFactura }
 ];
 
 @Injectable({

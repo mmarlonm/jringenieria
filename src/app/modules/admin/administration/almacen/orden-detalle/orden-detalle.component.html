@@ -209,6 +209,42 @@
             </div>
         </section>
 
+        <!-- Pestañas del detalle -->
+        <div role="tablist" aria-label="Secciones de la orden de compra" class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700">
+            <button
+                data-testid="tab-orden-recepciones"
+                role="tab"
+                type="button"
+                class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+                [attr.aria-selected]="tabDetalle === 'recepciones'"
+                [ngClass]="tabDetalle === 'recepciones' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+                (click)="seleccionarTabDetalle('recepciones')"
+            >
+                Partidas y recepciones
+            </button>
+            <button
+                data-testid="tab-orden-facturas"
+                role="tab"
+                type="button"
+                class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+                [attr.aria-selected]="tabDetalle === 'facturas'"
+                [ngClass]="tabDetalle === 'facturas' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+                (click)="seleccionarTabDetalle('facturas')"
+            >
+                Facturas ({{ orden.facturas.length }})
+            </button>
+        </div>
+
+        <app-almacen-facturas-tab
+            *ngIf="tabDetalle === 'facturas'"
+            [orden]="orden"
+            [accionEnCurso]="accionEnCurso"
+            (cargarFactura)="abrirCargarFactura()"
+            (verEquivalencias)="abrirEquivalencias()"
+            (verFactura)="abrirDetalleFactura($event)"
+        ></app-almacen-facturas-tab>
+
+        <ng-container *ngIf="tabDetalle === 'recepciones'">
         <!-- Sección: Partidas -->
         <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
@@ -240,6 +276,9 @@
                             <th class="py-3 px-3 text-right">Neta</th>
                             <th class="py-3 px-3 text-right">Pendiente</th>
                             <th class="py-3 px-3 text-right">Por autorizar</th>
+                            <th class="py-3 px-3 text-right">Facturada</th>
+                            <th class="py-3 px-3 text-right">Pend. facturar</th>
+                            <th class="py-3 px-3">Facturación</th>
                             <th class="py-3 px-3">Compromiso</th>
                             <th class="py-3 px-3">Estatus</th>
                             <th *ngIf="orden.permisos.autorizar" class="py-3 px-3 text-right">Saldo</th>
@@ -280,6 +319,17 @@
                                         {{ p.cantidadPorAutorizar }}
                                     </span>
                                 </td>
+                                <td data-testid="celda-fact-facturada" class="py-3 px-3 align-top text-right whitespace-nowrap">{{ p.cantidadFacturada }}</td>
+                                <td data-testid="celda-fact-pendiente" class="py-3 px-3 align-top text-right whitespace-nowrap font-semibold">{{ p.cantidadPendienteFacturar }}</td>
+                                <td class="py-3 px-3 align-top">
+                                    <span
+                                        data-testid="chip-facturacion"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                        [ngClass]="claseFacturacion(p.estatusFacturacion)"
+                                    >
+                                        {{ etiquetaFacturacion(p.estatusFacturacion) }}
+                                    </span>
+                                </td>
                                 <td class="py-3 px-3 align-top whitespace-nowrap">
                                     {{ formatearFecha(p.fechaCompromiso) }}
                                 </td>
@@ -317,7 +367,7 @@
 
                             <!-- Historial expandible por partida -->
                             <tr *ngIf="estaExpandida(p.idOcPartida)" class="bg-gray-50/70 dark:bg-gray-900/30">
-                                <td [attr.colspan]="orden.permisos.autorizar ? 14 : 13" class="px-6 py-4">
+                                <td [attr.colspan]="orden.permisos.autorizar ? 17 : 16" class="px-6 py-4">
                                     <div [attr.data-testid]="'historial-partida-' + p.idOcPartida" class="space-y-2">
                                         <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                             Historial de recepciones · Partida {{ p.numeroPartida }} ({{ p.codigoProducto }})
@@ -433,6 +483,24 @@
                         <div>
                             <span class="text-gray-400 block">Compromiso</span>
                             <span>{{ formatearFecha(p.fechaCompromiso) }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Facturada</span>
+                            <span data-testid="movil-fact-facturada">{{ p.cantidadFacturada }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Pend. facturar</span>
+                            <span data-testid="movil-fact-pendiente" class="font-semibold">{{ p.cantidadPendienteFacturar }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Facturación</span>
+                            <span
+                                data-testid="chip-facturacion-movil"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+                                [ngClass]="claseFacturacion(p.estatusFacturacion)"
+                            >
+                                {{ etiquetaFacturacion(p.estatusFacturacion) }}
+                            </span>
                         </div>
                     </div>
 
@@ -753,5 +821,6 @@
                 </article>
             </div>
         </section>
+        </ng-container>
     </ng-container>
 </div>

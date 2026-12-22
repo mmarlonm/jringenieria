@@ -9,10 +9,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { BackOrderFila, EstatusEntrega, FiltroBackOrders } from '../almacen.types';
+import { BackOrderFila, EstatusEntrega, FiltroBackOrders, FiltroFacturacionBackOrders } from '../almacen.types';
 import {
     claseEstatusEntrega,
     etiquetaEstatusEntrega,
@@ -44,11 +44,17 @@ export class BackOrdersComponent implements OnInit {
     private readonly _service = inject(AlmacenService);
     private readonly _excel = inject(BackOrdersExcelService);
     private readonly _router = inject(Router);
+    private readonly _route = inject(ActivatedRoute);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
     private readonly _sucursalesConocidas = new Map<string, string>();
 
     readonly estatusOpciones: readonly EstatusEntrega[] = ['Pendiente', 'Parcial', 'Vencida', 'Completa'];
+    /** Las dos alertas de facturación del contrato §7: el filtro trae exactamente las partidas que cuenta cada una. */
+    readonly opcionesFacturacion: ReadonlyArray<{ valor: FiltroFacturacionBackOrders; etiqueta: string }> = [
+        { valor: 'RecibidoSinFacturar', etiqueta: 'Recibido sin facturar' },
+        { valor: 'FacturadoSinRecibir', etiqueta: 'Facturado sin recibir' }
+    ];
     readonly etiquetaEstatus = etiquetaEstatusEntrega;
     readonly claseEstatus = claseEstatusEntrega;
     readonly formatearFecha = formatearFechaCalendario;
@@ -71,6 +77,7 @@ export class BackOrdersComponent implements OnInit {
     filtroHasta = '';
     filtroEstatus: EstatusEntrega | '' = '';
     incluirCompletas = false;
+    filtroFacturacion: FiltroFacturacionBackOrders | '' = '';
 
     get filasVisibles(): BackOrderFila[] {
         return this.filas.slice(0, this.visibles);
@@ -81,6 +88,7 @@ export class BackOrdersComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        this._leerFiltrosDeLaUrl();
         this._service
             .catalogoAlmacenes(true)
             .pipe(takeUntilDestroyed(this._destroyRef))
@@ -109,6 +117,7 @@ export class BackOrdersComponent implements OnInit {
         this.filtroHasta = '';
         this.filtroEstatus = '';
         this.incluirCompletas = false;
+        this.filtroFacturacion = '';
         this.cargar();
     }
 
@@ -191,7 +200,28 @@ export class BackOrdersComponent implements OnInit {
         }
         // Pedir justamente las «Completas» sería inútil si el API las excluye por omisión.
         filtro.incluirCompletas = this.incluirCompletas || this.filtroEstatus === 'Completa';
+        if (this.filtroFacturacion) {
+            filtro.facturacion = this.filtroFacturacion;
+        }
         return filtro;
+    }
+
+    /**
+     * Las tarjetas de alertas llevan aquí con `?facturacion=…` (y la sucursal que están contando). El valor viene de la URL:
+     * solo se acepta uno de la lista y la sucursal se usa tal cual como filtro de texto (el API la valida).
+     */
+    private _leerFiltrosDeLaUrl(): void {
+        const query = this._route.snapshot.queryParamMap;
+        const facturacion = query.get('facturacion');
+        const opcion = this.opcionesFacturacion.find((o) => o.valor === facturacion);
+        if (opcion) {
+            this.filtroFacturacion = opcion.valor;
+        }
+        const sucursal = (query.get('sucursal') ?? '').trim();
+        if (sucursal) {
+            this.filtroSucursal = sucursal;
+            this._registrarSucursales([sucursal]);
+        }
     }
 
     private _registrarSucursales(sucursales: Array<string | null | undefined>): void {

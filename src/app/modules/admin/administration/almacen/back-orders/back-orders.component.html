@@ -61,11 +61,27 @@
                 <input matInput type="date" data-testid="filtro-hasta-bo" [(ngModel)]="filtroHasta" (ngModelChange)="errorMensaje = null" />
             </mat-form-field>
 
-            <div class="sm:col-span-2 flex items-center min-h-[56px]">
-                <mat-checkbox data-testid="filtro-completas-bo" [(ngModel)]="incluirCompletas">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Facturación</mat-label>
+                <mat-select data-testid="filtro-facturacion-bo" [(ngModel)]="filtroFacturacion" (selectionChange)="aplicarFiltros()">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let o of opcionesFacturacion" [value]="o.valor">{{ o.etiqueta }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <div class="flex items-center min-h-[56px]">
+                <mat-checkbox data-testid="filtro-completas-bo" [(ngModel)]="incluirCompletas" [disabled]="filtroFacturacion !== ''">
                     Incluir partidas ya completas
                 </mat-checkbox>
             </div>
+
+            <p
+                *ngIf="filtroFacturacion !== ''"
+                data-testid="hint-facturacion-bo"
+                class="sm:col-span-2 lg:col-span-4 text-xs text-gray-500 dark:text-gray-400"
+            >
+                Con este filtro se muestran todas las partidas de la alerta, incluidas las completas.
+            </p>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-3">
@@ -210,9 +226,15 @@
                                 </div>
                             </td>
                             <td class="py-3 px-4 align-top text-xs break-words max-w-[14rem]">{{ f.observaciones || '—' }}</td>
-                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right text-gray-400">—</td>
-                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right text-gray-400">—</td>
-                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-gray-400">—</td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right" [ngClass]="f.cantidadFacturada === null ? 'text-gray-400' : ''">
+                                {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-6') }}
+                            </td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right" [ngClass]="f.cantidadPendienteFacturar === null ? 'text-gray-400' : 'font-semibold'">
+                                {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-6') }}
+                            </td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-xs break-words max-w-[12rem]" [ngClass]="f.folioFactura ? '' : 'text-gray-400'">
+                                {{ f.folioFactura || '—' }}
+                            </td>
                             <td class="py-3 px-4 align-top text-right">
                                 <button
                                     data-testid="btn-abrir-orden-bo"
@@ -264,7 +286,17 @@
                         <div><dt class="text-xs text-gray-500 dark:text-gray-400">Importe pendiente</dt><dd>$ {{ f.importePendiente | number: '1.2-2' }}</dd></div>
                         <div><dt class="text-xs text-gray-500 dark:text-gray-400">Compromiso</dt><dd>{{ formatearFecha(f.fechaCompromiso) }}</dd></div>
                         <div><dt class="text-xs text-gray-500 dark:text-gray-400">Última recepción</dt><dd>{{ formatearFecha(f.fechaUltimaRecepcion) }}</dd></div>
-                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Facturación</dt><dd data-testid="facturacion-movil-bo" class="text-gray-400">—</dd></div>
+                        <div class="col-span-2">
+                            <dt class="text-xs text-gray-500 dark:text-gray-400">Facturación</dt>
+                            <dd data-testid="facturacion-movil-bo" class="break-words">
+                                <ng-container *ngIf="f.cantidadFacturada !== null || f.cantidadPendienteFacturar !== null || f.folioFactura; else sinFacturacion">
+                                    Facturada {{ f.cantidadFacturada === null ? '—' : (f.cantidadFacturada | number: '1.0-6') }} ·
+                                    Pend. {{ f.cantidadPendienteFacturar === null ? '—' : (f.cantidadPendienteFacturar | number: '1.0-6') }}
+                                    <span *ngIf="f.folioFactura"> · {{ f.folioFactura }}</span>
+                                </ng-container>
+                                <ng-template #sinFacturacion><span class="text-gray-400">—</span></ng-template>
+                            </dd>
+                        </div>
                     </dl>
                     <p *ngIf="f.observaciones" class="text-xs text-gray-600 dark:text-gray-300 break-words">{{ f.observaciones }}</p>
                     <button

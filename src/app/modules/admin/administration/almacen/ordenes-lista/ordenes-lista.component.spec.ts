@@ -27,6 +27,7 @@ function ordenResumen(parcial: Partial<OrdenResumen> = {}): OrdenResumen {
         excesosPorAutorizar: 0,
         sinFactura: false,
         tieneRecepcionHeredada: false,
+        facturasPorRevisar: 0,
         ...parcial
     };
 }
@@ -47,7 +48,17 @@ describe('OrdenesListaComponent', () => {
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes', 'obtenerAlertas']);
         servicio.obtenerAlertas.and.returnValue(
-            of({ vencidas: 0, sinFechaCompromiso: 0, excesosPorAutorizar: 0, sinFactura: 0, pendientesReflejar: 0, devolucionesAbiertas: 0 })
+            of({
+                vencidas: 0,
+                sinFechaCompromiso: 0,
+                excesosPorAutorizar: 0,
+                sinFactura: 0,
+                pendientesReflejar: 0,
+                devolucionesAbiertas: 0,
+                recibidoSinFacturar: 0,
+                facturadoSinRecibir: 0,
+                facturasPorRevisar: 0
+            })
         );
         if (error) {
             servicio.listarOrdenes.and.returnValue(throwError(() => error));
@@ -270,5 +281,17 @@ describe('OrdenesListaComponent', () => {
         expect(fixture.componentInstance.errorMensaje).toBeNull();
         expect(fixture.componentInstance.ordenes.length).toBe(2);
         expect(fixture.componentInstance.opcionesSucursal).toEqual(['Puebla', 'Querétaro']);
+    });
+
+    it('El_chip_de_la_lista_aparece_solo_con_facturasPorRevisar_mayor_a_cero', async () => {
+        const sinFacturas = ordenResumen({ idSolicitud: 20, folioOC: 'OC-20', facturasPorRevisar: 0 });
+        const conFacturas = ordenResumen({ idSolicitud: 21, folioOC: 'OC-21', facturasPorRevisar: 2 });
+        const fixture = await montar(pagina([sinFacturas, conFacturas]));
+
+        const filas = fixture.nativeElement.querySelectorAll('tbody tr');
+        expect(filas[0].querySelector('[data-testid="chip-facturas-revisar"]')).toBeNull();
+        const chip = filas[1].querySelector('[data-testid="chip-facturas-revisar"]');
+        expect(chip).not.toBeNull();
+        expect(chip?.textContent).toContain('Facturas por revisar (2)');
     });
 });
