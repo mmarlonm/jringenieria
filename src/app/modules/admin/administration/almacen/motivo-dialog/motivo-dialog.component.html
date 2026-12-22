@@ -1,0 +1,54 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <h2 mat-dialog-title class="!m-0 !p-0 text-lg font-bold text-gray-900 dark:text-gray-100">
+        {{ data.titulo }}
+    </h2>
+    <button mat-icon-button type="button" aria-label="Cerrar" (click)="cancelar()">
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="!pt-4 space-y-4">
+    <p *ngIf="data.descripcion" class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        {{ data.descripcion }}
+    </p>
+
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-motivo"
+        class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <mat-form-field *ngIf="mostrarCampoTexto" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ etiqueta }}</mat-label>
+        <textarea
+            matInput
+            rows="3"
+            [(ngModel)]="texto"
+            [attr.maxlength]="maxCaracteres"
+            [placeholder]="placeholder"
+            (ngModelChange)="errorMensaje = null"
+        ></textarea>
+        <mat-hint *ngIf="requerido">Mínimo {{ minCaracteres }} y máximo {{ maxCaracteres }} caracteres.</mat-hint>
+        <mat-hint *ngIf="!requerido">Opcional (máximo {{ maxCaracteres }} caracteres).</mat-hint>
+    </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3">
+    <button mat-stroked-button type="button" class="min-h-[48px] px-5" (click)="cancelar()">
+        {{ textoCancelar }}
+    </button>
+    <button
+        data-testid="btn-confirmar-motivo"
+        mat-flat-button
+        [color]="colorConfirmar"
+        type="button"
+        class="min-h-[48px] px-6"
+        (click)="confirmar()"
+    >
+        {{ textoConfirmar }}
+    </button>
+</mat-dialog-actions>

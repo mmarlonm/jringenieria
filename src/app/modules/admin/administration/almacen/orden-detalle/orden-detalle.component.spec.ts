@@ -5,7 +5,9 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OrdenDetalle } from '../almacen.types';
+import { OrdenDetalle, ResultadoSincronizacion } from '../almacen.types';
+import { CompromisoDialogResult } from '../compromiso-dialog/compromiso-dialog.component';
+import { MotivoDialogResult } from '../motivo-dialog/motivo-dialog.component';
 import { RegistrarRecepcionDialogResult } from '../registrar-recepcion/registrar-recepcion-dialog.component';
 import { OrdenDetalleComponent } from './orden-detalle.component';
 
@@ -146,7 +148,12 @@ describe('OrdenDetalleComponent', () => {
         error?: HttpErrorResponse,
         idParam = '1234'
     ): Promise<ComponentFixture<OrdenDetalleComponent>> {
-        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['obtenerOrden']);
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
+            'obtenerOrden',
+            'sincronizarPartidas',
+            'cerrarSaldo',
+            'reabrirSaldo'
+        ]);
         if (error) {
             servicio.obtenerOrden.and.returnValue(throwError(() => error));
         } else {
@@ -470,5 +477,164 @@ describe('OrdenDetalleComponent', () => {
 
         expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
         expect(texto(fixture)).toContain('La partida 1 está cerrada.');
+    });
+
+    it('Informa_las_partidas_omitidas_por_estar_cerradas', async () => {
+        const base = ordenDetalleContrato();
+        base.partidas[1] = {
+            ...base.partidas[1],
+            cerrada: true,
+            cierreMotivo: 'Descontinuado'
+        };
+        const fixture = await montar(base);
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () =>
+                of({
+                    orden: base,
+                    omitidas: [12],
+                    limpiada: false
+                } as CompromisoDialogResult)
+        } as MatDialogRef<unknown, CompromisoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-compromiso"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        const contenido = texto(fixture);
+        expect(contenido).toContain('omitieron');
+        expect(contenido).toContain('#2');
+        expect(contenido).toContain('CAB-0007');
+    });
+
+    it('Cerrar_saldo_confirma_y_recarga_la_OC', async () => {
+        const base = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true }
+        });
+        const ordenCerrada = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true },
+            estatusEntrega: 'Completa',
+            partidasPendientes: 0
+        });
+        ordenCerrada.partidas[0] = {
+            ...ordenCerrada.partidas[0],
+            cerrada: true,
+            cierreMotivo: 'Proveedor sin existencias',
+            cantidadPendiente: 0,
+            saldoCerrado: 4,
+            estatus: 'Completa'
+        };
+
+        const fixture = await montar(base);
+        servicio.cerrarSaldo.and.returnValue(of(ordenCerrada));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const openSpy = spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () =>
+                of({ confirmado: true, texto: 'Proveedor sin existencias' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-cerrar-saldo"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(servicio.cerrarSaldo).toHaveBeenCalledWith(1234, 11, 'Proveedor sin existencias');
+        expect(fixture.componentInstance.orden?.estatusEntrega).toBe('Completa');
+        expect(fixture.componentInstance.orden?.partidas[0].cerrada).toBeTrue();
+    });
+
+    it('Reabrir_saldo_pide_confirmacion', async () => {
+        const base = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true }
+        });
+        base.partidas[0] = {
+            ...base.partidas[0],
+            cerrada: true,
+            cierreMotivo: 'Cierre previo',
+            cantidadPendiente: 0,
+            saldoCerrado: 4,
+            estatus: 'Completa'
+        };
+        const ordenReabierta = ordenDetalleContrato({
+            permisos: { ...ordenDetalleContrato().permisos, autorizar: true }
+        });
+
+        const fixture = await montar(base);
+        servicio.reabrirSaldo.and.returnValue(of(ordenReabierta));
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const openSpy = spyOn(dialog, 'open').and.returnValues(
+            {
+                afterClosed: () => of(undefined)
+            } as MatDialogRef<unknown, MotivoDialogResult>,
+            {
+                afterClosed: () => of({ confirmado: true, texto: '' } as MotivoDialogResult)
+            } as MatDialogRef<unknown, MotivoDialogResult>
+        );
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-reabrir-saldo"]') as HTMLButtonElement;
+        // Primero cancela: no llama al API
+        btn.click();
+        fixture.detectChanges();
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(servicio.reabrirSaldo).not.toHaveBeenCalled();
+
+        // Luego confirma: llama a reabrirSaldo y actualiza la OC
+        btn.click();
+        fixture.detectChanges();
+        expect(openSpy).toHaveBeenCalledTimes(2);
+        expect(servicio.reabrirSaldo).toHaveBeenCalledWith(1234, 11);
+        expect(fixture.componentInstance.orden?.partidas[0].cerrada).toBeFalse();
+    });
+
+    it('Actualizar_desde_CONTPAQi_muestra_advertencias_y_recarga', async () => {
+        const ordenInicial = ordenDetalleContrato({
+            estatusEntrega: null,
+            partidasCopiadas: false,
+            requiereSincronizar: true,
+            partidas: []
+        });
+        const ordenActualizada = ordenDetalleContrato();
+        const respuesta: ResultadoSincronizacion = {
+            creadas: 2,
+            actualizadas: 0,
+            retiradas: 0,
+            advertencias: ['La partida 1 conservó su cantidad solicitada igual a la neta.'],
+            orden: ordenActualizada
+        };
+
+        const fixture = await montar(ordenInicial);
+        servicio.sincronizarPartidas.and.returnValue(of(respuesta));
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-sincronizar"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.sincronizarPartidas).toHaveBeenCalledWith(1234);
+        expect(fixture.componentInstance.orden?.partidasCopiadas).toBeTrue();
+        expect(fixture.componentInstance.orden?.partidas.length).toBe(2);
+        expect(texto(fixture)).toContain('La partida 1 conservó su cantidad solicitada igual a la neta.');
+    });
+
+    it('Un_409_de_sincronizacion_muestra_el_mensaje', async () => {
+        const err409 = new HttpErrorResponse({
+            status: 409,
+            error: {
+                mensaje: 'La partida 1 ya tiene movimientos y cambió su código en CONTPAQi.',
+                faltantes: null
+            }
+        });
+        const fixture = await montar();
+        servicio.obtenerOrden.calls.reset();
+        servicio.sincronizarPartidas.and.returnValue(throwError(() => err409));
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-sincronizar"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain('La partida 1 ya tiene movimientos y cambió su código en CONTPAQi.');
     });
 });

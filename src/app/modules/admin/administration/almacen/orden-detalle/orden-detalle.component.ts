@@ -9,7 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OrdenDetalle, RecepcionPartidaDetalle } from '../almacen.types';
+import { OcPartida, OrdenDetalle, RecepcionPartidaDetalle } from '../almacen.types';
 import {
     claseEstadoFisico,
     claseEstatusEntrega,
@@ -20,7 +20,16 @@ import {
     formatearFechaCalendario,
     mensajeErrorAlmacen
 } from '../almacen.utils';
-
+import {
+    CompromisoDialogComponent,
+    CompromisoDialogData,
+    CompromisoDialogResult
+} from '../compromiso-dialog/compromiso-dialog.component';
+import {
+    MotivoDialogComponent,
+    MotivoDialogData,
+    MotivoDialogResult
+} from '../motivo-dialog/motivo-dialog.component';
 import {
     RegistrarRecepcionDialogComponent,
     RegistrarRecepcionDialogData,
@@ -71,8 +80,11 @@ export class OrdenDetalleComponent implements OnInit {
     idSolicitud = 0;
     orden: OrdenDetalle | null = null;
     cargando = false;
+    accionEnCurso = false;
+    sincronizando = false;
     errorMensaje: string | null = null;
     avisoMensaje: string | null = null;
+    advertenciasAviso: string[] = [];
     avisoTipo: 'ok' | 'alerta' = 'ok';
 
     private readonly _partidasExpandidas = new Set<number>();
@@ -102,6 +114,7 @@ export class OrdenDetalleComponent implements OnInit {
         this.errorMensaje = null;
         if (limpiarAviso) {
             this.avisoMensaje = null;
+            this.advertenciasAviso = [];
         }
 
         this._subOrden = this._service
@@ -192,6 +205,7 @@ export class OrdenDetalleComponent implements OnInit {
                     return;
                 }
                 if (res.recargar) {
+                    this.advertenciasAviso = [];
                     this.avisoTipo = 'alerta';
                     this.avisoMensaje = res.mensaje || 'La orden cambió; se recargó el detalle.';
                     this.cargar(false);
@@ -199,11 +213,215 @@ export class OrdenDetalleComponent implements OnInit {
                 }
                 if (res.orden) {
                     this.orden = res.orden;
+                    this.advertenciasAviso = [];
                     this.avisoTipo = 'ok';
                     this.avisoMensaje = res.resultado?.idsLineasConExceso.length
                         ? 'Recepción registrada. Hay líneas con exceso pendientes de autorización.'
                         : 'Recepción registrada correctamente.';
                 }
             });
+    }
+
+    cerrarAviso(): void {
+        this.avisoMensaje = null;
+        this.advertenciasAviso = [];
+    }
+
+    abrirCompromiso(): void {
+        if (!this.orden || !this.orden.permisos.compromisos || !this.orden.partidasCopiadas || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            CompromisoDialogComponent,
+            CompromisoDialogData,
+            CompromisoDialogResult
+        >(CompromisoDialogComponent, {
+            data: { orden: this.orden },
+            width: '680px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res) {
+                    return;
+                }
+                if (res.recargar) {
+                    this.advertenciasAviso = [];
+                    this.avisoTipo = 'alerta';
+                    this.avisoMensaje = res.mensaje || 'La orden cambió; se recargó el detalle.';
+                    this.cargar(false);
+                    return;
+                }
+                if (res.orden) {
+                    this.orden = res.orden;
+                    this.advertenciasAviso = [];
+                    const baseMsg = res.limpiada
+                        ? 'Fecha compromiso limpiada.'
+                        : 'Fecha compromiso actualizada.';
+                    if (res.omitidas && res.omitidas.length > 0) {
+                        const etiquetas = res.omitidas.map((id) => {
+                            const p = res.orden?.partidas.find((item) => item.idOcPartida === id);
+                            return p ? `#${p.numeroPartida} (${p.codigoProducto})` : `#${id}`;
+                        });
+                        this.avisoTipo = 'alerta';
+                        this.avisoMensaje = `${baseMsg} Se omitieron por estar cerradas las partidas: ${etiquetas.join(', ')}.`;
+                    } else {
+                        this.avisoTipo = 'ok';
+                        this.avisoMensaje = baseMsg;
+                    }
+                }
+            });
+    }
+
+    sincronizarPartidas(): void {
+        if (!this.orden || !this.orden.permisos.registrar || this.accionEnCurso) {
+            return;
+        }
+        this.accionEnCurso = true;
+        this.sincronizando = true;
+        this.advertenciasAviso = [];
+
+        this._service
+            .sincronizarPartidas(this.orden.idSolicitud)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (res) => {
+                    this.accionEnCurso = false;
+                    this.sincronizando = false;
+                    this.orden = res.orden;
+                    this.advertenciasAviso = res.advertencias ?? [];
+                    this.avisoTipo = this.advertenciasAviso.length > 0 ? 'alerta' : 'ok';
+                    const resumen =
+                        res.creadas === 0 && res.actualizadas === 0 && res.retiradas === 0
+                            ? 'Sin cambios respecto a CONTPAQi.'
+                            : `Creadas: ${res.creadas}, actualizadas: ${res.actualizadas}, retiradas: ${res.retiradas}.`;
+                    this.avisoMensaje = `Partidas actualizadas desde CONTPAQi. ${resumen}`;
+                },
+                error: (err: unknown) => {
+                    this.accionEnCurso = false;
+                    this.sincronizando = false;
+                    this._manejarErrorAccion(err, 'No se pudieron actualizar las partidas desde CONTPAQi.');
+                }
+            });
+    }
+
+    cerrarSaldoPartida(partida: OcPartida): void {
+        if (
+            !this.orden ||
+            !this.orden.permisos.autorizar ||
+            partida.cerrada ||
+            partida.cantidadPendiente <= 0 ||
+            this.accionEnCurso
+        ) {
+            return;
+        }
+        const idSolicitud = this.orden.idSolicitud;
+        const unidad = partida.unidad ? ` ${partida.unidad}` : '';
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Cerrar saldo · Partida #${partida.numeroPartida}`,
+                    descripcion: `Se cerrará el saldo pendiente (${partida.cantidadPendiente}${unidad}) de ${partida.codigoProducto}.`,
+                    etiqueta: 'Motivo de cierre',
+                    placeholder: 'Explica por qué no llegará el saldo restante',
+                    textoConfirmar: 'Cerrar saldo',
+                    colorConfirmar: 'warn',
+                    mostrarCampoTexto: true,
+                    requerido: true,
+                    minCaracteres: 5,
+                    maxCaracteres: 500
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this.accionEnCurso = true;
+                this._service
+                    .cerrarSaldo(idSolicitud, partida.idOcPartida, res.texto)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe({
+                        next: (ordenActualizada) => {
+                            this.accionEnCurso = false;
+                            this.orden = ordenActualizada;
+                            this.advertenciasAviso = [];
+                            this.avisoTipo = 'ok';
+                            this.avisoMensaje = `Saldo de la partida #${partida.numeroPartida} cerrado correctamente.`;
+                        },
+                        error: (err: unknown) => {
+                            this.accionEnCurso = false;
+                            this._manejarErrorAccion(err, 'No se pudo cerrar el saldo de la partida.');
+                        }
+                    });
+            });
+    }
+
+    reabrirSaldoPartida(partida: OcPartida): void {
+        if (!this.orden || !this.orden.permisos.autorizar || !partida.cerrada || this.accionEnCurso) {
+            return;
+        }
+        const idSolicitud = this.orden.idSolicitud;
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Reabrir saldo · Partida #${partida.numeroPartida}`,
+                    descripcion: `¿Deseas reabrir el saldo cerrado de ${partida.codigoProducto}? La partida volverá a mostrar su cantidad pendiente.`,
+                    textoConfirmar: 'Reabrir saldo',
+                    colorConfirmar: 'primary',
+                    mostrarCampoTexto: false
+                },
+                width: '480px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this.accionEnCurso = true;
+                this._service
+                    .reabrirSaldo(idSolicitud, partida.idOcPartida)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe({
+                        next: (ordenActualizada) => {
+                            this.accionEnCurso = false;
+                            this.orden = ordenActualizada;
+                            this.advertenciasAviso = [];
+                            this.avisoTipo = 'ok';
+                            this.avisoMensaje = `Saldo de la partida #${partida.numeroPartida} reabierto correctamente.`;
+                        },
+                        error: (err: unknown) => {
+                            this.accionEnCurso = false;
+                            this._manejarErrorAccion(err, 'No se pudo reabrir el saldo de la partida.');
+                        }
+                    });
+            });
+    }
+
+    protected _manejarErrorAccion(err: unknown, fallback: string): void {
+        const status = (err as { status?: number } | null | undefined)?.status;
+        if (status === 404) {
+            this.volverALista();
+            return;
+        }
+        this.advertenciasAviso = [];
+        this.avisoTipo = 'alerta';
+        this.avisoMensaje = mensajeErrorAlmacen(err, fallback);
+        if (status === 409) {
+            this.cargar(false);
+        }
     }
 }

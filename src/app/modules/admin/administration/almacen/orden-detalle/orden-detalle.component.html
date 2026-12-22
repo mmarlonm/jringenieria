@@ -35,7 +35,7 @@
     <section
         *ngIf="!cargando && avisoMensaje"
         data-testid="aviso-orden"
-        class="p-4 rounded-xl border flex items-center justify-between gap-3"
+        class="p-4 rounded-xl border flex items-start justify-between gap-3"
         [ngClass]="
             avisoTipo === 'alerta'
                 ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200'
@@ -43,8 +43,13 @@
         "
         role="status"
     >
-        <span class="text-sm font-medium break-words">{{ avisoMensaje }}</span>
-        <button mat-icon-button type="button" aria-label="Cerrar aviso" (click)="avisoMensaje = null">
+        <div class="space-y-1.5 min-w-0">
+            <p class="text-sm font-medium break-words">{{ avisoMensaje }}</p>
+            <ul *ngIf="advertenciasAviso.length > 0" class="list-disc pl-5 text-xs space-y-0.5">
+                <li *ngFor="let adv of advertenciasAviso" class="break-words">{{ adv }}</li>
+            </ul>
+        </div>
+        <button mat-icon-button type="button" aria-label="Cerrar aviso" (click)="cerrarAviso()">
             <mat-icon>close</mat-icon>
         </button>
     </section>
@@ -92,6 +97,7 @@
                         mat-flat-button
                         color="primary"
                         type="button"
+                        [disabled]="accionEnCurso"
                         (click)="abrirRegistrarRecepcion()"
                     >
                         <mat-icon>add_box</mat-icon>
@@ -103,6 +109,8 @@
                         data-testid="btn-compromiso"
                         mat-stroked-button
                         type="button"
+                        [disabled]="accionEnCurso"
+                        (click)="abrirCompromiso()"
                     >
                         <mat-icon>event</mat-icon>
                         <span class="ml-1">Fecha compromiso</span>
@@ -113,9 +121,11 @@
                         data-testid="btn-sincronizar"
                         mat-stroked-button
                         type="button"
+                        [disabled]="accionEnCurso"
+                        (click)="sincronizarPartidas()"
                     >
                         <mat-icon>sync</mat-icon>
-                        <span class="ml-1">Actualizar desde CONTPAQi</span>
+                        <span class="ml-1">{{ sincronizando ? 'Actualizando...' : 'Actualizar desde CONTPAQi' }}</span>
                     </button>
                 </div>
             </div>
@@ -271,6 +281,8 @@
                                         data-testid="btn-cerrar-saldo"
                                         mat-stroked-button
                                         type="button"
+                                        [disabled]="accionEnCurso"
+                                        (click)="cerrarSaldoPartida(p)"
                                     >
                                         Cerrar saldo
                                     </button>
@@ -279,6 +291,8 @@
                                         data-testid="btn-reabrir-saldo"
                                         mat-stroked-button
                                         type="button"
+                                        [disabled]="accionEnCurso"
+                                        (click)="reabrirSaldoPartida(p)"
                                     >
                                         Reabrir saldo
                                     </button>
@@ -410,6 +424,26 @@
                         <button mat-stroked-button type="button" (click)="alternarHistorial(p.idOcPartida)">
                             <mat-icon>{{ estaExpandida(p.idOcPartida) ? 'expand_less' : 'history' }}</mat-icon>
                             <span class="ml-1">{{ estaExpandida(p.idOcPartida) ? 'Ocultar historial' : 'Ver historial' }}</span>
+                        </button>
+                        <button
+                            *ngIf="orden.permisos.autorizar && !p.cerrada && p.cantidadPendiente > 0"
+                            data-testid="btn-cerrar-saldo-movil"
+                            mat-stroked-button
+                            type="button"
+                            [disabled]="accionEnCurso"
+                            (click)="cerrarSaldoPartida(p)"
+                        >
+                            Cerrar saldo
+                        </button>
+                        <button
+                            *ngIf="orden.permisos.autorizar && p.cerrada"
+                            data-testid="btn-reabrir-saldo-movil"
+                            mat-stroked-button
+                            type="button"
+                            [disabled]="accionEnCurso"
+                            (click)="reabrirSaldoPartida(p)"
+                        >
+                            Reabrir saldo
                         </button>
                     </div>
 

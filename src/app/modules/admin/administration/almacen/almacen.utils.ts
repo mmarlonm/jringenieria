@@ -87,6 +87,28 @@ export function formatearFechaCalendario(valor: string | null | undefined): stri
     return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+/** Devuelve la fecha de hoy (yyyy-MM-dd) en zona America/Mexico_City. */
+export function hoyCalendarioMexico(ahora: Date = new Date()): string {
+    try {
+        const partes = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Mexico_City',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).formatToParts(ahora);
+        const anio = partes.find((p) => p.type === 'year')?.value;
+        const mes = partes.find((p) => p.type === 'month')?.value;
+        const dia = partes.find((p) => p.type === 'day')?.value;
+        if (anio && mes && dia) {
+            return `${anio}-${mes}-${dia}`;
+        }
+    } catch {
+        // Fallback a fecha local si el entorno no soporta zonas IANA.
+    }
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${ahora.getFullYear()}-${pad(ahora.getMonth() + 1)}-${pad(ahora.getDate())}`;
+}
+
 /** Extrae el `mensaje` del contrato de errores del API o devuelve un texto seguro en español. */
 export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error al consultar Almacén.'): string {
     const e = err as { status?: number; error?: { mensaje?: unknown } | null } | null | undefined;
