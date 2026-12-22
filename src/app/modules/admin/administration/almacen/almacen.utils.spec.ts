@@ -1,0 +1,72 @@
+import {
+    destinosDevolucion,
+    formatearTamano,
+    validarArchivoEvidencia,
+    etiquetaMotivoDevolucion,
+    etiquetaResolucionDevolucion,
+    formatearFechaCalendario,
+    MOTIVOS_DEVOLUCION_MANUALES,
+    tieneMasDeCuatroDecimales
+} from './almacen.utils';
+
+describe('almacen.utils', () => {
+    it('formatearFechaCalendario_no_depende_de_la_zona', () => {
+        const dateSpy = spyOn(window, 'Date').and.callThrough();
+
+        expect(formatearFechaCalendario('2026-12-01')).toBe('01/12/2026');
+        expect(formatearFechaCalendario('2026-01-31')).toBe('31/01/2026');
+        expect(formatearFechaCalendario('2024-02-29')).toBe('29/02/2024');
+        expect(formatearFechaCalendario(null)).toBe('—');
+        expect(formatearFechaCalendario(undefined)).toBe('—');
+        expect(formatearFechaCalendario('')).toBe('—');
+        expect(formatearFechaCalendario('2026-02-30')).toBe('—');
+        expect(formatearFechaCalendario('invalida')).toBe('—');
+
+        expect(dateSpy).not.toHaveBeenCalled();
+    });
+
+    it('destinosDevolucion_sigue_las_transiciones_del_contrato', () => {
+        expect(destinosDevolucion('Abierta')).toEqual(['EnviadaProveedor', 'Cancelada']);
+        expect(destinosDevolucion('EnviadaProveedor')).toEqual(['Resuelta', 'Cancelada']);
+        expect(destinosDevolucion('Resuelta')).toEqual([]);
+        expect(destinosDevolucion('Cancelada')).toEqual([]);
+    });
+
+    it('los_motivos_manuales_no_incluyen_el_excedente_que_crea_el_sistema', () => {
+        expect(MOTIVOS_DEVOLUCION_MANUALES).toEqual(['Danado', 'NoCorresponde', 'Calidad', 'Otro']);
+        expect(etiquetaMotivoDevolucion('ExcedenteNoAutorizado')).toBe('Excedente no autorizado');
+        expect(etiquetaResolucionDevolucion(null)).toBe('—');
+        expect(etiquetaResolucionDevolucion('NotaCredito')).toBe('Nota de crédito');
+    });
+
+    it('tieneMasDeCuatroDecimales_cuenta_decimales_significativos', () => {
+        expect(tieneMasDeCuatroDecimales('1.2345')).toBeFalse();
+        expect(tieneMasDeCuatroDecimales('1.23450')).toBeFalse();
+        expect(tieneMasDeCuatroDecimales('1.23456')).toBeTrue();
+        expect(tieneMasDeCuatroDecimales(2)).toBeFalse();
+        expect(tieneMasDeCuatroDecimales(null)).toBeFalse();
+        expect(tieneMasDeCuatroDecimales('')).toBeFalse();
+    });
+
+    describe('evidencia (G3)', () => {
+        it('validarArchivoEvidencia_acepta_las_extensiones_del_contrato_sin_importar_mayusculas', () => {
+            for (const nombre of ['a.jpg', 'a.JPEG', 'a.png', 'a.webp', 'A.PDF', 'remisión 2.pdf']) {
+                expect(validarArchivoEvidencia({ name: nombre, size: 100 })).withContext(nombre).toBeNull();
+            }
+        });
+
+        it('validarArchivoEvidencia_rechaza_extension_vacio_y_mas_de_10_MB', () => {
+            expect(validarArchivoEvidencia({ name: 'virus.exe', size: 100 })).toContain('JPG, JPEG, PNG, WEBP o PDF');
+            expect(validarArchivoEvidencia({ name: 'sin_extension', size: 100 })).toContain('JPG, JPEG, PNG, WEBP o PDF');
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 0 })).toContain('vacío');
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 10 * 1024 * 1024 })).toBeNull();
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 10 * 1024 * 1024 + 1 })).toContain('10 MB');
+        });
+
+        it('formatearTamano_usa_KB_y_MB', () => {
+            expect(formatearTamano(500)).toBe('500 B');
+            expect(formatearTamano(2048)).toBe('2.0 KB');
+            expect(formatearTamano(5 * 1024 * 1024)).toBe('5.0 MB');
+        });
+    });
+});

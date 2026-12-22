@@ -1,0 +1,206 @@
+<div class="flex flex-col flex-auto min-w-0">
+    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
+        Recepciones físicas ya capturadas en el portal que todavía no se marcan como reflejadas en CONTPAQi, de la más
+        antigua a la más reciente.
+    </p>
+
+    <!-- Filtros -->
+    <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Sucursal</mat-label>
+                <mat-select
+                    data-testid="filtro-sucursal-pendientes"
+                    [(ngModel)]="filtroSucursal"
+                    (selectionChange)="aplicarFiltros()"
+                >
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let suc of opcionesSucursal" [value]="suc">{{ suc }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Recibidas desde</mat-label>
+                <input matInput type="date" [(ngModel)]="filtroDesde" (ngModelChange)="errorAccion = null" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Recibidas hasta</mat-label>
+                <input matInput type="date" [(ngModel)]="filtroHasta" (ngModelChange)="errorAccion = null" />
+            </mat-form-field>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+            <button mat-flat-button color="primary" type="button" class="px-5" (click)="aplicarFiltros()">
+                <mat-icon>search</mat-icon>
+                <span class="ml-1">Buscar</span>
+            </button>
+            <button mat-stroked-button type="button" class="px-5" (click)="limpiarFiltros()">
+                <mat-icon>filter_alt_off</mat-icon>
+                <span class="ml-1">Limpiar</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Avisos de la última acción -->
+    <div
+        *ngIf="errorAccion"
+        data-testid="error-accion-pendientes"
+        class="mt-4 p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2.5 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorAccion }}</span>
+    </div>
+    <div
+        *ngIf="avisoMensaje"
+        data-testid="aviso-pendientes"
+        class="mt-4 p-3.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5 text-sm"
+        role="status"
+    >
+        <mat-icon class="text-emerald-600 dark:text-emerald-400 shrink-0">check_circle</mat-icon>
+        <span class="font-medium break-words">{{ avisoMensaje }}</span>
+    </div>
+
+    <!-- Contenido -->
+    <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div *ngIf="cargando" class="p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+            <mat-spinner diameter="40"></mat-spinner>
+            <span class="text-sm font-medium">Cargando recepciones pendientes...</span>
+        </div>
+
+        <div
+            *ngIf="!cargando && errorMensaje"
+            class="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200"
+            role="alert"
+        >
+            <div class="flex items-start gap-3 min-w-0">
+                <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+                <span class="text-sm font-semibold break-words">{{ errorMensaje }}</span>
+            </div>
+            <button mat-stroked-button type="button" class="shrink-0" (click)="cargar()">Reintentar</button>
+        </div>
+
+        <div
+            *ngIf="!cargando && !errorMensaje && pendientes.length === 0"
+            class="p-12 text-center text-gray-500 dark:text-gray-400"
+        >
+            <mat-icon class="text-gray-400 mb-2">task_alt</mat-icon>
+            <p class="text-base font-semibold text-gray-700 dark:text-gray-200">No hay recepciones pendientes de reflejar</p>
+            <p class="text-sm mt-1">Todo lo recibido ya está marcado en CONTPAQi para los filtros elegidos.</p>
+        </div>
+
+        <!-- Tabla en escritorio -->
+        <div *ngIf="!cargando && !errorMensaje && pendientes.length > 0" class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                    <tr>
+                        <th class="py-3 px-4">Folio OC</th>
+                        <th class="py-3 px-4">Proveedor</th>
+                        <th class="py-3 px-4">Sucursal</th>
+                        <th class="py-3 px-4">Recibida</th>
+                        <th class="py-3 px-4">Antigüedad</th>
+                        <th class="py-3 px-4 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tr *ngFor="let p of pendientes" data-testid="fila-pendiente" class="hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors">
+                        <td class="py-3 px-4 align-top">
+                            <div class="font-bold text-primary whitespace-nowrap">{{ p.folioOC }}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Recepción #{{ p.idRecepcion }}</div>
+                        </td>
+                        <td class="py-3 px-4 align-top">
+                            <div class="font-medium text-gray-900 dark:text-gray-100">{{ p.proveedor || 'Sin proveedor' }}</div>
+                            <div *ngIf="p.razonSocial" class="text-xs text-gray-500 dark:text-gray-400">{{ p.razonSocial }}</div>
+                        </td>
+                        <td class="py-3 px-4 align-top">{{ p.sucursal || '—' }}</td>
+                        <td class="py-3 px-4 align-top whitespace-nowrap">
+                            {{ p.fechaRecepcionUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }}
+                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ p.recibioNombre || '—' }}</div>
+                        </td>
+                        <td class="py-3 px-4 align-top">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                    [ngClass]="claseDias(p.diasPendiente)"
+                                >
+                                    {{ p.diasPendiente }} {{ p.diasPendiente === 1 ? 'día' : 'días' }}
+                                </span>
+                                <span
+                                    *ngIf="p.sinFactura"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
+                                >
+                                    Sin factura
+                                </span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 align-top text-right whitespace-nowrap">
+                            <button mat-stroked-button type="button" class="mr-2" (click)="abrirOrden(p)">Abrir OC</button>
+                            <button
+                                *ngIf="puedeMarcar"
+                                data-testid="btn-marcar-reflejada"
+                                mat-flat-button
+                                color="primary"
+                                type="button"
+                                [disabled]="marcando.has(p.idRecepcion)"
+                                (click)="marcar(p)"
+                            >
+                                Marcar reflejada
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tarjetas en móvil -->
+        <div *ngIf="!cargando && !errorMensaje && pendientes.length > 0" class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+            <article *ngFor="let p of pendientes" data-testid="tarjeta-pendiente" class="p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-primary break-words">{{ p.folioOC }}</div>
+                        <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+                            {{ p.proveedor || 'Sin proveedor' }}
+                        </div>
+                    </div>
+                    <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                        [ngClass]="claseDias(p.diasPendiente)"
+                    >
+                        {{ p.diasPendiente }} {{ p.diasPendiente === 1 ? 'día' : 'días' }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-300">
+                    <div>
+                        <span class="text-gray-400 block">Sucursal</span>
+                        <span>{{ p.sucursal || '—' }}</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block">Recibida</span>
+                        <span>{{ p.fechaRecepcionUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }}</span>
+                    </div>
+                </div>
+                <div *ngIf="p.sinFactura" class="flex flex-wrap gap-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">
+                        Sin factura
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button mat-stroked-button type="button" class="min-h-[48px]" (click)="abrirOrden(p)">Abrir OC</button>
+                    <button
+                        *ngIf="puedeMarcar"
+                        data-testid="btn-marcar-reflejada-movil"
+                        mat-flat-button
+                        color="primary"
+                        type="button"
+                        class="min-h-[48px]"
+                        [disabled]="marcando.has(p.idRecepcion)"
+                        (click)="marcar(p)"
+                    >
+                        Marcar reflejada
+                    </button>
+                </div>
+            </article>
+        </div>
+    </section>
+</div>

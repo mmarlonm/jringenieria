@@ -1,0 +1,121 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <div class="min-w-0">
+        <h2 mat-dialog-title class="!m-0 !p-0 text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+            Registrar devolución · {{ orden.folioOC }}
+        </h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+            {{ orden.proveedor || 'Sin proveedor' }}
+        </p>
+    </div>
+    <button mat-icon-button type="button" aria-label="Cerrar" [disabled]="enviando" (click)="cancelar()">
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="dialogo-alto !pt-4 space-y-4">
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-devolucion"
+        class="p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2.5 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <p *ngIf="partidasDisponibles.length === 0" class="text-sm text-gray-700 dark:text-gray-300">
+        Ninguna partida tiene cantidad neta recibida, así que no hay nada que devolver.
+    </p>
+
+    <div class="grid grid-cols-1 gap-4 items-start">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Partida</mat-label>
+            <mat-select
+                data-testid="devolucion-partida"
+                [(ngModel)]="idOcPartida"
+                [disabled]="enviando"
+                (selectionChange)="alCambiarPartida()"
+            >
+                <mat-option *ngFor="let p of partidasDisponibles" [value]="p.idOcPartida">
+                    #{{ p.numeroPartida }} · {{ p.codigoProducto }} · {{ p.descripcion }}
+                </mat-option>
+            </mat-select>
+            <mat-hint *ngIf="partidaElegida as p">
+                Cantidad neta recibida: {{ p.cantidadNeta }} {{ p.unidad || '' }}
+            </mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Recepción de origen (opcional)</mat-label>
+            <mat-select
+                data-testid="devolucion-linea"
+                [(ngModel)]="idRecepcionPartida"
+                [disabled]="enviando || idOcPartida === null"
+                (selectionChange)="alCambiarLinea()"
+            >
+                <mat-option [value]="null">Sin ligar a una recepción</mat-option>
+                <mat-option *ngFor="let l of lineasDisponibles" [value]="l.linea.idRecepcionPartida">
+                    Recepción #{{ l.idRecepcion }} · {{ l.fechaRecepcionUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }} ·
+                    {{ l.linea.cantidadRecibida }} · {{ etiquetaEstadoFisico(l.linea.estadoFisico) }}
+                </mat-option>
+            </mat-select>
+        </mat-form-field>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Cantidad a devolver</mat-label>
+            <input
+                matInput
+                data-testid="devolucion-cantidad"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="any"
+                [(ngModel)]="cantidad"
+                [disabled]="enviando"
+                (ngModelChange)="errorMensaje = null"
+            />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Motivo</mat-label>
+            <mat-select data-testid="devolucion-motivo" [(ngModel)]="motivo" [disabled]="enviando">
+                <mat-option *ngFor="let m of motivos" [value]="m">{{ etiquetaMotivo(m) }}</mat-option>
+            </mat-select>
+        </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Descripción</mat-label>
+        <textarea
+            matInput
+            data-testid="devolucion-descripcion"
+            rows="3"
+            [attr.maxlength]="maxDescripcion"
+            [(ngModel)]="descripcion"
+            [disabled]="enviando"
+            placeholder="Qué pasó con la mercancía"
+            (ngModelChange)="errorMensaje = null"
+        ></textarea>
+        <mat-hint>Mínimo 5 y máximo {{ maxDescripcion }} caracteres.</mat-hint>
+    </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3">
+    <button mat-stroked-button type="button" class="min-h-[48px] px-5" [disabled]="enviando" (click)="cancelar()">
+        Cancelar
+    </button>
+    <button
+        data-testid="btn-registrar-devolucion"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px] px-6"
+        [disabled]="enviando || partidasDisponibles.length === 0"
+        (click)="registrar()"
+    >
+        <mat-spinner *ngIf="enviando" diameter="18" class="inline-block mr-2"></mat-spinner>
+        Registrar devolución
+    </button>
+</mat-dialog-actions>

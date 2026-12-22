@@ -1,0 +1,409 @@
+<div class="flex flex-col flex-auto min-w-0 p-4 sm:p-6 md:p-8">
+    <!-- Encabezado -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-gray-200 dark:border-gray-800">
+        <div class="min-w-0">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-3">
+                <mat-icon class="text-primary">inventory_2</mat-icon>
+                <span>Almacén · Órdenes de compra</span>
+            </h1>
+            <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
+                Seguimiento de recepciones físicas por partida, compromisos de entrega y alertas de compras.
+            </p>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    <section *ngIf="tarjetasAlerta.length > 0" class="mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" aria-label="Alertas de Almacén">
+        <ng-container *ngFor="let t of tarjetasAlerta">
+            <button
+                *ngIf="t.clicable; else tarjetaInformativa"
+                type="button"
+                class="min-h-[48px] text-left rounded-xl border p-3 transition-colors bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                [attr.data-testid]="'alerta-' + t.clave"
+                [ngClass]="t.valor > 0 ? 'ring-1 ring-amber-300 dark:ring-amber-600' : ''"
+                (click)="abrirAlerta(t.clave)"
+            >
+                <span class="flex items-center gap-2">
+                    <mat-icon class="shrink-0" [ngClass]="t.valor > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">{{ t.icono }}</mat-icon>
+                    <span class="text-2xl font-extrabold text-gray-900 dark:text-gray-100">{{ t.valor }}</span>
+                </span>
+                <span class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mt-1">{{ t.etiqueta }}</span>
+            </button>
+            <ng-template #tarjetaInformativa>
+                <div
+                    class="min-h-[48px] rounded-xl border p-3 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700"
+                    [attr.data-testid]="'alerta-' + t.clave"
+                    [ngClass]="t.valor > 0 ? 'ring-1 ring-amber-300 dark:ring-amber-600' : ''"
+                >
+                    <span class="flex items-center gap-2">
+                        <mat-icon class="shrink-0" [ngClass]="t.valor > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">{{ t.icono }}</mat-icon>
+                        <span class="text-2xl font-extrabold text-gray-900 dark:text-gray-100">{{ t.valor }}</span>
+                    </span>
+                    <span class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mt-1">{{ t.etiqueta }}</span>
+                </div>
+            </ng-template>
+        </ng-container>
+    </section>
+
+    <!-- Pestañas -->
+    <div role="tablist" aria-label="Secciones de Almacén" class="mt-6 flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700">
+        <button
+            data-testid="tab-recepciones"
+            role="tab"
+            type="button"
+            class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+            [attr.aria-selected]="tab === 'recepciones'"
+            [ngClass]="tab === 'recepciones' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+            (click)="seleccionarTab('recepciones')"
+        >
+            Recepciones
+        </button>
+        <button
+            data-testid="tab-devoluciones"
+            role="tab"
+            type="button"
+            class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+            [attr.aria-selected]="tab === 'devoluciones'"
+            [ngClass]="tab === 'devoluciones' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+            (click)="seleccionarTab('devoluciones')"
+        >
+            Devoluciones
+        </button>
+        <button
+            data-testid="tab-pendientes"
+            role="tab"
+            type="button"
+            class="min-h-[48px] px-4 text-sm font-semibold border-b-2 -mb-px transition-colors"
+            [attr.aria-selected]="tab === 'pendientes'"
+            [ngClass]="tab === 'pendientes' ? 'border-primary text-primary' : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-primary'"
+            (click)="seleccionarTab('pendientes')"
+        >
+            Pendientes de reflejar
+        </button>
+    </div>
+
+    <div *ngIf="tab === 'devoluciones'" class="mt-6" role="tabpanel">
+        <app-almacen-devoluciones-lista></app-almacen-devoluciones-lista>
+    </div>
+    <div *ngIf="tab === 'pendientes'" class="mt-6" role="tabpanel">
+        <app-almacen-pendientes-reflejar></app-almacen-pendientes-reflejar>
+    </div>
+
+    <!-- Recepciones -->
+    <div *ngIf="tab === 'recepciones'" data-testid="panel-recepciones" role="tabpanel">
+        <!-- Filtros -->
+        <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Buscar</mat-label>
+                    <input
+                        matInput
+                        [(ngModel)]="filtroTexto"
+                        (keyup.enter)="aplicarFiltros()"
+                        placeholder="Folio OC, proveedor o proyecto..."
+                    />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Proveedor</mat-label>
+                    <input
+                        matInput
+                        [(ngModel)]="filtroProveedor"
+                        (keyup.enter)="aplicarFiltros()"
+                        placeholder="Nombre del proveedor"
+                    />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Sucursal</mat-label>
+                    <mat-select
+                        data-testid="filtro-sucursal"
+                        [(ngModel)]="filtroSucursal"
+                        (selectionChange)="aplicarFiltros()"
+                    >
+                        <mat-option value="">Todas</mat-option>
+                        <mat-option *ngFor="let suc of opcionesSucursal" [value]="suc">
+                            {{ suc }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>Estatus</mat-label>
+                    <mat-select [(ngModel)]="filtroEstatus" (selectionChange)="aplicarFiltros()">
+                        <mat-option value="">Todos los estatus</mat-option>
+                        <mat-option *ngFor="let op of opcionesEstatus" [value]="op.valor">
+                            {{ op.etiqueta }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <mat-checkbox [(ngModel)]="filtroSinCompromiso" (change)="aplicarFiltros()">
+                        Solo sin fecha compromiso
+                    </mat-checkbox>
+                    <mat-checkbox [(ngModel)]="filtroSinFactura" (change)="aplicarFiltros()">
+                        Solo sin factura
+                    </mat-checkbox>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button
+                        mat-flat-button
+                        color="primary"
+                        type="button"
+                        class="px-5"
+                        (click)="aplicarFiltros()"
+                    >
+                        <mat-icon>search</mat-icon>
+                        <span class="ml-1">Buscar</span>
+                    </button>
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        class="px-5"
+                        (click)="limpiarFiltros()"
+                    >
+                        <mat-icon>filter_alt_off</mat-icon>
+                        <span class="ml-1">Limpiar</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contenido -->
+        <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <!-- Cargando -->
+            <div *ngIf="cargando" class="p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+                <mat-spinner diameter="40"></mat-spinner>
+                <span class="text-sm font-medium">Cargando órdenes de compra...</span>
+            </div>
+
+            <!-- Error -->
+            <div
+                *ngIf="!cargando && errorMensaje"
+                class="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200"
+                role="alert"
+            >
+                <div class="flex items-start gap-3 min-w-0">
+                    <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+                    <span class="text-sm font-semibold break-words">{{ errorMensaje }}</span>
+                </div>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    class="shrink-0"
+                    (click)="cargar()"
+                >
+                    Reintentar
+                </button>
+            </div>
+
+            <!-- Estado vacío -->
+            <div
+                *ngIf="!cargando && !errorMensaje && ordenes.length === 0"
+                class="p-12 text-center text-gray-500 dark:text-gray-400"
+            >
+                <mat-icon class="text-gray-400 mb-2">inbox</mat-icon>
+                <p class="text-base font-semibold text-gray-700 dark:text-gray-200">
+                    No se encontraron órdenes de compra
+                </p>
+                <p class="text-sm mt-1">
+                    Ajusta los filtros de búsqueda para consultar otras órdenes recibibles.
+                </p>
+            </div>
+
+            <!-- Tabla en escritorio -->
+            <div *ngIf="!cargando && !errorMensaje && ordenes.length > 0" class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                    <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                        <tr>
+                            <th class="py-3 px-4">Folio OC</th>
+                            <th class="py-3 px-4">Proveedor</th>
+                            <th class="py-3 px-4">Sucursal</th>
+                            <th class="py-3 px-4">Emisión</th>
+                            <th class="py-3 px-4 text-center">Partidas (pend./total)</th>
+                            <th class="py-3 px-4">Compromiso próximo</th>
+                            <th class="py-3 px-4">Estatus y alertas</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <tr
+                            *ngFor="let orden of ordenes"
+                            (click)="abrirOrden(orden)"
+                            (keydown.enter)="abrirOrden(orden)"
+                            tabindex="0"
+                            class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                        >
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-bold text-primary">{{ orden.folioOC }}</div>
+                                <div *ngIf="orden.proyectoCliente" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {{ orden.proyectoCliente }}
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-medium text-gray-900 dark:text-gray-100">
+                                    {{ orden.proveedor || 'Sin proveedor' }}
+                                </div>
+                                <div *ngIf="orden.razonSocial" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {{ orden.razonSocial }}
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                {{ orden.sucursal || '—' }}
+                            </td>
+                            <td class="py-3 px-4 align-top whitespace-nowrap">
+                                {{ formatearFecha(orden.fechaEmisionOc) }}
+                            </td>
+                            <td class="py-3 px-4 align-top text-center whitespace-nowrap">
+                                <span *ngIf="orden.partidasCopiadas; else sinPartidasTabla" class="font-semibold">
+                                    {{ orden.partidasPendientes }} / {{ orden.partidasTotal }}
+                                </span>
+                                <ng-template #sinPartidasTabla>
+                                    <span class="text-gray-400">—</span>
+                                </ng-template>
+                            </td>
+                            <td class="py-3 px-4 align-top whitespace-nowrap">
+                                <span *ngIf="orden.fechaCompromisoMasProxima; else sinCompromisoTabla">
+                                    {{ formatearFecha(orden.fechaCompromisoMasProxima) }}
+                                </span>
+                                <ng-template #sinCompromisoTabla>
+                                    <span class="text-gray-400">—</span>
+                                </ng-template>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        data-testid="chip-estatus"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                        [ngClass]="claseEstatus(orden.estatusEntrega)"
+                                    >
+                                        {{ etiquetaEstatus(orden.estatusEntrega) }}
+                                    </span>
+                                    <span
+                                        *ngIf="orden.partidasSinCompromiso > 0"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300"
+                                    >
+                                        Sin fecha compromiso
+                                    </span>
+                                    <span
+                                        *ngIf="orden.sinFactura"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
+                                    >
+                                        Sin factura
+                                    </span>
+                                    <span
+                                        *ngIf="orden.excesosPorAutorizar > 0"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+                                    >
+                                        Exceso por autorizar ({{ orden.excesosPorAutorizar }})
+                                    </span>
+                                    <span
+                                        *ngIf="orden.tieneRecepcionHeredada"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                                    >
+                                        Recepción heredada
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tarjetas en móvil -->
+            <div *ngIf="!cargando && !errorMensaje && ordenes.length > 0" class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+                <article
+                    *ngFor="let orden of ordenes"
+                    (click)="abrirOrden(orden)"
+                    (keydown.enter)="abrirOrden(orden)"
+                    tabindex="0"
+                    class="p-4 space-y-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-primary text-base break-words">{{ orden.folioOC }}</div>
+                            <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+                                {{ orden.proveedor || 'Sin proveedor' }}
+                            </div>
+                        </div>
+                        <span
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                            [ngClass]="claseEstatus(orden.estatusEntrega)"
+                        >
+                            {{ etiquetaEstatus(orden.estatusEntrega) }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-300">
+                        <div>
+                            <span class="text-gray-400 block">Sucursal</span>
+                            <span>{{ orden.sucursal || '—' }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Emisión</span>
+                            <span>{{ formatearFecha(orden.fechaEmisionOc) }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Pendientes / Total</span>
+                            <span *ngIf="orden.partidasCopiadas; else sinPartidasMovil" class="font-semibold">
+                                {{ orden.partidasPendientes }} / {{ orden.partidasTotal }}
+                            </span>
+                            <ng-template #sinPartidasMovil>—</ng-template>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Compromiso próximo</span>
+                            <span *ngIf="orden.fechaCompromisoMasProxima; else sinCompromisoMovil">
+                                {{ formatearFecha(orden.fechaCompromisoMasProxima) }}
+                            </span>
+                            <ng-template #sinCompromisoMovil>—</ng-template>
+                        </div>
+                    </div>
+
+                    <div
+                        *ngIf="orden.partidasSinCompromiso > 0 || orden.sinFactura || orden.excesosPorAutorizar > 0 || orden.tieneRecepcionHeredada"
+                        class="flex flex-wrap items-center gap-1.5 pt-1"
+                    >
+                        <span
+                            *ngIf="orden.partidasSinCompromiso > 0"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300"
+                        >
+                            Sin fecha compromiso
+                        </span>
+                        <span
+                            *ngIf="orden.sinFactura"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
+                        >
+                            Sin factura
+                        </span>
+                        <span
+                            *ngIf="orden.excesosPorAutorizar > 0"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+                        >
+                            Exceso por autorizar ({{ orden.excesosPorAutorizar }})
+                        </span>
+                        <span
+                            *ngIf="orden.tieneRecepcionHeredada"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                        >
+                            Recepción heredada
+                        </span>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Paginación -->
+            <mat-paginator
+                *ngIf="!errorMensaje && total > 0"
+                [length]="total"
+                [pageSize]="tam"
+                [pageIndex]="pagina - 1"
+                [pageSizeOptions]="pageSizeOptions"
+                showFirstLastButtons
+                (page)="alCambiarPagina($event)"
+            ></mat-paginator>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,73 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <h2 mat-dialog-title class="!m-0 !p-0 text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+        {{ almacen ? 'Editar almacén' : 'Nuevo almacén' }}
+    </h2>
+    <button mat-icon-button type="button" aria-label="Cerrar" [disabled]="enviando" (click)="cerrar()">
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="dialogo-alto !pt-4 space-y-4">
+    <div class="grid grid-cols-1 gap-4 items-start">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Nombre</mat-label>
+            <input
+                matInput
+                data-testid="campo-nombre-almacen"
+                [(ngModel)]="nombre"
+                [attr.maxlength]="maxTexto"
+                (ngModelChange)="errorMensaje = null"
+            />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Código de CONTPAQi (opcional)</mat-label>
+            <input
+                matInput
+                type="number"
+                min="1"
+                step="1"
+                data-testid="campo-codigo-almacen"
+                [(ngModel)]="codigo"
+                (ngModelChange)="errorMensaje = null"
+            />
+            <mat-hint>Déjalo vacío si el almacén solo existe en el portal.</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Sucursal (opcional)</mat-label>
+            <input
+                matInput
+                data-testid="campo-sucursal-almacen"
+                [(ngModel)]="sucursal"
+                [attr.maxlength]="maxTexto"
+                (ngModelChange)="errorMensaje = null"
+            />
+        </mat-form-field>
+    </div>
+
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-almacen"
+        role="alert"
+        class="rounded-lg border border-red-200 bg-red-50 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200 px-4 py-3 text-sm"
+    >
+        {{ errorMensaje }}
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3">
+    <button mat-stroked-button type="button" class="min-h-[48px] px-5" [disabled]="enviando" (click)="cerrar()">Cancelar</button>
+    <button
+        data-testid="btn-guardar-almacen"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px] px-6"
+        [disabled]="enviando"
+        (click)="guardar()"
+    >
+        <mat-spinner *ngIf="enviando" diameter="18" class="inline-block mr-2"></mat-spinner>
+        Guardar
+    </button>
+</mat-dialog-actions>
