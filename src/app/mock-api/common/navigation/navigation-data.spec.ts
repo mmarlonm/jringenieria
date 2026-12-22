@@ -6,6 +6,7 @@ import {
 } from './data';
 import { FuseNavigationItem } from '@fuse/components/navigation';
 import { filtrarMenuPorVistas } from './navigation-filter';
+import { construirModulos } from '../../../modules/admin/security/roles/roles-permisos.utils';
 
 describe('Navigation Data (mock-api)', () => {
     const variantes: { nombre: string; nav: FuseNavigationItem[] }[] = [
@@ -229,5 +230,52 @@ describe('Navigation Data: Catálogo de Prospectos', () => {
         expect(buscar(sin).map((i) => i.id)).not.toContain('comercializacion.catalogo-prospectos');
         const con = filtrarMenuPorVistas(defaultNavigation, ['comercializacion.catalogo-prospectos']);
         expect(buscar(con).map((i) => i.id)).toContain('comercializacion.catalogo-prospectos');
+    });
+});
+
+describe('Navigation Data: Almacén', () => {
+    const buscar = (items: FuseNavigationItem[]): FuseNavigationItem[] =>
+        items.flatMap((i) => [i, ...(i.children ? buscar(i.children) : [])]);
+    // Los ids son los nombres de vista que siembra el API y que exigen sus controladores ([RequiereVista]).
+    const ALMACEN = ['administration.almacen', 'administration.almacen-back-orders', 'administration.almacen-catalogo'];
+    const variantes: { nombre: string; nav: FuseNavigationItem[] }[] = [
+        { nombre: 'defaultNavigation', nav: defaultNavigation },
+        { nombre: 'compactNavigation', nav: compactNavigation },
+        { nombre: 'futuristicNavigation', nav: futuristicNavigation },
+        { nombre: 'horizontalNavigation', nav: horizontalNavigation }
+    ];
+
+    variantes.forEach(({ nombre, nav }) => {
+        it(`${nombre}: Almacén, Back Orders y Catálogo van en Administración, justo después de Recepción de Compras`, () => {
+            const admin = buscar(nav).find((i) => i.children?.some((h) => h.id === 'administracion.recepcion-compras'))!;
+            const hijos = admin.children!.map((h) => h.id);
+            const recepcion = hijos.indexOf('administracion.recepcion-compras');
+            expect(hijos.slice(recepcion + 1, recepcion + 4)).toEqual(ALMACEN);
+            ALMACEN.forEach((id) => expect(hijos.filter((h) => h === id).length).toBe(1));
+        });
+
+        it(`${nombre}: cada acceso lleva a su pantalla`, () => {
+            const items = buscar(nav);
+            const de = (id: string) => items.find((i) => i.id === id)!;
+            expect([de(ALMACEN[0]).title, de(ALMACEN[0]).link]).toEqual(['Almacén', '/administration/almacen']);
+            expect([de(ALMACEN[1]).title, de(ALMACEN[1]).link]).toEqual(['Back Orders', '/administration/almacen/back-orders']);
+            expect([de(ALMACEN[2]).title, de(ALMACEN[2]).link]).toEqual(['Catálogo de almacenes', '/administration/almacen/catalogo']);
+        });
+    });
+
+    it('Solo_lo_ve_quien_tiene_cada_vista_asignada', () => {
+        const ids = (vistas: string[]) => buscar(filtrarMenuPorVistas(defaultNavigation, vistas)).map((i) => i.id);
+        expect(ids(['administracion.recepcion-compras'])).not.toContain(ALMACEN[0]);
+        expect(ids([ALMACEN[0]])).toContain(ALMACEN[0]);
+        expect(ids([ALMACEN[0]])).not.toContain(ALMACEN[1]);
+        expect(ids([ALMACEN[0]])).not.toContain(ALMACEN[2]);
+        expect(ids([ALMACEN[1]])).toContain(ALMACEN[1]);
+        expect(ids([ALMACEN[2]])).toContain(ALMACEN[2]);
+    });
+
+    it('Las_tres_vistas_aparecen_en_Roles_para_poder_asignarlas', () => {
+        const modulo = construirModulos(defaultNavigation).find((m) => m.id === 'administracion')!;
+        const idsRoles = modulo.vistas.map((v) => v.id);
+        ALMACEN.forEach((id) => expect(idsRoles).toContain(id));
     });
 });

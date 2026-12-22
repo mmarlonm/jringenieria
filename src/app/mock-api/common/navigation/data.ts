@@ -74,6 +74,27 @@ export const defaultNavigation: FuseNavigationItem[] = [
                 link: '/administration/recepcion-compras'
             },
             {
+                id: 'administration.almacen',
+                title: 'Almacén',
+                type: 'basic',
+                icon: 'heroicons_outline:archive-box-arrow-down',
+                link: '/administration/almacen'
+            },
+            {
+                id: 'administration.almacen-back-orders',
+                title: 'Back Orders',
+                type: 'basic',
+                icon: 'heroicons_outline:truck',
+                link: '/administration/almacen/back-orders'
+            },
+            {
+                id: 'administration.almacen-catalogo',
+                title: 'Catálogo de almacenes',
+                type: 'basic',
+                icon: 'heroicons_outline:cube',
+                link: '/administration/almacen/catalogo'
+            },
+            {
                 id: 'administracion.historico-compras',
                 title: 'Histórico de compras',
                 type: 'basic',
@@ -607,6 +628,9 @@ export const compactNavigation: FuseNavigationItem[] = [
             { id: 'administracion.historico-compras', title: 'Histórico de compras', type: 'basic', icon: 'heroicons_outline:clock', link: '/administration/historico-compras' },
             { id: 'administracion.solicitudes-compra', title: 'Solicitud de compras', type: 'basic', icon: 'heroicons_outline:shopping-cart', link: '/administration/solicitudes-compra' },
             { id: 'administracion.recepcion-compras', title: 'Recepción de Compras', type: 'basic', icon: 'heroicons_outline:archive-box', link: '/administration/recepcion-compras' },
+            { id: 'administration.almacen', title: 'Almacén', type: 'basic', icon: 'heroicons_outline:archive-box-arrow-down', link: '/administration/almacen' },
+            { id: 'administration.almacen-back-orders', title: 'Back Orders', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/almacen/back-orders' },
+            { id: 'administration.almacen-catalogo', title: 'Catálogo de almacenes', type: 'basic', icon: 'heroicons_outline:cube', link: '/administration/almacen/catalogo' },
             { id: 'administracion.cierre-terminal', title: 'Cierre de Terminal', type: 'basic', icon: 'heroicons_outline:calculator', link: '/administration/cierre-terminal' },
             { id: 'administracion.resumen-compras', title: 'Resumen de Compras', type: 'basic', icon: 'heroicons_outline:presentation-chart-line', link: '/administration/resumen-compras' },
             { id: 'administracion.control-entregas', title: 'Control de Entregas', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/control-entregas' },
@@ -746,6 +770,9 @@ export const futuristicNavigation: FuseNavigationItem[] = [
             { id: 'administracion.historico-compras', title: 'Histórico de compras', type: 'basic', icon: 'heroicons_outline:clock', link: '/administration/historico-compras' },
             { id: 'administracion.solicitudes-compra', title: 'Solicitud de compras', type: 'basic', icon: 'heroicons_outline:shopping-cart', link: '/administration/solicitudes-compra' },
             { id: 'administracion.recepcion-compras', title: 'Recepción de Compras', type: 'basic', icon: 'heroicons_outline:archive-box', link: '/administration/recepcion-compras' },
+            { id: 'administration.almacen', title: 'Almacén', type: 'basic', icon: 'heroicons_outline:archive-box-arrow-down', link: '/administration/almacen' },
+            { id: 'administration.almacen-back-orders', title: 'Back Orders', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/almacen/back-orders' },
+            { id: 'administration.almacen-catalogo', title: 'Catálogo de almacenes', type: 'basic', icon: 'heroicons_outline:cube', link: '/administration/almacen/catalogo' },
             { id: 'administracion.cierre-terminal', title: 'Cierre de Terminal', type: 'basic', icon: 'heroicons_outline:calculator', link: '/administration/cierre-terminal' },
             { id: 'administracion.resumen-compras', title: 'Resumen de Compras', type: 'basic', icon: 'heroicons_outline:presentation-chart-line', link: '/administration/resumen-compras' },
             { id: 'administracion.control-entregas', title: 'Control de Entregas', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/control-entregas' },
@@ -889,6 +916,9 @@ export const horizontalNavigation: FuseNavigationItem[] = [
             { id: 'administracion.historico-compras', title: 'Histórico de compras', type: 'basic', icon: 'heroicons_outline:clock', link: '/administration/historico-compras' },
             { id: 'administracion.solicitudes-compra', title: 'Solicitud de compras', type: 'basic', icon: 'heroicons_outline:shopping-cart', link: '/administration/solicitudes-compra' },
             { id: 'administracion.recepcion-compras', title: 'Recepción de Compras', type: 'basic', icon: 'heroicons_outline:archive-box', link: '/administration/recepcion-compras' },
+            { id: 'administration.almacen', title: 'Almacén', type: 'basic', icon: 'heroicons_outline:archive-box-arrow-down', link: '/administration/almacen' },
+            { id: 'administration.almacen-back-orders', title: 'Back Orders', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/almacen/back-orders' },
+            { id: 'administration.almacen-catalogo', title: 'Catálogo de almacenes', type: 'basic', icon: 'heroicons_outline:cube', link: '/administration/almacen/catalogo' },
             { id: 'administracion.cierre-terminal', title: 'Cierre de Terminal', type: 'basic', icon: 'heroicons_outline:calculator', link: '/administration/cierre-terminal' },
             { id: 'administracion.resumen-compras', title: 'Resumen de Compras', type: 'basic', icon: 'heroicons_outline:presentation-chart-line', link: '/administration/resumen-compras' },
             { id: 'administracion.control-entregas', title: 'Control de Entregas', type: 'basic', icon: 'heroicons_outline:truck', link: '/administration/control-entregas' },
