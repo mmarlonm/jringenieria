@@ -303,4 +303,18 @@ describe('RegistrarRecepcionDialogComponent', () => {
             resultado: respuesta
         });
     });
+
+    it('Una_fecha_de_recepcion_futura_no_se_envia', async () => {
+        const fixture = await montar();
+        const comp = fixture.componentInstance;
+
+        const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        const pad = (n: number): string => String(n).padStart(2, '0');
+        comp.fechaRecepcionLocal = `${manana.getFullYear()}-${pad(manana.getMonth() + 1)}-${pad(manana.getDate())}T${pad(manana.getHours())}:${pad(manana.getMinutes())}`;
+        comp.registrar();
+        fixture.detectChanges();
+
+        expect(servicio.registrarRecepcion).not.toHaveBeenCalled();
+        expect(texto(fixture)).toContain('no puede ser futura');
+    });
 });
