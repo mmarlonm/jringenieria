@@ -1,0 +1,374 @@
+<h2 mat-dialog-title class="flex items-center justify-between gap-2 text-lg font-bold">
+    <span class="flex items-center gap-2 min-w-0">
+        <mat-icon class="text-primary shrink-0">upload_file</mat-icon>
+        <span class="truncate">Cargar factura · {{ orden.folioOC }}</span>
+    </span>
+    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 shrink-0">Paso {{ paso }} de 3</span>
+</h2>
+
+<mat-dialog-content class="dialogo-alto space-y-4">
+    <!-- Indicador de pasos -->
+    <ol class="grid grid-cols-3 gap-2 text-xs font-semibold text-center">
+        <li
+            class="py-1.5 px-2 rounded-lg border"
+            [ngClass]="paso === 1 ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 dark:border-gray-700 text-gray-500'"
+        >
+            1. Archivos
+        </li>
+        <li
+            class="py-1.5 px-2 rounded-lg border"
+            [ngClass]="paso === 2 ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 dark:border-gray-700 text-gray-500'"
+        >
+            2. Conceptos
+        </li>
+        <li
+            class="py-1.5 px-2 rounded-lg border"
+            [ngClass]="paso === 3 ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 dark:border-gray-700 text-gray-500'"
+        >
+            3. Confirmar
+        </li>
+    </ol>
+
+    <!-- Error -->
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-cargar-factura"
+        class="p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm flex items-start gap-2"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <!-- PASO 1: Seleccionar XML y PDF opcional -->
+    <section *ngIf="paso === 1" data-testid="paso-1-archivos" class="space-y-4">
+        <div class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/30 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Archivo XML del CFDI (obligatorio)</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">CFDI 3.3 o 4.0 (Ingreso o Egreso), máximo 2 MB.</p>
+                </div>
+                <input
+                    #inputXml
+                    type="file"
+                    accept=".xml,application/xml,text/xml"
+                    class="hidden"
+                    (change)="onXmlInput($event)"
+                />
+                <button
+                    data-testid="btn-elegir-xml"
+                    mat-stroked-button
+                    color="primary"
+                    type="button"
+                    class="min-h-[48px] shrink-0"
+                    [disabled]="enviando"
+                    (click)="inputXml.click()"
+                >
+                    <mat-icon>description</mat-icon>
+                    <span class="ml-1">Elegir archivo XML</span>
+                </button>
+            </div>
+            <div *ngIf="archivoXml" class="text-xs font-medium text-emerald-700 dark:text-emerald-300 break-words">
+                Seleccionado: {{ archivoXml.name }} ({{ formatearTamano(archivoXml.size) }})
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/30 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Representación impresa PDF (opcional)</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Archivo PDF, máximo 10 MB.</p>
+                </div>
+                <input
+                    #inputPdf
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    class="hidden"
+                    (change)="onPdfInput($event)"
+                />
+                <button
+                    data-testid="btn-elegir-pdf"
+                    mat-stroked-button
+                    type="button"
+                    class="min-h-[48px] shrink-0"
+                    [disabled]="enviando"
+                    (click)="inputPdf.click()"
+                >
+                    <mat-icon>picture_as_pdf</mat-icon>
+                    <span class="ml-1">Elegir archivo PDF</span>
+                </button>
+            </div>
+            <div *ngIf="archivoPdf" class="flex items-center justify-between gap-2 text-xs font-medium text-gray-700 dark:text-gray-200">
+                <span class="break-words">{{ archivoPdf.name }} ({{ formatearTamano(archivoPdf.size) }})</span>
+                <button mat-button type="button" class="min-h-[48px]" (click)="quitarPdf()">Quitar</button>
+            </div>
+        </div>
+
+        <!-- Aviso de factura duplicada -->
+        <div
+            *ngIf="propuesta?.duplicada as dup"
+            data-testid="aviso-duplicada"
+            class="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200 space-y-3"
+            role="status"
+        >
+            <div class="flex items-start gap-2.5">
+                <mat-icon class="text-amber-600 dark:text-amber-400 shrink-0">warning</mat-icon>
+                <div class="text-sm space-y-1 min-w-0">
+                    <p class="font-bold">Esta factura (UUID) ya está registrada en el portal.</p>
+                    <p class="break-words">
+                        Actualmente ligada a: <strong>{{ foliosDuplicada() }}</strong> ({{ etiquetaTipo(dup.tipo) }}).
+                    </p>
+                    <p *ngIf="!dup.disponible" class="text-xs">
+                        No le queda cantidad ni importe disponible para ligar a esta orden de compra.
+                    </p>
+                </div>
+            </div>
+            <div *ngIf="dup.disponible">
+                <button
+                    data-testid="btn-ligar-existente"
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    class="min-h-[48px]"
+                    (click)="abrirLigarExistente()"
+                >
+                    <mat-icon>link</mat-icon>
+                    <span class="ml-1">Ligar partidas de esta OC a la existente</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- PASO 2: Tipo y ligas de conceptos o importe -->
+    <section *ngIf="paso === 2 && propuesta" data-testid="paso-2-conceptos" class="space-y-4">
+        <!-- Resumen cabecera CFDI -->
+        <div class="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 text-xs space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-sm text-gray-900 dark:text-gray-100">
+                    {{ formatearFolio(propuesta.cfdi.serie, propuesta.cfdi.folio, propuesta.cfdi.uuid) }}
+                </span>
+                <span class="font-semibold text-gray-900 dark:text-gray-100">
+                    Total: {{ formatearImporte(propuesta.cfdi.total, propuesta.cfdi.moneda) }}
+                </span>
+            </div>
+            <div class="text-gray-600 dark:text-gray-300 break-words">
+                {{ propuesta.cfdi.emisorNombre }} ({{ propuesta.cfdi.emisorRfc }}) · Fecha: {{ formatearFecha(propuesta.cfdi.fechaCfdi) }}
+            </div>
+        </div>
+
+        <!-- Selector de tipo de factura -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Tipo de documento</mat-label>
+                <mat-select
+                    data-testid="select-tipo-factura"
+                    [ngModel]="tipoSeleccionado"
+                    (ngModelChange)="alCambiarTipo($event)"
+                >
+                    <mat-option *ngFor="let t of tiposPermitidos" [value]="t">
+                        {{ etiquetaTipo(t) }}
+                    </mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <div class="text-xs text-gray-600 dark:text-gray-300 pt-2">
+                Comprobante CFDI: <strong>{{ propuesta.cfdi.tipoComprobante === 'I' ? 'Ingreso (I)' : 'Egreso (E)' }}</strong>.
+                Puedes confirmar o ajustar el tipo propuesto.
+            </div>
+        </div>
+
+        <!-- Aviso Nota de Crédito -->
+        <div
+            *ngIf="tipoSeleccionado === 'NotaCredito'"
+            data-testid="aviso-nota-credito"
+            class="p-3.5 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 text-purple-900 dark:text-purple-200 text-xs flex items-start gap-2"
+            role="status"
+        >
+            <mat-icon class="text-purple-600 dark:text-purple-400 shrink-0">info</mat-icon>
+            <span>Nota de crédito: las cantidades ligadas se restarán de lo facturado en cada partida.</span>
+        </div>
+
+        <!-- Modo por importe (Anticipo / AjusteImporte) -->
+        <div *ngIf="esPorImporte" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-3">
+            <p class="text-xs text-gray-600 dark:text-gray-300">
+                Este tipo de comprobante se liga por importe a la orden y no mueve cantidades por partida.
+            </p>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Importe aplicado a {{ orden.folioOC }}</mat-label>
+                <input
+                    matInput
+                    data-testid="input-importe-aplicado"
+                    type="number"
+                    step="any"
+                    min="0"
+                    [(ngModel)]="importeAplicado"
+                />
+                <mat-hint>Máximo {{ formatearImporte(propuesta.cfdi.total, propuesta.cfdi.moneda) }}</mat-hint>
+            </mat-form-field>
+        </div>
+
+        <!-- Modo por conceptos (Factura / NotaCredito) -->
+        <div *ngIf="!esPorImporte" data-testid="lista-conceptos-carga" class="space-y-3">
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+                Elige la partida de la orden para cada concepto que pertenezca a esta OC. Los conceptos sin partida no se ligarán.
+            </p>
+
+            <article
+                *ngFor="let linea of lineas"
+                class="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-3"
+            >
+                <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-gray-900 dark:text-gray-100">
+                            #{{ linea.concepto.indice }}
+                            <span *ngIf="linea.concepto.noIdentificacion" class="font-mono text-gray-500"> · {{ linea.concepto.noIdentificacion }}</span>
+                        </span>
+                        <span class="text-gray-600 dark:text-gray-300">
+                            Cant. XML: <strong>{{ formatearCantidad(linea.concepto.cantidad) }}</strong>
+                            <span *ngIf="linea.concepto.unidad"> {{ linea.concepto.unidad }}</span>
+                            · Importe: {{ formatearImporte(linea.concepto.importe, propuesta.cfdi.moneda) }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-800 dark:text-gray-200 break-words">{{ linea.concepto.descripcion }}</p>
+                    <span
+                        *ngIf="linea.motivoSugerencia"
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                    >
+                        Sugerida: {{ etiquetaSugerencia(linea.motivoSugerencia) }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+                        <mat-label>Partida de la OC</mat-label>
+                        <mat-select [(ngModel)]="linea.idOcPartida">
+                            <mat-option [value]="null">Sin ligar</mat-option>
+                            <mat-option *ngFor="let p of orden.partidas" [value]="p.idOcPartida">
+                                #{{ p.numeroPartida }} · {{ p.codigoProducto }} — {{ p.descripcion }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Cantidad a ligar</mat-label>
+                        <input matInput type="number" step="any" min="0" [(ngModel)]="linea.cantidad" />
+                    </mat-form-field>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- PASO 3: Resumen y confirmación -->
+    <section *ngIf="paso === 3 && propuesta" data-testid="paso-3-resumen" class="space-y-4">
+        <div class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 space-y-2 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-gray-900 dark:text-gray-100">
+                    {{ formatearFolio(propuesta.cfdi.serie, propuesta.cfdi.folio, propuesta.cfdi.uuid) }} · {{ etiquetaTipo(tipoSeleccionado) }}
+                </span>
+                <span class="font-bold text-gray-900 dark:text-gray-100">
+                    {{ formatearImporte(propuesta.cfdi.total, propuesta.cfdi.moneda) }}
+                </span>
+            </div>
+            <div class="text-xs text-gray-600 dark:text-gray-300 space-y-0.5">
+                <div class="break-words">Emisor: {{ propuesta.cfdi.emisorNombre }} ({{ propuesta.cfdi.emisorRfc }})</div>
+                <div>Fecha CFDI: {{ formatearFecha(propuesta.cfdi.fechaCfdi) }} · PDF adjunto: {{ archivoPdf ? 'Sí' : 'No' }}</div>
+                <div class="font-mono break-all">UUID: {{ propuesta.cfdi.uuid }}</div>
+            </div>
+        </div>
+
+        <div
+            *ngIf="tipoSeleccionado === 'NotaCredito'"
+            class="p-3 rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 text-purple-900 dark:text-purple-200 text-xs"
+        >
+            Nota de crédito: las cantidades se restarán de lo facturado en las partidas seleccionadas.
+        </div>
+
+        <div *ngIf="esPorImporte" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm">
+            Importe a aplicar a <strong>{{ orden.folioOC }}</strong>:
+            <strong class="text-primary">{{ formatearImporte(+importeAplicado, propuesta.cfdi.moneda) }}</strong>
+        </div>
+
+        <div *ngIf="!esPorImporte" class="space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Ligas a registrar ({{ ligasActivas.length }})
+            </h3>
+            <div class="divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+                <div *ngFor="let l of ligasActivas" class="p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="font-semibold text-gray-900 dark:text-gray-100 break-words">
+                            Concepto #{{ l.concepto.indice }} →
+                            <ng-container *ngIf="buscarPartida(l.idOcPartida) as p">
+                                Partida #{{ p.numeroPartida }} ({{ p.codigoProducto }})
+                            </ng-container>
+                        </div>
+                        <div class="text-gray-500 dark:text-gray-400 break-words">{{ l.concepto.descripcion }}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <span class="font-bold text-gray-900 dark:text-gray-100">
+                            Cant.: {{ formatearCantidad(+l.cantidad) }}
+                        </span>
+                        <span
+                            *ngFor="let d of diferenciasOrientativas(l)"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        >
+                            Posible dif. {{ d }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2 pt-2">
+    <button mat-stroked-button type="button" class="min-h-[48px]" [disabled]="enviando" (click)="cancelar()">
+        Cancelar
+    </button>
+
+    <button
+        *ngIf="paso === 1"
+        data-testid="btn-analizar-xml"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="enviando"
+        (click)="analizarXml()"
+    >
+        {{ enviando ? 'Analizando...' : 'Analizar XML' }}
+    </button>
+
+    <ng-container *ngIf="paso === 2">
+        <button mat-stroked-button type="button" class="min-h-[48px]" [disabled]="enviando" (click)="volverAPaso1()">
+            Anterior
+        </button>
+        <button
+            data-testid="btn-ir-paso-3"
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="min-h-[48px]"
+            [disabled]="enviando"
+            (click)="irAPaso3()"
+        >
+            Continuar
+        </button>
+    </ng-container>
+
+    <ng-container *ngIf="paso === 3">
+        <button mat-stroked-button type="button" class="min-h-[48px]" [disabled]="enviando" (click)="volverAPaso2()">
+            Anterior
+        </button>
+        <button
+            data-testid="btn-confirmar-carga"
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="min-h-[48px]"
+            [disabled]="enviando"
+            (click)="confirmarCarga()"
+        >
+            {{ enviando ? 'Cargando...' : 'Cargar factura' }}
+        </button>
+    </ng-container>
+</mat-dialog-actions>

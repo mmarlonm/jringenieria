@@ -1,0 +1,123 @@
+<h2 mat-dialog-title class="flex items-center gap-2 text-lg font-bold">
+    <mat-icon class="text-primary">link</mat-icon>
+    <span>Ligar factura existente · {{ orden.folioOC }}</span>
+</h2>
+
+<mat-dialog-content class="dialogo-alto space-y-4">
+    <!-- Cargando -->
+    <div *ngIf="cargando" class="py-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+        <mat-spinner diameter="36"></mat-spinner>
+        <span class="text-sm">Consultando conceptos disponibles...</span>
+    </div>
+
+    <!-- Error -->
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-ligar-factura"
+        class="p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm flex items-start gap-2"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <ng-container *ngIf="!cargando && factura">
+        <!-- Encabezado CFDI -->
+        <section class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 text-xs space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-sm text-gray-900 dark:text-gray-100">
+                    {{ formatearFolio(factura.serie, factura.folio, factura.uuid) }} · {{ etiquetaTipo(factura.tipo) }}
+                </span>
+                <span class="font-semibold text-gray-900 dark:text-gray-100">
+                    Total: {{ formatearImporte(factura.total, factura.moneda) }}
+                </span>
+            </div>
+            <div class="text-gray-600 dark:text-gray-300 break-words">
+                {{ factura.emisorNombre }} ({{ factura.emisorRfc }}) · Fecha: {{ formatearFecha(factura.fechaCfdi) }}
+            </div>
+            <div class="font-mono text-gray-500 dark:text-gray-400 break-all">UUID: {{ factura.uuid }}</div>
+        </section>
+
+        <!-- Por importe (Anticipo / AjusteImporte) -->
+        <section *ngIf="esPorImporte" class="space-y-3">
+            <p class="text-sm text-gray-700 dark:text-gray-300">
+                Importe disponible por aplicar:
+                <strong class="text-gray-900 dark:text-gray-100">{{ formatearImporte(importeDisponible, factura.moneda) }}</strong>
+            </p>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Importe aplicado a {{ orden.folioOC }}</mat-label>
+                <input
+                    matInput
+                    data-testid="input-importe-ligar"
+                    type="number"
+                    step="any"
+                    min="0"
+                    [(ngModel)]="importeAplicado"
+                />
+            </mat-form-field>
+        </section>
+
+        <!-- Por conceptos (Factura / NotaCredito) -->
+        <section *ngIf="!esPorImporte" class="space-y-3">
+            <div
+                *ngIf="factura.tipo === 'NotaCredito'"
+                class="p-3 rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 text-purple-900 dark:text-purple-200 text-xs"
+            >
+                Nota de crédito: las cantidades que ligues se restarán de lo facturado en las partidas de esta orden.
+            </div>
+
+            <div *ngIf="lineas.length === 0" class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                Esta factura ya no tiene cantidades disponibles por ligar.
+            </div>
+
+            <div *ngFor="let l of lineas" class="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-3">
+                <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-gray-900 dark:text-gray-100">
+                            Concepto #{{ l.concepto.indice }}
+                            <span *ngIf="l.concepto.noIdentificacion" class="font-mono text-gray-500"> · {{ l.concepto.noIdentificacion }}</span>
+                        </span>
+                        <span class="text-gray-600 dark:text-gray-300">
+                            Disponible: <strong>{{ formatearCantidad(l.concepto.cantidadDisponible) }}</strong> de {{ formatearCantidad(l.concepto.cantidad) }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-800 dark:text-gray-200 break-words">{{ l.concepto.descripcion }}</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+                        <mat-label>Partida de {{ orden.folioOC }}</mat-label>
+                        <mat-select [(ngModel)]="l.idOcPartida">
+                            <mat-option [value]="null">Sin ligar</mat-option>
+                            <mat-option *ngFor="let p of orden.partidas" [value]="p.idOcPartida">
+                                #{{ p.numeroPartida }} · {{ p.codigoProducto }} — {{ p.descripcion }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Cantidad a ligar</mat-label>
+                        <input matInput type="number" step="any" min="0" [(ngModel)]="l.cantidad" />
+                    </mat-form-field>
+                </div>
+            </div>
+        </section>
+    </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2 pt-2">
+    <button mat-stroked-button type="button" class="min-h-[48px]" [disabled]="enviando" (click)="cancelar()">
+        Cancelar
+    </button>
+    <button
+        data-testid="btn-guardar-ligas"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px]"
+        [disabled]="cargando || enviando || !factura"
+        (click)="guardar()"
+    >
+        {{ enviando ? 'Guardando...' : 'Ligar a esta OC' }}
+    </button>
+</mat-dialog-actions>

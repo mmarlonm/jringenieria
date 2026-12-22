@@ -993,4 +993,29 @@ describe('OrdenDetalleComponent', () => {
         expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
         expect(texto(fixture)).toContain('La línea de exceso ya fue resuelta por otro usuario.');
     });
+
+    it('Cargar_factura_con_exito_recarga_la_OC_y_muestra_el_aviso', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            permisos: { ...base.permisos, facturasRegistrar: true }
+        });
+        const fixture = await montar(orden);
+        servicio.obtenerOrden.calls.reset();
+
+        const tabFacturas = fixture.nativeElement.querySelector('[data-testid="tab-orden-facturas"]') as HTMLButtonElement;
+        tabFacturas.click();
+        fixture.detectChanges();
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ recargar: true, mensaje: 'Factura cargada correctamente.' })
+        } as MatDialogRef<unknown, unknown>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-cargar-factura"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain('Factura cargada correctamente.');
+    });
 });

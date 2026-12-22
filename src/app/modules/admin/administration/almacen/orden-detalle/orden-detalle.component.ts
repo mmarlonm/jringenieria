@@ -54,6 +54,11 @@ import {
     RegistrarRecepcionDialogData,
     RegistrarRecepcionDialogResult
 } from '../registrar-recepcion/registrar-recepcion-dialog.component';
+import {
+    CargarFacturaDialogComponent,
+    CargarFacturaDialogData,
+    CargarFacturaDialogResult
+} from './cargar-factura/cargar-factura-dialog.component';
 import { FacturasTabComponent } from './facturas-tab/facturas-tab.component';
 
 export interface EntradaHistorialPartida {
@@ -334,7 +339,30 @@ export class OrdenDetalleComponent implements OnInit {
     }
 
     abrirCargarFactura(): void {
-        // Cableado al diálogo de carga en F3.
+        if (!this.orden || !this.orden.permisos.facturasRegistrar || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            CargarFacturaDialogComponent,
+            CargarFacturaDialogData,
+            CargarFacturaDialogResult
+        >(CargarFacturaDialogComponent, {
+            data: { orden: this.orden },
+            width: '820px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.recargar) {
+                    return;
+                }
+                this.advertenciasAviso = [];
+                this.avisoTipo = 'ok';
+                this.avisoMensaje = res.mensaje || 'Factura registrada correctamente.';
+                this.cargar(false);
+            });
     }
 
     abrirDetalleFactura(_factura: FacturaResumen): void {
