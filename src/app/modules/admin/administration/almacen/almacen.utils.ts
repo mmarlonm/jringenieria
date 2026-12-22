@@ -160,6 +160,9 @@ export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error 
     if (typeof mensaje === 'string' && mensaje.trim() !== '') {
         return mensaje.trim();
     }
+    if (e?.status === 413) {
+        return 'El archivo es demasiado grande.';
+    }
     if (e?.status === 403) {
         return 'No tienes permiso para realizar esta acción.';
     }

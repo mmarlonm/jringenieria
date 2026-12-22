@@ -191,7 +191,7 @@
                 </h3>
                 <div *ngFor="let o of contpaq.ordenes" class="space-y-1.5 text-xs">
                     <div class="font-semibold text-gray-900 dark:text-gray-100">
-                        {{ o.folioOC }} ({{ o.empresa }})
+                        {{ o.folioOC }}<ng-container *ngIf="o.empresa"> ({{ o.empresa }})</ng-container>
                     </div>
                     <p *ngIf="o.facturas.length === 0" class="text-gray-500 dark:text-gray-400">
                         Sin facturas encontradas en CONTPAQi para esta orden.

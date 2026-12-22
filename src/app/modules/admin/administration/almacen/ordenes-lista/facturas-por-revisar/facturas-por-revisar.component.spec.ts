@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PageEvent } from '@angular/material/paginator';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { facturaResumenFixture } from '../../almacen.fixtures';
 import { AlmacenService } from '../../almacen.service';
 import { Almacen, AlmacenPermisos, FacturaResumen, PaginaAlmacen } from '../../almacen.types';
@@ -34,7 +35,12 @@ describe('FacturasPorRevisarComponent (F2)', () => {
 
     async function montar(
         respuesta: PaginaAlmacen<FacturaResumen> = pagina([facturaResumenFixture()]),
-        opciones: { error?: HttpErrorResponse; almacenes?: Almacen[]; errorCatalogo?: HttpErrorResponse } = {}
+        opciones: {
+            error?: HttpErrorResponse;
+            almacenes?: Almacen[];
+            errorCatalogo?: HttpErrorResponse;
+            permisos?: Observable<AlmacenPermisos>;
+        } = {}
     ): Promise<ComponentFixture<FacturasPorRevisarComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
             'listarFacturas',
@@ -45,7 +51,7 @@ describe('FacturasPorRevisarComponent (F2)', () => {
         servicio.catalogoAlmacenes.and.returnValue(
             opciones.errorCatalogo ? throwError(() => opciones.errorCatalogo) : of(opciones.almacenes ?? ALMACENES)
         );
-        servicio.misPermisos.and.returnValue(of(PERMISOS));
+        servicio.misPermisos.and.returnValue(opciones.permisos ?? of(PERMISOS));
 
         await TestBed.configureTestingModule({
             imports: [FacturasPorRevisarComponent, NoopAnimationsModule],
@@ -60,6 +66,35 @@ describe('FacturasPorRevisarComponent (F2)', () => {
     function texto(fixture: ComponentFixture<FacturasPorRevisarComponent>): string {
         return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
     }
+
+    it('Abrir_el_detalle_espera_los_permisos_si_todavia_no_llegan', async () => {
+        const permisos = new Subject<AlmacenPermisos>();
+        const fixture = await montar(undefined, { permisos });
+        const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () => of(undefined)
+        } as MatDialogRef<unknown, unknown>);
+
+        fixture.componentInstance.abrirDetalle(facturaResumenFixture());
+        expect(abrir).not.toHaveBeenCalled();
+
+        permisos.next({ ...PERMISOS, facturasRegistrar: true, facturasRevisar: true });
+
+        expect(abrir).toHaveBeenCalledTimes(1);
+        const data = abrir.calls.mostRecent().args[1]?.data as { permisos: { facturasRegistrar: boolean; facturasRevisar: boolean } };
+        expect(data.permisos).toEqual({ facturasRegistrar: true, facturasRevisar: true });
+    });
+
+    it('Abrir_el_detalle_sin_permisos_del_servidor_abre_sin_botones_de_accion', async () => {
+        const fixture = await montar(undefined, { permisos: throwError(() => new HttpErrorResponse({ status: 500 })) });
+        const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () => of(undefined)
+        } as MatDialogRef<unknown, unknown>);
+
+        fixture.componentInstance.abrirDetalle(facturaResumenFixture());
+
+        const data = abrir.calls.mostRecent().args[1]?.data as { permisos: { facturasRegistrar: boolean; facturasRevisar: boolean } };
+        expect(data.permisos).toEqual({ facturasRegistrar: false, facturasRevisar: false });
+    });
 
     it('La_pestana_de_facturas_por_revisar_llama_al_servicio_con_el_estatus', async () => {
         const fixture = await montar();

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { facturaDetalleFixture } from '../../almacen.fixtures';
 import { AlmacenService } from '../../almacen.service';
 import { FacturaDetalle, VerificacionContpaq } from '../../almacen.types';
@@ -67,6 +67,12 @@ describe('FacturaDetalleDialogComponent (F4)', () => {
 
     function texto(fixture: ComponentFixture<FacturaDetalleDialogComponent>): string {
         return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    }
+
+    /** La misma factura ligada a dos órdenes: solo así «Desligar OC» tiene sentido (con una sola, el API pide anular). */
+    function conDosOrdenes(): FacturaDetalle {
+        const base = facturaDetalleFixture();
+        return { ...base, ordenes: [base.ordenes[0], { ...base.ordenes[0], idSolicitud: 1235, folioOC: 'OC-1235', ligas: [] }] };
     }
 
     it('Muestra_los_conceptos_con_lo_ligado_y_lo_disponible', async () => {
@@ -144,7 +150,7 @@ describe('FacturaDetalleDialogComponent (F4)', () => {
     });
 
     it('Desligar_pide_confirmacion_y_recarga', async () => {
-        const fixture = await montar(facturaDetalleFixture(), { facturasRegistrar: true, idSolicitudActual: 1234 });
+        const fixture = await montar(conDosOrdenes(), { facturasRegistrar: true, idSolicitudActual: 1234 });
         servicio.obtenerFactura.calls.reset();
         const actualizada = facturaDetalleFixture();
         servicio.desligarFactura.and.returnValue(of(actualizada));
@@ -215,7 +221,7 @@ describe('FacturaDetalleDialogComponent (F4)', () => {
     });
 
     it('Un_409_recarga_el_detalle', async () => {
-        const fixture = await montar(facturaDetalleFixture(), { facturasRegistrar: true });
+        const fixture = await montar(conDosOrdenes(), { facturasRegistrar: true });
         servicio.obtenerFactura.calls.reset();
         servicio.obtenerFactura.and.returnValue(of(facturaDetalleFixture()));
         servicio.desligarFactura.and.returnValue(
@@ -241,6 +247,81 @@ describe('FacturaDetalleDialogComponent (F4)', () => {
         expect(texto(fixture)).toContain('Anula la factura en lugar de desligarla.');
     });
 
+    it('Desligar_OC_no_se_ofrece_si_la_factura_tiene_una_sola_orden', async () => {
+        const fixture = await montar(facturaDetalleFixture(), { facturasRegistrar: true });
+
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-desligar-oc"]')).toBeNull();
+        expect(fixture.componentInstance.puedeDesligarOrden()).toBeFalse();
+    });
+
+    it('Desligar_OC_se_ofrece_una_vez_por_orden_cuando_hay_dos_o_mas', async () => {
+        const fixture = await montar(conDosOrdenes(), { facturasRegistrar: true });
+
+        expect(fixture.nativeElement.querySelectorAll('[data-testid="btn-desligar-oc"]').length).toBe(2);
+    });
+
+    it('No_se_cierra_mientras_corre_Anular_y_se_cierra_al_terminar', async () => {
+        const fixture = await montar(facturaDetalleFixture(), { facturasRevisar: true });
+        const enCurso = new Subject<FacturaDetalle>();
+        servicio.anularFactura.and.returnValue(enCurso);
+        const anulada = facturaDetalleFixture({ estatus: 'Anulada', anuladaMotivo: 'Factura cargada por error' });
+        servicio.obtenerFactura.and.returnValue(of(anulada));
+        spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () => of({ confirmado: true, texto: 'Factura cargada por error' } as MotivoDialogResult)
+        } as MatDialogRef<unknown, MotivoDialogResult>);
+
+        (fixture.nativeElement.querySelector('[data-testid="btn-anular-factura"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.accionEnCurso).toBeTrue();
+
+        fixture.componentInstance.cerrar();
+        expect(dialogRef.close).not.toHaveBeenCalled();
+
+        enCurso.next(anulada);
+        enCurso.complete();
+        fixture.detectChanges();
+        fixture.componentInstance.cerrar();
+
+        expect(dialogRef.close).toHaveBeenCalledOnceWith(jasmine.objectContaining({ recargar: true }));
+    });
+
+    it('No_se_cierra_mientras_se_descarga_un_archivo', async () => {
+        const fixture = await montar(facturaDetalleFixture({ tieneXml: true, tienePdf: true }));
+        const descarga = new Subject<Blob>();
+        servicio.descargarFactura.and.returnValue(descarga);
+        spyOn(URL, 'createObjectURL').and.returnValue('blob:espera');
+        spyOn(URL, 'revokeObjectURL');
+        spyOn(HTMLAnchorElement.prototype, 'click');
+
+        (fixture.nativeElement.querySelector('[data-testid="btn-descargar-xml"]') as HTMLButtonElement).click();
+        fixture.componentInstance.cerrar();
+        expect(dialogRef.close).not.toHaveBeenCalled();
+
+        descarga.next(new Blob(['<cfdi/>']));
+        descarga.complete();
+        fixture.componentInstance.cerrar();
+
+        expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('Verificar_en_CONTPAQi_sin_empresa_no_deja_parentesis_vacios', async () => {
+        const fixture = await montar(facturaDetalleFixture());
+        const respuesta: VerificacionContpaq = {
+            disponible: true,
+            mensaje: null,
+            ordenes: [{ idSolicitud: 1234, folioOC: 'OC-1234', empresa: null, facturas: [] }]
+        };
+        servicio.verificarContpaq.and.returnValue(of(respuesta));
+
+        (fixture.nativeElement.querySelector('[data-testid="btn-verificar-contpaq"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        const panel = fixture.nativeElement.querySelector('[data-testid="contpaq-resultado"]') as HTMLElement;
+        expect(panel.textContent).toContain('OC-1234');
+        expect(panel.textContent).not.toContain('()');
+        expect(panel.textContent).not.toContain('null');
+    });
+
     it('Descargar_xml_usa_blob_y_no_un_enlace', async () => {
         const fixture = await montar(facturaDetalleFixture({ tieneXml: true, tienePdf: true }));
 
@@ -250,14 +331,22 @@ describe('FacturaDetalleDialogComponent (F4)', () => {
         const createSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test-xml');
         const revokeSpy = spyOn(URL, 'revokeObjectURL');
         const clickSpy = spyOn(HTMLAnchorElement.prototype, 'click');
+        jasmine.clock().install();
 
-        const btn = fixture.nativeElement.querySelector('[data-testid="btn-descargar-xml"]') as HTMLButtonElement;
-        btn.click();
+        try {
+            const btn = fixture.nativeElement.querySelector('[data-testid="btn-descargar-xml"]') as HTMLButtonElement;
+            btn.click();
 
-        expect(servicio.descargarFactura).toHaveBeenCalledOnceWith(31, 'xml');
-        expect(createSpy).toHaveBeenCalledOnceWith(blob);
-        expect(clickSpy).toHaveBeenCalled();
-        expect(revokeSpy).toHaveBeenCalledWith('blob:test-xml');
+            expect(servicio.descargarFactura).toHaveBeenCalledOnceWith(31, 'xml');
+            expect(createSpy).toHaveBeenCalledOnceWith(blob);
+            expect(clickSpy).toHaveBeenCalled();
+            // Safari/iOS cancela la descarga si la URL se suelta en el mismo instante del clic.
+            expect(revokeSpy).not.toHaveBeenCalled();
+            jasmine.clock().tick(1);
+            expect(revokeSpy).toHaveBeenCalledOnceWith('blob:test-xml');
+        } finally {
+            jasmine.clock().uninstall();
+        }
     });
 
     it('Verificar_en_CONTPAQi_no_disponible_muestra_el_mensaje', async () => {

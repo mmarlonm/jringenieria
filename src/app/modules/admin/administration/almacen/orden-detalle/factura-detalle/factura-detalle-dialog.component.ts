@@ -139,7 +139,13 @@ export class FacturaDetalleDialogComponent implements OnInit {
     }
 
     puedeDesligarOrden(): boolean {
-        return !!this.factura && this.factura.estatus !== 'Anulada' && this.data.permisos.facturasRegistrar;
+        // Con una sola OC desligar dejaría la factura sin ligas: el API pide anularla, así que ni se ofrece.
+        return (
+            !!this.factura &&
+            this.factura.estatus !== 'Anulada' &&
+            this.factura.ordenes.length > 1 &&
+            this.data.permisos.facturasRegistrar
+        );
     }
 
     cerrar(): void {
@@ -170,7 +176,8 @@ export class FacturaDetalleDialogComponent implements OnInit {
                     enlace.href = url;
                     enlace.download = `factura-${folio}.${tipo}`;
                     enlace.click();
-                    URL.revokeObjectURL(url);
+                    // Se suelta después del clic: Safari/iOS a veces cancela la descarga si se hace en el mismo instante.
+                    setTimeout(() => URL.revokeObjectURL(url), 0);
                 },
                 error: (err: unknown) => {
                     this.descargando = null;

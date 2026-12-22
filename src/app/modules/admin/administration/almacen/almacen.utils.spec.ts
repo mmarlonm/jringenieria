@@ -7,6 +7,7 @@ import {
     formatearFechaHoraMexico,
     formatearFolioFactura,
     formatearTamano,
+    mensajeErrorAlmacen,
     validarArchivoEvidencia,
     validarArchivoPdfFactura,
     validarArchivoXmlFactura,
@@ -110,6 +111,18 @@ describe('almacen.utils', () => {
             expect(formatearCantidadFactura(10)).toBe('10');
             expect(formatearCantidadFactura(1.25)).toBe('1.25');
             expect(formatearCantidadFactura(0.123456)).toBe('0.123456');
+        });
+
+        it('mensajeErrorAlmacen_explica_el_413_que_corta_el_servidor_antes_del_API', () => {
+            expect(mensajeErrorAlmacen({ status: 413, error: null }, 'Texto de la pantalla')).toBe('El archivo es demasiado grande.');
+            expect(mensajeErrorAlmacen({ status: 413, error: '<html>Request Entity Too Large</html>' })).toBe('El archivo es demasiado grande.');
+        });
+
+        it('mensajeErrorAlmacen_prefiere_el_mensaje_del_API_aunque_sea_413_y_conserva_los_otros_casos', () => {
+            expect(mensajeErrorAlmacen({ status: 413, error: { mensaje: 'El XML pesa más de 2 MB.' } })).toBe('El XML pesa más de 2 MB.');
+            expect(mensajeErrorAlmacen({ status: 403, error: null })).toBe('No tienes permiso para realizar esta acción.');
+            expect(mensajeErrorAlmacen({ status: 0, error: null })).toBe('No se pudo conectar con el servidor.');
+            expect(mensajeErrorAlmacen({ status: 500, error: null }, 'Texto de la pantalla')).toBe('Texto de la pantalla');
         });
 
         it('formatearFechaHoraMexico_convierte_un_instante_UTC_a_hora_de_Mexico', () => {

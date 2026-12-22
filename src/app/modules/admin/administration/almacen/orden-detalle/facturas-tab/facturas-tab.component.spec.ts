@@ -78,7 +78,7 @@ describe('FacturasTabComponent (F2)', () => {
         expect(avisos.length).toBe(1);
     });
 
-    it('Las_anuladas_se_muestran_tachadas_sin_acciones', async () => {
+    it('Las_anuladas_se_muestran_tachadas_pero_se_pueden_abrir_para_consultar_el_motivo', async () => {
         const anulada = facturaResumenFixture({
             idFactura: 40,
             serie: 'A',
@@ -102,9 +102,9 @@ describe('FacturasTabComponent (F2)', () => {
         expect(filas.length).toBe(2);
         expect(filas[0].className).toContain('line-through');
         expect(filas[0].textContent).toContain('Anulada');
-        expect(filas[0].querySelector('[data-testid="btn-ver-factura"]')).toBeNull();
+        expect(filas[0].querySelector('[data-testid="btn-ver-factura"]')).not.toBeNull();
         filas[0].click();
-        expect(emitSpy).not.toHaveBeenCalled();
+        expect(emitSpy).toHaveBeenCalledOnceWith(anulada);
 
         expect(filas[1].className).not.toContain('line-through');
         expect(filas[1].querySelector('[data-testid="btn-ver-factura"]')).not.toBeNull();

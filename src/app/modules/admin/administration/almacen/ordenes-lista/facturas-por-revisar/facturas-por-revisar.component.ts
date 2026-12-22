@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription, catchError, of, shareReplay, take, tap } from 'rxjs';
 import {
     TablaEscritorioDirective,
     TablaResponsivaComponent,
@@ -66,6 +66,7 @@ export class FacturasPorRevisarComponent implements OnInit {
     private readonly _dialog = inject(MatDialog);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
+    private _permisos$?: Observable<AlmacenPermisos | null>;
 
     @Output() verFactura = new EventEmitter<FacturaResumen>();
 
@@ -150,6 +151,13 @@ export class FacturasPorRevisarComponent implements OnInit {
 
     abrirDetalle(factura: FacturaResumen): void {
         this.verFactura.emit(factura);
+        // Si los permisos todavía no llegan se espera: abrir antes escondería los botones de aceptar/anular/desligar.
+        (this._permisos$ ?? of(this.permisos))
+            .pipe(take(1), takeUntilDestroyed(this._destroyRef))
+            .subscribe((permisos) => this._abrirDialogoDetalle(factura, permisos));
+    }
+
+    private _abrirDialogoDetalle(factura: FacturaResumen, permisos: AlmacenPermisos | null): void {
         const ref = this._dialog.open<
             FacturaDetalleDialogComponent,
             FacturaDetalleDialogData,
@@ -159,8 +167,8 @@ export class FacturasPorRevisarComponent implements OnInit {
                 idFactura: factura.idFactura,
                 idSolicitudActual: null,
                 permisos: {
-                    facturasRegistrar: this.permisos?.facturasRegistrar ?? false,
-                    facturasRevisar: this.permisos?.facturasRevisar ?? false
+                    facturasRegistrar: permisos?.facturasRegistrar ?? false,
+                    facturasRevisar: permisos?.facturasRevisar ?? false
                 }
             },
             width: '900px',
@@ -215,12 +223,11 @@ export class FacturasPorRevisarComponent implements OnInit {
     }
 
     private _cargarPermisos(): void {
-        this._service
-            .misPermisos()
-            .pipe(takeUntilDestroyed(this._destroyRef))
-            .subscribe({
-                next: (p) => (this.permisos = p),
-                error: () => (this.permisos = null)
-            });
+        this._permisos$ = this._service.misPermisos().pipe(
+            catchError(() => of(null)),
+            tap((p) => (this.permisos = p)),
+            shareReplay(1)
+        );
+        this._permisos$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe();
     }
 }

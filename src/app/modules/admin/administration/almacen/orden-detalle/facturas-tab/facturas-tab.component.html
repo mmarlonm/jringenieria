@@ -74,13 +74,9 @@
                                 data-testid="fila-factura"
                                 (click)="abrirDetalle(f)"
                                 (keydown.enter)="abrirDetalle(f)"
-                                [attr.tabindex]="f.estatus === 'Anulada' ? null : 0"
-                                class="transition-colors"
-                                [ngClass]="
-                                    f.estatus === 'Anulada'
-                                        ? 'opacity-65 line-through bg-gray-50/70 dark:bg-gray-900/30'
-                                        : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'
-                                "
+                                tabindex="0"
+                                class="transition-colors cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                                [ngClass]="f.estatus === 'Anulada' ? 'opacity-65 line-through bg-gray-50/70 dark:bg-gray-900/30' : ''"
                             >
                                 <td class="py-3 px-4 align-top font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                                     {{ formatearFolio(f.serie, f.folio, f.uuid) }}
@@ -114,7 +110,6 @@
                                 </td>
                                 <td class="py-3 px-4 align-top text-right whitespace-nowrap">
                                     <button
-                                        *ngIf="f.estatus !== 'Anulada'"
                                         data-testid="btn-ver-factura"
                                         mat-stroked-button
                                         type="button"
@@ -134,8 +129,9 @@
                 <div
                     *ngFor="let f of orden.facturas; trackBy: trackPorId"
                     data-testid="fila-factura"
+                    class="cursor-pointer"
                     (click)="abrirDetalle(f)"
-                    [ngClass]="f.estatus === 'Anulada' ? 'opacity-65 line-through' : 'cursor-pointer'"
+                    [ngClass]="f.estatus === 'Anulada' ? 'opacity-65 line-through' : ''"
                 >
                     <app-tarjeta-fila>
                         <span tarjeta-titulo>{{ formatearFolio(f.serie, f.folio, f.uuid) }}</span>
@@ -153,7 +149,6 @@
                         <app-tarjeta-dato etiqueta="Fecha CFDI">{{ formatearFecha(f.fechaCfdi) }}</app-tarjeta-dato>
                         <app-tarjeta-dato etiqueta="Total">{{ formatearImporte(f.total, f.moneda) }}</app-tarjeta-dato>
                         <button
-                            *ngIf="f.estatus !== 'Anulada'"
                             tarjeta-acciones
                             data-testid="btn-ver-factura"
                             mat-stroked-button

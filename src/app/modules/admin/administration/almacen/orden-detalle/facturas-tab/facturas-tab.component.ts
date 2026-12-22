@@ -56,9 +56,6 @@ export class FacturasTabComponent {
     readonly formatearImporte = formatearImporteFactura;
 
     abrirDetalle(factura: FacturaResumen): void {
-        if (factura.estatus === 'Anulada') {
-            return;
-        }
         this.verFactura.emit(factura);
     }
 

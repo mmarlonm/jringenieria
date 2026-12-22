@@ -569,7 +569,8 @@ export interface FacturaContpaqItem {
 export interface OrdenContpaqVerificacion {
     idSolicitud: number;
     folioOC: string;
-    empresa: Empresa;
+    /** `null` si la OC todavía no tiene partidas copiadas (no se sabe contra qué empresa cruzar). */
+    empresa: Empresa | null;
     facturas: FacturaContpaqItem[];
 }
 

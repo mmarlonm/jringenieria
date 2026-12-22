@@ -92,6 +92,28 @@ describe('LigarFacturaDialogComponent (F3)', () => {
         );
     });
 
+    it('Un_concepto_Sin_ligar_no_viaja_en_las_ligas', async () => {
+        const base = facturaDetalleFixture();
+        const factura = facturaDetalleFixture({
+            idFactura: 90,
+            conceptos: [
+                { ...base.conceptos[0], idConcepto: 201, cantidad: 5, cantidadLigada: 0, cantidadDisponible: 5 },
+                { ...base.conceptos[1], idConcepto: 202, cantidad: 2, cantidadLigada: 0, cantidadDisponible: 2 }
+            ]
+        });
+        const fixture = await montar(factura);
+        const cmp = fixture.componentInstance;
+        expect(cmp.lineas.length).toBe(2);
+
+        cmp.lineas[0].idOcPartida = 11; // el segundo concepto se queda en «Sin ligar»
+        servicio.ligarFactura.and.returnValue(of(factura));
+        cmp.guardar();
+
+        const cuerpo = servicio.ligarFactura.calls.mostRecent().args[2];
+        expect(cuerpo.ligas).toEqual([{ idConcepto: 201, idOcPartida: 11, cantidad: 5 }]);
+        expect(cuerpo.ligas.every((l) => l.idOcPartida !== null)).toBeTrue();
+    });
+
     it('Ligar_anticipo_envia_el_importe_aplicado_y_valida_disponible', async () => {
         const anticipo = facturaDetalleFixture({
             idFactura: 89,
