@@ -275,6 +275,9 @@
                             <th class="py-3 px-3 text-right">Neta</th>
                             <th class="py-3 px-3 text-right">Pendiente</th>
                             <th class="py-3 px-3 text-right">Por autorizar</th>
+                            <th class="py-3 px-3 text-right">Facturada</th>
+                            <th class="py-3 px-3 text-right">Pend. facturar</th>
+                            <th class="py-3 px-3">Facturación</th>
                             <th class="py-3 px-3">Compromiso</th>
                             <th class="py-3 px-3">Estatus</th>
                             <th *ngIf="orden.permisos.autorizar" class="py-3 px-3 text-right">Saldo</th>
@@ -315,6 +318,17 @@
                                         {{ p.cantidadPorAutorizar }}
                                     </span>
                                 </td>
+                                <td data-testid="celda-fact-facturada" class="py-3 px-3 align-top text-right whitespace-nowrap">{{ p.cantidadFacturada }}</td>
+                                <td data-testid="celda-fact-pendiente" class="py-3 px-3 align-top text-right whitespace-nowrap font-semibold">{{ p.cantidadPendienteFacturar }}</td>
+                                <td class="py-3 px-3 align-top">
+                                    <span
+                                        data-testid="chip-facturacion"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                        [ngClass]="claseFacturacion(p.estatusFacturacion)"
+                                    >
+                                        {{ etiquetaFacturacion(p.estatusFacturacion) }}
+                                    </span>
+                                </td>
                                 <td class="py-3 px-3 align-top whitespace-nowrap">
                                     {{ formatearFecha(p.fechaCompromiso) }}
                                 </td>
@@ -352,7 +366,7 @@
 
                             <!-- Historial expandible por partida -->
                             <tr *ngIf="estaExpandida(p.idOcPartida)" class="bg-gray-50/70 dark:bg-gray-900/30">
-                                <td [attr.colspan]="orden.permisos.autorizar ? 14 : 13" class="px-6 py-4">
+                                <td [attr.colspan]="orden.permisos.autorizar ? 17 : 16" class="px-6 py-4">
                                     <div [attr.data-testid]="'historial-partida-' + p.idOcPartida" class="space-y-2">
                                         <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                             Historial de recepciones · Partida {{ p.numeroPartida }} ({{ p.codigoProducto }})
@@ -468,6 +482,24 @@
                         <div>
                             <span class="text-gray-400 block">Compromiso</span>
                             <span>{{ formatearFecha(p.fechaCompromiso) }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Facturada</span>
+                            <span data-testid="movil-fact-facturada">{{ p.cantidadFacturada }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Pend. facturar</span>
+                            <span data-testid="movil-fact-pendiente" class="font-semibold">{{ p.cantidadPendienteFacturar }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Facturación</span>
+                            <span
+                                data-testid="chip-facturacion-movil"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+                                [ngClass]="claseFacturacion(p.estatusFacturacion)"
+                            >
+                                {{ etiquetaFacturacion(p.estatusFacturacion) }}
+                            </span>
                         </div>
                     </div>
 

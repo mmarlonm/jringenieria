@@ -994,6 +994,75 @@ describe('OrdenDetalleComponent', () => {
         expect(texto(fixture)).toContain('La línea de exceso ya fue resuelta por otro usuario.');
     });
 
+    function ordenConFacturacion(): OrdenDetalle {
+        const orden = ordenDetalleContrato();
+        orden.partidas[0] = {
+            ...orden.partidas[0],
+            cantidadFacturada: 4,
+            cantidadPendienteFacturar: 6,
+            estatusFacturacion: 'Parcial'
+        };
+        orden.partidas[1] = {
+            ...orden.partidas[1],
+            cantidadFacturada: 3,
+            cantidadPendienteFacturar: 0,
+            estatusFacturacion: 'Excedida'
+        };
+        return orden;
+    }
+
+    it('La_tabla_de_partidas_muestra_facturada_pendiente_de_facturar_y_su_chip', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const raiz = fixture.nativeElement as HTMLElement;
+
+        const encabezados = Array.from(raiz.querySelectorAll('thead th')).map((th) => (th.textContent ?? '').trim());
+        expect(encabezados).toContain('Facturada');
+        expect(encabezados).toContain('Pend. facturar');
+        expect(encabezados).toContain('Facturación');
+
+        const filas = raiz.querySelectorAll('[data-testid="fila-partida"]');
+        const celdas1 = Array.from(filas[0].querySelectorAll('[data-testid^="celda-fact-"]')).map((c) => (c.textContent ?? '').trim());
+        expect(celdas1).toEqual(['4', '6']);
+        expect((filas[0].querySelector('[data-testid="chip-facturacion"]')?.textContent ?? '').trim()).toBe('Facturada parcial');
+
+        const celdas2 = Array.from(filas[1].querySelectorAll('[data-testid^="celda-fact-"]')).map((c) => (c.textContent ?? '').trim());
+        expect(celdas2).toEqual(['3', '0']);
+        expect((filas[1].querySelector('[data-testid="chip-facturacion"]')?.textContent ?? '').trim()).toBe('Facturada de más');
+    });
+
+    it('El_chip_de_facturacion_lleva_el_color_de_su_estatus', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const chips = Array.from(
+            (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="fila-partida"] [data-testid="chip-facturacion"]')
+        );
+
+        expect(chips[0].className).toContain('amber');
+        expect(chips[1].className).toContain('red');
+    });
+
+    it('Las_tarjetas_del_celular_muestran_la_facturacion_de_cada_partida', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        const tarjetas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tarjeta-partida"]'));
+
+        const valor = (t: Element, id: string) => (t.querySelector(`[data-testid="${id}"]`)?.textContent ?? '').trim();
+        expect(valor(tarjetas[0], 'movil-fact-facturada')).toBe('4');
+        expect(valor(tarjetas[0], 'movil-fact-pendiente')).toBe('6');
+        expect(valor(tarjetas[1], 'movil-fact-facturada')).toBe('3');
+        expect(valor(tarjetas[1], 'movil-fact-pendiente')).toBe('0');
+        expect((tarjetas[0].querySelector('[data-testid="chip-facturacion-movil"]')?.textContent ?? '').trim()).toBe('Facturada parcial');
+        expect((tarjetas[1].querySelector('[data-testid="chip-facturacion-movil"]')?.textContent ?? '').trim()).toBe('Facturada de más');
+    });
+
+    it('El_historial_expandido_ocupa_todas_las_columnas_con_las_nuevas', async () => {
+        const fixture = await montar(ordenConFacturacion());
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="toggle-historial-11"]')!.click();
+        fixture.detectChanges();
+
+        const celdaHistorial = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="historial-partida-11"]')!.closest('td')!;
+        const columnas = celdaHistorial.closest('table')!.querySelectorAll('thead th').length;
+        expect(Number(celdaHistorial.getAttribute('colspan'))).toBe(columnas);
+    });
+
     it('Cargar_factura_con_exito_recarga_la_OC_y_muestra_el_aviso', async () => {
         const base = ordenDetalleContrato();
         const orden = ordenDetalleContrato({

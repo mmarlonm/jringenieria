@@ -14,10 +14,12 @@ import {
     claseEstadoFisico,
     claseEstatusDevolucion,
     claseEstatusEntrega,
+    claseEstatusFacturacion,
     claseEstatusLinea,
     etiquetaEstadoFisico,
     etiquetaEstatusDevolucion,
     etiquetaEstatusEntrega,
+    etiquetaEstatusFacturacion,
     etiquetaEstatusLinea,
     etiquetaMotivoDevolucion,
     formatearFechaCalendario,
@@ -102,6 +104,8 @@ export class OrdenDetalleComponent implements OnInit {
 
     readonly etiquetaEstatus = etiquetaEstatusEntrega;
     readonly claseEstatus = claseEstatusEntrega;
+    readonly etiquetaFacturacion = etiquetaEstatusFacturacion;
+    readonly claseFacturacion = claseEstatusFacturacion;
     readonly formatearFecha = formatearFechaCalendario;
     readonly etiquetaEstadoFisico = etiquetaEstadoFisico;
     readonly claseEstadoFisico = claseEstadoFisico;

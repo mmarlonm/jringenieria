@@ -1,6 +1,8 @@
 import {
     abreviarUuid,
+    claseEstatusFacturacion,
     destinosDevolucion,
+    etiquetaEstatusFacturacion,
     formatearCantidadFactura,
     formatearFolioFactura,
     formatearTamano,
@@ -73,6 +75,22 @@ describe('almacen.utils', () => {
             expect(formatearTamano(500)).toBe('500 B');
             expect(formatearTamano(2048)).toBe('2.0 KB');
             expect(formatearTamano(5 * 1024 * 1024)).toBe('5.0 MB');
+        });
+    });
+
+    describe('estatus de facturación de una partida (G1)', () => {
+        it('las_etiquetas_no_se_confunden_con_las_de_entrega', () => {
+            expect(etiquetaEstatusFacturacion('SinFacturar')).toBe('Sin facturar');
+            expect(etiquetaEstatusFacturacion('Parcial')).toBe('Facturada parcial');
+            expect(etiquetaEstatusFacturacion('Facturada')).toBe('Facturada');
+            expect(etiquetaEstatusFacturacion('Excedida')).toBe('Facturada de más');
+        });
+
+        it('los_colores_son_gris_ambar_verde_y_rojo', () => {
+            expect(claseEstatusFacturacion('SinFacturar')).toContain('slate');
+            expect(claseEstatusFacturacion('Parcial')).toContain('amber');
+            expect(claseEstatusFacturacion('Facturada')).toContain('emerald');
+            expect(claseEstatusFacturacion('Excedida')).toContain('red');
         });
     });
 

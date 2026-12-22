@@ -5,6 +5,7 @@ import {
     EstatusDevolucion,
     EstatusEntrega,
     EstatusFactura,
+    EstatusFacturacion,
     EstatusLineaRecepcion,
     MotivoDevolucion,
     ResolucionDevolucion,
@@ -316,6 +317,29 @@ export function etiquetaEstatusFactura(estatus: EstatusFactura): string {
 
 export function claseEstatusFactura(estatus: EstatusFactura): string {
     return CLASES_ESTATUS_FACTURA[estatus];
+}
+
+/** Facturación de una PARTIDA de la OC (contrato §2); no se confunde con el estatus de la FACTURA ni con el de entrega. */
+export const ETIQUETAS_ESTATUS_FACTURACION: Record<EstatusFacturacion, string> = {
+    SinFacturar: 'Sin facturar',
+    Parcial: 'Facturada parcial',
+    Facturada: 'Facturada',
+    Excedida: 'Facturada de más'
+};
+
+export const CLASES_ESTATUS_FACTURACION: Record<EstatusFacturacion, string> = {
+    SinFacturar: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+    Parcial: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    Facturada: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    Excedida: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+};
+
+export function etiquetaEstatusFacturacion(estatus: EstatusFacturacion): string {
+    return ETIQUETAS_ESTATUS_FACTURACION[estatus];
+}
+
+export function claseEstatusFacturacion(estatus: EstatusFacturacion): string {
+    return CLASES_ESTATUS_FACTURACION[estatus];
 }
 
 export function etiquetaDiferenciaFactura(diferencia: DiferenciaFactura): string {
