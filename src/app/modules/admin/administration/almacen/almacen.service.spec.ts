@@ -15,6 +15,7 @@ import {
     RecepcionDetalle,
     RegistrarDevolucionRequest,
     RegistrarRecepcionRequest,
+    ResultadoBackOrders,
     ResultadoCompromiso,
     ResultadoRechazarLinea,
     ResultadoRegistrarRecepcion,
@@ -584,6 +585,40 @@ describe('AlmacenService', () => {
             const req = httpMock.expectOne(`${API}/recepciones/55/archivos/${encodeURIComponent('foto 1.jpg')}`);
             expect(req.request.method).toBe('DELETE');
             req.flush(null, { status: 204, statusText: 'No Content' });
+        });
+    });
+
+    describe('back orders (G4)', () => {
+        it('listarBackOrders_manda_los_filtros_y_omite_vacios_y_la_bandera_en_false', () => {
+            let recibido: ResultadoBackOrders | undefined;
+            service
+                .listarBackOrders({
+                    proveedor: ' Proveedor ',
+                    sucursal: '',
+                    producto: null,
+                    compromisoDesde: '2026-12-01',
+                    estatus: 'Vencida',
+                    incluirCompletas: false
+                })
+                .subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne((r) => r.url === `${API}/back-orders`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.params.get('proveedor')).toBe('Proveedor');
+            expect(req.request.params.get('compromisoDesde')).toBe('2026-12-01');
+            expect(req.request.params.get('estatus')).toBe('Vencida');
+            expect(req.request.params.has('sucursal')).toBeFalse();
+            expect(req.request.params.has('producto')).toBeFalse();
+            expect(req.request.params.has('incluirCompletas')).toBeFalse();
+            req.flush({ total: 0, items: [] });
+            expect(recibido?.total).toBe(0);
+        });
+
+        it('listarBackOrders_manda_incluirCompletas_cuando_es_true', () => {
+            service.listarBackOrders({ incluirCompletas: true }).subscribe();
+            const req = httpMock.expectOne((r) => r.url === `${API}/back-orders`);
+            expect(req.request.params.get('incluirCompletas')).toBe('true');
+            req.flush({ total: 0, items: [] });
         });
     });
 });

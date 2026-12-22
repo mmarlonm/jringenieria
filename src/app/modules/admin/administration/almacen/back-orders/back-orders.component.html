@@ -1,0 +1,289 @@
+<div class="flex flex-col flex-auto min-w-0 p-4 sm:p-6 md:p-8">
+    <!-- Encabezado -->
+    <div class="pb-6 border-b border-gray-200 dark:border-gray-800">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-3">
+            <mat-icon class="text-primary">pending_actions</mat-icon>
+            <span>Almacén · Back Orders</span>
+        </h1>
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
+            Partidas de órdenes de compra que todavía no llegan completas. La cantidad recibida ya descuenta lo devuelto.
+        </p>
+    </div>
+
+    <!-- Filtros -->
+    <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Proveedor</mat-label>
+                <input
+                    matInput
+                    data-testid="filtro-proveedor-bo"
+                    [(ngModel)]="filtroProveedor"
+                    (keyup.enter)="aplicarFiltros()"
+                    (ngModelChange)="errorMensaje = null"
+                />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Sucursal</mat-label>
+                <mat-select data-testid="filtro-sucursal-bo" [(ngModel)]="filtroSucursal" (selectionChange)="aplicarFiltros()">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let suc of opcionesSucursal" [value]="suc">{{ suc }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Producto (código o descripción)</mat-label>
+                <input
+                    matInput
+                    data-testid="filtro-producto-bo"
+                    [(ngModel)]="filtroProducto"
+                    (keyup.enter)="aplicarFiltros()"
+                    (ngModelChange)="errorMensaje = null"
+                />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Estatus</mat-label>
+                <mat-select data-testid="filtro-estatus-bo" [(ngModel)]="filtroEstatus" (selectionChange)="aplicarFiltros()">
+                    <mat-option value="">Todos</mat-option>
+                    <mat-option *ngFor="let e of estatusOpciones" [value]="e">{{ etiquetaEstatus(e) }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Compromiso desde</mat-label>
+                <input matInput type="date" data-testid="filtro-desde-bo" [(ngModel)]="filtroDesde" (ngModelChange)="errorMensaje = null" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Compromiso hasta</mat-label>
+                <input matInput type="date" data-testid="filtro-hasta-bo" [(ngModel)]="filtroHasta" (ngModelChange)="errorMensaje = null" />
+            </mat-form-field>
+
+            <div class="sm:col-span-2 flex items-center min-h-[56px]">
+                <mat-checkbox data-testid="filtro-completas-bo" [(ngModel)]="incluirCompletas">
+                    Incluir partidas ya completas
+                </mat-checkbox>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+            <button
+                data-testid="btn-buscar-bo"
+                mat-flat-button
+                color="primary"
+                type="button"
+                class="min-h-[48px] px-5"
+                [disabled]="cargando"
+                (click)="aplicarFiltros()"
+            >
+                <mat-icon>search</mat-icon>
+                <span class="ml-1">Buscar</span>
+            </button>
+            <button
+                data-testid="btn-limpiar-bo"
+                mat-stroked-button
+                type="button"
+                class="min-h-[48px] px-5"
+                [disabled]="cargando"
+                (click)="limpiarFiltros()"
+            >
+                <mat-icon>filter_alt_off</mat-icon>
+                <span class="ml-1">Limpiar</span>
+            </button>
+            <button
+                data-testid="btn-exportar-bo"
+                mat-stroked-button
+                type="button"
+                class="min-h-[48px] px-5"
+                [disabled]="cargando || exportando || filas.length === 0"
+                (click)="exportar()"
+            >
+                <mat-spinner *ngIf="exportando" diameter="18" class="inline-block mr-2"></mat-spinner>
+                <mat-icon *ngIf="!exportando">download</mat-icon>
+                <span class="ml-1">Exportar a Excel</span>
+            </button>
+        </div>
+    </section>
+
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-bo"
+        role="alert"
+        class="mt-4 p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2.5 text-sm"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div *ngIf="cargando" class="p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+            <mat-spinner diameter="40"></mat-spinner>
+            <span class="text-sm font-medium">Cargando Back Orders...</span>
+        </div>
+
+        <div
+            *ngIf="!cargando && !errorCarga && filas.length === 0"
+            data-testid="sin-resultados-bo"
+            class="p-12 text-center text-gray-500 dark:text-gray-400"
+        >
+            <mat-icon class="text-gray-400 mb-2">inventory_2</mat-icon>
+            <p class="text-base font-semibold text-gray-700 dark:text-gray-200">No hay partidas por llegar</p>
+            <p class="text-sm mt-1">Prueba con otros filtros o incluye las partidas ya completas.</p>
+        </div>
+
+        <div *ngIf="!cargando && filas.length > 0">
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300">
+                <span data-testid="total-bo" class="font-semibold">{{ total }}</span>
+                {{ total === 1 ? 'partida' : 'partidas' }}
+            </div>
+
+            <!-- Tabla en escritorio -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                    <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                        <tr>
+                            <th class="py-3 px-4">Folio OC</th>
+                            <th class="py-3 px-4">Proveedor</th>
+                            <th class="py-3 px-4">Producto</th>
+                            <th class="py-3 px-4 text-right">Solicitada</th>
+                            <th class="py-3 px-4 text-right">Recibida (neta)</th>
+                            <th class="py-3 px-4 text-right">Pendiente</th>
+                            <th class="py-3 px-4 text-right">Devuelta</th>
+                            <th class="py-3 px-4 text-right">Precio</th>
+                            <th class="py-3 px-4 text-right">Importe pendiente</th>
+                            <th class="py-3 px-4">Compromiso</th>
+                            <th class="py-3 px-4">Última recepción</th>
+                            <th class="py-3 px-4">Estatus</th>
+                            <th class="py-3 px-4">Observaciones</th>
+                            <th class="py-3 px-4 text-right">Facturada</th>
+                            <th class="py-3 px-4 text-right">Pend. facturar</th>
+                            <th class="py-3 px-4">Folio factura</th>
+                            <th class="py-3 px-4 text-right">Orden</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <tr
+                            *ngFor="let f of filasVisibles; trackBy: trackPorPartida"
+                            data-testid="fila-bo"
+                            class="hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                        >
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-bold text-primary whitespace-nowrap">{{ f.folioOC }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">Emitida {{ formatearFecha(f.fechaEmisionOc) }}</div>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-medium text-gray-900 dark:text-gray-100">{{ f.proveedor || 'Sin proveedor' }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ f.sucursal || '—' }}</div>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">{{ f.codigoProducto }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400 break-words max-w-[16rem]">{{ f.descripcion }}</div>
+                            </td>
+                            <td class="py-3 px-4 align-top text-right">{{ f.cantidadSolicitada | number: '1.0-4' }}</td>
+                            <td class="py-3 px-4 align-top text-right">{{ f.cantidadRecibida | number: '1.0-4' }}</td>
+                            <td class="py-3 px-4 align-top text-right font-semibold">{{ f.cantidadPendiente | number: '1.0-4' }}</td>
+                            <td data-testid="celda-devuelta-bo" class="py-3 px-4 align-top text-right">{{ f.cantidadDevuelta | number: '1.0-4' }}</td>
+                            <td class="py-3 px-4 align-top text-right whitespace-nowrap">$ {{ f.precioUnitario | number: '1.2-2' }}</td>
+                            <td class="py-3 px-4 align-top text-right whitespace-nowrap">
+                                <div class="font-semibold">$ {{ f.importePendiente | number: '1.2-2' }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">de $ {{ f.importeTotalCompra | number: '1.2-2' }}</div>
+                            </td>
+                            <td class="py-3 px-4 align-top whitespace-nowrap">{{ formatearFecha(f.fechaCompromiso) }}</td>
+                            <td class="py-3 px-4 align-top whitespace-nowrap">{{ formatearFecha(f.fechaUltimaRecepcion) }}</td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                        [ngClass]="claseEstatus(f.estatusEntrega)"
+                                    >
+                                        {{ etiquetaEstatus(f.estatusEntrega) }}
+                                    </span>
+                                    <span
+                                        *ngIf="f.sinFactura"
+                                        data-testid="chip-sin-factura-bo"
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
+                                    >
+                                        Sin factura
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 align-top text-xs break-words max-w-[14rem]">{{ f.observaciones || '—' }}</td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right text-gray-400">—</td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-right text-gray-400">—</td>
+                            <td data-testid="celda-facturacion-bo" class="py-3 px-4 align-top text-gray-400">—</td>
+                            <td class="py-3 px-4 align-top text-right">
+                                <button
+                                    data-testid="btn-abrir-orden-bo"
+                                    mat-stroked-button
+                                    type="button"
+                                    class="min-h-[48px]"
+                                    (click)="abrirOrden(f)"
+                                >
+                                    Abrir
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tarjetas en celular y tablet -->
+            <div class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+                <article *ngFor="let f of filasVisibles; trackBy: trackPorPartida" data-testid="tarjeta-bo" class="p-4 space-y-2">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-bold text-primary">{{ f.folioOC }}</p>
+                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">{{ f.proveedor || 'Sin proveedor' }}</p>
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <span
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                [ngClass]="claseEstatus(f.estatusEntrega)"
+                            >
+                                {{ etiquetaEstatus(f.estatusEntrega) }}
+                            </span>
+                            <span
+                                *ngIf="f.sinFactura"
+                                data-testid="chip-sin-factura-movil-bo"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
+                            >
+                                Sin factura
+                            </span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 dark:text-gray-300 break-words">
+                        <span class="font-semibold">{{ f.codigoProducto }}</span> · {{ f.descripcion }}
+                    </p>
+                    <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Solicitada</dt><dd>{{ f.cantidadSolicitada | number: '1.0-4' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Recibida (neta)</dt><dd>{{ f.cantidadRecibida | number: '1.0-4' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Pendiente</dt><dd class="font-semibold">{{ f.cantidadPendiente | number: '1.0-4' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Devuelta</dt><dd>{{ f.cantidadDevuelta | number: '1.0-4' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Importe pendiente</dt><dd>$ {{ f.importePendiente | number: '1.2-2' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Compromiso</dt><dd>{{ formatearFecha(f.fechaCompromiso) }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Última recepción</dt><dd>{{ formatearFecha(f.fechaUltimaRecepcion) }}</dd></div>
+                        <div><dt class="text-xs text-gray-500 dark:text-gray-400">Facturación</dt><dd data-testid="facturacion-movil-bo" class="text-gray-400">—</dd></div>
+                    </dl>
+                    <p *ngIf="f.observaciones" class="text-xs text-gray-600 dark:text-gray-300 break-words">{{ f.observaciones }}</p>
+                    <button
+                        data-testid="btn-abrir-orden-movil-bo"
+                        mat-stroked-button
+                        type="button"
+                        class="min-h-[48px] w-full"
+                        (click)="abrirOrden(f)"
+                    >
+                        Abrir la orden
+                    </button>
+                </article>
+            </div>
+
+            <div *ngIf="restantes > 0" class="p-4 flex justify-center border-t border-gray-200 dark:border-gray-700">
+                <button data-testid="btn-mas-bo" mat-stroked-button type="button" class="min-h-[48px] px-6" (click)="mostrarMas()">
+                    Mostrar más ({{ restantes }} restantes)
+                </button>
+            </div>
+        </div>
+    </section>
+</div>

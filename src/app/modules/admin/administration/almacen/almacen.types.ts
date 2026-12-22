@@ -259,6 +259,53 @@ export interface ArchivoEvidencia {
     fechaUtc: string;
 }
 
+export interface FiltroBackOrders {
+    proveedor?: string | null;
+    sucursal?: string | null;
+    producto?: string | null;
+    /** yyyy-MM-dd */
+    compromisoDesde?: string | null;
+    /** yyyy-MM-dd */
+    compromisoHasta?: string | null;
+    estatus?: EstatusEntrega | '' | null;
+    incluirCompletas?: boolean;
+}
+
+/** Una partida de OC con lo que falta por llegar (contrato §7). Las fechas son de calendario (yyyy-MM-dd). */
+export interface BackOrderFila {
+    folioOC: string;
+    proveedor: string | null;
+    sucursal: string | null;
+    razonSocial: string | null;
+    idSolicitud: number;
+    idOcPartida: number;
+    fechaEmisionOc: string | null;
+    codigoProducto: string;
+    descripcion: string;
+    cantidadSolicitada: number;
+    /** Cantidad NETA: recibida menos devuelta. */
+    cantidadRecibida: number;
+    cantidadPendiente: number;
+    precioUnitario: number;
+    importeTotalCompra: number;
+    importePendiente: number;
+    fechaCompromiso: string | null;
+    fechaUltimaRecepcion: string | null;
+    estatusEntrega: EstatusEntrega | null;
+    observaciones: string | null;
+    cantidadDevuelta: number;
+    sinFactura: boolean;
+    /** Reservados para la Fase 2: hoy siempre `null`. */
+    cantidadFacturada: number | null;
+    cantidadPendienteFacturar: number | null;
+    folioFactura: string | null;
+}
+
+export interface ResultadoBackOrders {
+    total: number;
+    items: BackOrderFila[];
+}
+
 export interface PendienteReflejar {
     idRecepcion: number;
     idSolicitud: number;

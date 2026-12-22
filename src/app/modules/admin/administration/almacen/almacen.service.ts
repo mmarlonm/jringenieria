@@ -9,6 +9,7 @@ import {
     CambiarEstatusDevolucionRequest,
     Devolucion,
     FijarCompromisoRequest,
+    FiltroBackOrders,
     FiltroDevoluciones,
     FiltroOrdenes,
     FiltroPendientesReflejar,
@@ -19,6 +20,7 @@ import {
     RecepcionDetalle,
     RegistrarDevolucionRequest,
     RegistrarRecepcionRequest,
+    ResultadoBackOrders,
     ResultadoCompromiso,
     ResultadoRechazarLinea,
     ResultadoRegistrarRecepcion,
@@ -160,6 +162,15 @@ export class AlmacenService {
 
     eliminarArchivo(idRecepcion: number, nombre: string): Observable<void> {
         return this._http.delete<void>(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`);
+    }
+
+    // ── Back Orders ────────────────────────────────────────────────────────
+
+    /** Partidas que faltan por llegar. Por omisión excluye las completas; más de 5 000 filas responde 422. */
+    listarBackOrders(filtro: FiltroBackOrders = {}): Observable<ResultadoBackOrders> {
+        return this._http.get<ResultadoBackOrders>(`${this._api}/back-orders`, {
+            params: this._query(filtro)
+        });
     }
 
     misPermisos(): Observable<AlmacenPermisos> {
