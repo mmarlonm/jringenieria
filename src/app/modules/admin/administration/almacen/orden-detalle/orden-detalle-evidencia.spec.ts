@@ -117,6 +117,18 @@ describe('OrdenDetalleComponent · evidencia de la recepción (G3)', () => {
         expect((boton(fixture)!.textContent ?? '').replace(/\s+/g, ' ')).toContain('Evidencia (3)');
     });
 
+    it('Si_el_dialogo_pide_recargar_la_orden_se_vuelve_a_consultar_y_el_contador_se_actualiza', async () => {
+        const fixture = await montar(conRecepcion({ idRecepcion: 55, archivosCount: 1 }, { registrar: true }));
+        espiarDialogo(fixture, { total: 2, recargarOrden: true });
+        expect(servicio.obtenerOrden).toHaveBeenCalledTimes(1);
+
+        boton(fixture)!.click();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledTimes(2);
+        expect(fixture.componentInstance.avisoTipo).toBe('alerta');
+        expect(fixture.componentInstance.avisoMensaje).toContain('cambió');
+    });
+
     it('Si_el_dialogo_se_cierra_sin_total_el_contador_no_cambia', async () => {
         const fixture = await montar(conRecepcion({ idRecepcion: 55, archivosCount: 1 }, { registrar: true }));
         espiarDialogo(fixture, undefined);

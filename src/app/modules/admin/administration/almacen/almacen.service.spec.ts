@@ -1,8 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'environments/environment';
 import { AlmacenService } from './almacen.service';
+import { mensajeErrorAlmacen } from './almacen.utils';
 import {
     AlertasAlmacen,
     Almacen,
@@ -579,6 +580,38 @@ describe('AlmacenService', () => {
             expect(req.request.responseType).toBe('blob');
             req.flush(new Blob(['pdf']));
             expect(blob?.size).toBe(3);
+        });
+
+        it('descargarArchivo_un_error_con_cuerpo_Blob_llega_como_objeto_con_el_mensaje_del_API', (done) => {
+            service.descargarArchivo(55, 'remision.pdf').subscribe({
+                next: () => done.fail('debía fallar'),
+                error: (err: HttpErrorResponse) => {
+                    expect(err.status).toBe(404);
+                    expect(err.error).toEqual({ mensaje: 'El archivo no se encontró.' });
+                    expect(mensajeErrorAlmacen(err, 'genérico')).toBe('El archivo no se encontró.');
+                    done();
+                }
+            });
+            httpMock
+                .expectOne(`${API}/recepciones/55/archivos/remision.pdf`)
+                .flush(new Blob([JSON.stringify({ mensaje: 'El archivo no se encontró.' })], { type: 'application/json' }), {
+                    status: 404,
+                    statusText: 'Not Found'
+                });
+        });
+
+        it('descargarArchivo_un_error_con_Blob_que_no_es_JSON_conserva_el_estado_y_cae_al_texto_generico', (done) => {
+            service.descargarArchivo(55, 'remision.pdf').subscribe({
+                next: () => done.fail('debía fallar'),
+                error: (err: HttpErrorResponse) => {
+                    expect(err.status).toBe(500);
+                    expect(mensajeErrorAlmacen(err, 'genérico')).toBe('genérico');
+                    done();
+                }
+            });
+            httpMock
+                .expectOne(`${API}/recepciones/55/archivos/remision.pdf`)
+                .flush(new Blob(['<html>Error</html>'], { type: 'text/html' }), { status: 500, statusText: 'Server Error' });
         });
 
         it('eliminarArchivo_hace_DELETE_con_el_nombre_codificado', () => {

@@ -15,6 +15,8 @@ const ARCHIVOS: ArchivoEvidencia[] = [
 describe('EvidenciaDialogComponent', () => {
     let servicio: jasmine.SpyObj<AlmacenService>;
     let dialogRef: jasmine.SpyObj<MatDialogRef<EvidenciaDialogComponent, EvidenciaDialogResult>>;
+    let clicEnElFondo: Subject<MouseEvent>;
+    let teclasPulsadas: Subject<KeyboardEvent>;
 
     async function montar(
         opciones: { puedeGestionar?: boolean; listado?: ArchivoEvidencia[] | 'error' } = {}
@@ -31,7 +33,16 @@ describe('EvidenciaDialogComponent', () => {
                 ? throwError(() => new HttpErrorResponse({ status: 500, error: { mensaje: 'Falló el listado.' } }))
                 : of(listado)
         );
-        dialogRef = jasmine.createSpyObj<MatDialogRef<EvidenciaDialogComponent, EvidenciaDialogResult>>('MatDialogRef', ['close']);
+        dialogRef = jasmine.createSpyObj<MatDialogRef<EvidenciaDialogComponent, EvidenciaDialogResult>>('MatDialogRef', [
+            'close',
+            'backdropClick',
+            'keydownEvents'
+        ]);
+        dialogRef.disableClose = false;
+        clicEnElFondo = new Subject<MouseEvent>();
+        teclasPulsadas = new Subject<KeyboardEvent>();
+        dialogRef.backdropClick.and.returnValue(clicEnElFondo);
+        dialogRef.keydownEvents.and.returnValue(teclasPulsadas);
         const data: EvidenciaDialogData = {
             idRecepcion: 55,
             folioOC: 'OC-1234',
@@ -293,6 +304,83 @@ describe('EvidenciaDialogComponent', () => {
         cmp.cerrar();
 
         expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('Si_el_archivo_ya_no_existe_al_verlo_muestra_el_mensaje_del_API_y_recarga_la_lista', async () => {
+        const { fixture } = await montar();
+        servicio.descargarArchivo.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'El archivo no se encontró.' } }))
+        );
+        servicio.listarArchivos.and.returnValue(of([ARCHIVOS[1]]));
+
+        (porId(fixture, 'btn-ver-archivo') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        expect(servicio.listarArchivos).toHaveBeenCalledTimes(2);
+        expect(el(fixture).querySelectorAll('[data-testid="fila-archivo"]').length).toBe(1);
+        expect(porId(fixture, 'error-evidencia')?.textContent).toContain('El archivo no se encontró.');
+    });
+
+    it('El_dialogo_no_se_cierra_solo_por_fuera_o_con_Escape_y_ambos_pasan_por_cerrar', async () => {
+        await montar();
+
+        expect(dialogRef.disableClose).toBeTrue();
+
+        clicEnElFondo.next(new MouseEvent('click'));
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ total: 2 });
+
+        dialogRef.close.calls.reset();
+        teclasPulsadas.next(new KeyboardEvent('keydown', { key: 'Enter' }));
+        expect(dialogRef.close).not.toHaveBeenCalled();
+        teclasPulsadas.next(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ total: 2 });
+    });
+
+    it('Mientras_sube_ni_el_fondo_ni_Escape_cierran_el_dialogo', async () => {
+        const { fixture } = await montar();
+        servicio.subirArchivo.and.returnValue(new Subject<{ nombre: string }>());
+        elegirArchivo(fixture, 'input-archivo', archivoDe('nueva.jpg'));
+
+        clicEnElFondo.next(new MouseEvent('click'));
+        teclasPulsadas.next(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+        expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('Un_409_al_subir_bloquea_subir_y_eliminar_y_al_cerrar_pide_recargar_la_orden', async () => {
+        const { fixture, cmp } = await montar();
+        servicio.subirArchivo.and.returnValue(
+            throwError(
+                () => new HttpErrorResponse({ status: 409, error: { mensaje: 'No se puede subir evidencia a una recepción anulada.' } })
+            )
+        );
+
+        elegirArchivo(fixture, 'input-archivo', archivoDe('nueva.jpg'));
+        fixture.detectChanges();
+
+        expect(porId(fixture, 'error-evidencia')?.textContent).toContain('recepción anulada');
+        expect(porId(fixture, 'input-archivo')).toBeNull();
+        expect(porId(fixture, 'btn-eliminar-archivo')).toBeNull();
+        expect(porId(fixture, 'btn-ver-archivo')).not.toBeNull();
+
+        cmp.cerrar();
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ total: 2, recargarOrden: true });
+    });
+
+    it('Un_409_al_eliminar_tambien_pide_recargar_la_orden', async () => {
+        const { fixture, cmp } = await montar();
+        const dialogo = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialogo, 'open').and.returnValue({ afterClosed: () => of({ confirmado: true, texto: '' }) } as never);
+        servicio.eliminarArchivo.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 409, error: { mensaje: 'Recepción anulada.' } }))
+        );
+
+        (porId(fixture, 'btn-eliminar-archivo') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        expect(porId(fixture, 'btn-eliminar-archivo')).toBeNull();
+        cmp.cerrar();
+        expect(dialogRef.close).toHaveBeenCalledOnceWith({ total: 2, recargarOrden: true });
     });
 
     it('Los_botones_de_accion_llevan_la_clase_de_48_px', async () => {

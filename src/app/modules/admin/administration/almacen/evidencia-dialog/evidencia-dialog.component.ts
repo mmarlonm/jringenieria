@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { filter } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
 import { ArchivoEvidencia } from '../almacen.types';
 import { formatearTamano, mensajeErrorAlmacen, validarArchivoEvidencia } from '../almacen.utils';
@@ -26,6 +28,8 @@ export interface EvidenciaDialogData {
 export interface EvidenciaDialogResult {
     /** Cuántos archivos tiene la recepción al cerrar (para actualizar el contador del detalle). */
     total: number;
+    /** La recepción cambió por otra persona (p. ej. se anuló): el detalle debe volver a cargarse. */
+    recargarOrden?: boolean;
 }
 
 /** Tiempo que se conserva el enlace temporal del archivo abierto en otra pestaña. */
@@ -45,7 +49,8 @@ export class EvidenciaDialogComponent implements OnInit {
 
     readonly idRecepcion = this._data.idRecepcion;
     readonly folioOC = this._data.folioOC;
-    readonly puedeGestionar = this._data.puedeGestionar;
+    /** Se apaga si el API responde 409: la recepción ya no admite cambios (p. ej. la anularon). */
+    puedeGestionar = this._data.puedeGestionar;
 
     readonly formatearTamano = formatearTamano;
 
@@ -57,6 +62,25 @@ export class EvidenciaDialogComponent implements OnInit {
     procesando = false;
     errorMensaje: string | null = null;
     avisoMensaje: string | null = null;
+    /** El API dijo 409: el detalle de la orden quedó viejo y debe recargarse al cerrar. */
+    private _recargarOrden = false;
+
+    constructor() {
+        // Fuera del botón no se cierra solo: Escape y el fondo pasan por `cerrar()` para devolver el total
+        // y no interrumpir una subida.
+        this._dialogRef.disableClose = true;
+        this._dialogRef
+            .backdropClick()
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => this.cerrar());
+        this._dialogRef
+            .keydownEvents()
+            .pipe(
+                filter((evento) => evento.key === 'Escape'),
+                takeUntilDestroyed()
+            )
+            .subscribe(() => this.cerrar());
+    }
 
     ngOnInit(): void {
         this._cargar();
@@ -64,6 +88,10 @@ export class EvidenciaDialogComponent implements OnInit {
 
     cerrar(): void {
         if (this.procesando) {
+            return;
+        }
+        if (this._recargarOrden) {
+            this._dialogRef.close({ total: this.archivos.length, recargarOrden: true });
             return;
         }
         this._dialogRef.close(this._listadoCorrecto ? { total: this.archivos.length } : undefined);
@@ -98,6 +126,7 @@ export class EvidenciaDialogComponent implements OnInit {
             error: (err: unknown) => {
                 this.procesando = false;
                 this.errorMensaje = mensajeErrorAlmacen(err, 'No se pudo subir el archivo.');
+                this._revisarConflicto(err);
             }
         });
     }
@@ -124,6 +153,10 @@ export class EvidenciaDialogComponent implements OnInit {
             error: (err: unknown) => {
                 this.procesando = false;
                 this.errorMensaje = mensajeErrorAlmacen(err, 'No se pudo abrir el archivo.');
+                if ((err as { status?: number } | null | undefined)?.status === 404) {
+                    // Alguien más ya lo borró: se refresca para no mostrar un archivo fantasma.
+                    this._cargar();
+                }
             }
         });
     }
@@ -167,6 +200,7 @@ export class EvidenciaDialogComponent implements OnInit {
                         // Alguien más ya lo borró: se refresca para no mostrar un archivo fantasma.
                         this._cargar();
                     }
+                    this._revisarConflicto(err);
                 }
             });
         });
@@ -174,6 +208,14 @@ export class EvidenciaDialogComponent implements OnInit {
 
     trackPorNombre(_: number, archivo: ArchivoEvidencia): string {
         return archivo.nombre;
+    }
+
+    /** 409 al subir o borrar: la recepción cambió (se anuló); se bloquean los controles y se avisa al detalle. */
+    private _revisarConflicto(err: unknown): void {
+        if ((err as { status?: number } | null | undefined)?.status === 409) {
+            this.puedeGestionar = false;
+            this._recargarOrden = true;
+        }
     }
 
     private _cargar(): void {

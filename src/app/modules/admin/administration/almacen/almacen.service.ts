@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
-import { Observable } from 'rxjs';
+import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
 import {
     ActualizarAlmacenRequest,
     AlertasAlmacen,
@@ -158,9 +158,11 @@ export class AlmacenService {
 
     /** Baja el archivo como blob: la descarga por URL directa no lleva la sesión. */
     descargarArchivo(idRecepcion: number, nombre: string): Observable<Blob> {
-        return this._http.get(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`, {
-            responseType: 'blob'
-        });
+        return this._http
+            .get(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`, {
+                responseType: 'blob'
+            })
+            .pipe(catchError((err: unknown) => from(errorBlobAObjeto(err)).pipe(switchMap((e) => throwError(() => e)))));
     }
 
     eliminarArchivo(idRecepcion: number, nombre: string): Observable<void> {
@@ -217,4 +219,27 @@ export class AlmacenService {
         }
         return params;
     }
+}
+
+/**
+ * Con `responseType: 'blob'` el cuerpo de un error también llega como Blob y se pierde el `mensaje` del API.
+ * Se lee como JSON y se devuelve el mismo error con el cuerpo ya convertido; si no es JSON, queda sin cuerpo.
+ */
+async function errorBlobAObjeto(err: unknown): Promise<unknown> {
+    if (!(err instanceof HttpErrorResponse) || !(err.error instanceof Blob)) {
+        return err;
+    }
+    let cuerpo: unknown = null;
+    try {
+        cuerpo = JSON.parse(await err.error.text());
+    } catch {
+        cuerpo = null;
+    }
+    return new HttpErrorResponse({
+        error: cuerpo,
+        headers: err.headers,
+        status: err.status,
+        statusText: err.statusText,
+        url: err.url ?? undefined
+    });
 }

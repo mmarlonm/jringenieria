@@ -648,6 +648,12 @@ export class OrdenDetalleComponent implements OnInit {
         ref.afterClosed().subscribe((resultado) => {
             if (resultado) {
                 rec.archivosCount = resultado.total;
+                if (resultado.recargarOrden) {
+                    this.advertenciasAviso = [];
+                    this.avisoTipo = 'alerta';
+                    this.avisoMensaje = 'La recepción cambió mientras se gestionaba su evidencia; se actualizó la orden.';
+                    this.cargar(false);
+                }
             }
         });
     }
