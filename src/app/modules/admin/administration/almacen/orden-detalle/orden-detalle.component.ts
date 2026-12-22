@@ -226,6 +226,12 @@ export class OrdenDetalleComponent implements OnInit {
         return !!partida && partida.cantidadNeta > 0;
     }
 
+    /** La recepción recién registrada trae líneas con daño o incompletas que se pueden devolver desde el detalle. */
+    private _hayLineasDevolvibles(idRecepcion: number | undefined): boolean {
+        const rec = this.orden?.recepciones.find((r) => r.idRecepcion === idRecepcion);
+        return !!rec && rec.partidas.some((linea) => this.puedeDevolverLinea(rec, linea));
+    }
+
     abrirNuevaDevolucion(idOcPartida?: number, idRecepcionPartida?: number): void {
         if (!this.orden || !this.puedeRegistrarDevolucion || this.accionEnCurso) {
             return;
@@ -305,9 +311,12 @@ export class OrdenDetalleComponent implements OnInit {
                     this.orden = res.orden;
                     this.advertenciasAviso = [];
                     this.avisoTipo = 'ok';
-                    this.avisoMensaje = res.resultado?.idsLineasConExceso.length
+                    const base = res.resultado?.idsLineasConExceso.length
                         ? 'Recepción registrada. Hay líneas con exceso pendientes de autorización.'
                         : 'Recepción registrada correctamente.';
+                    this.avisoMensaje = this._hayLineasDevolvibles(res.resultado?.idRecepcion)
+                        ? `${base} Hay líneas dañadas o incompletas: usa «Devolver» en la línea si se regresa al proveedor.`
+                        : base;
                 }
             });
     }

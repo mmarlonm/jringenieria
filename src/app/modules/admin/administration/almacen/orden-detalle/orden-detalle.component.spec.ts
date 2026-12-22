@@ -465,6 +465,46 @@ describe('OrdenDetalleComponent', () => {
         expect(texto(fixture)).toContain('Recepción registrada correctamente.');
     });
 
+    it('Tras_registrar_una_recepcion_con_linea_danada_el_aviso_menciona_Devolver', async () => {
+        const base = ordenDetalleContrato();
+        const nueva = {
+            ...base.recepciones[0],
+            idRecepcion: 58,
+            partidas: [{ ...base.recepciones[0].partidas[0], idRecepcionPartida: 301, estadoFisico: 'Danado' as const }]
+        };
+        const ordenActualizada = ordenDetalleContrato({ recepciones: [...base.recepciones, nueva] });
+        const fixture = await montar(base);
+        spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () =>
+                of({
+                    orden: ordenActualizada,
+                    resultado: { idRecepcion: 58, idsLineasConExceso: [], estatusEntrega: 'Parcial', orden: ordenActualizada }
+                })
+        } as MatDialogRef<unknown, RegistrarRecepcionDialogResult>);
+
+        fixture.componentInstance.abrirRegistrarRecepcion();
+        fixture.detectChanges();
+
+        expect(texto(fixture)).toContain('Recepción registrada correctamente.');
+        expect(fixture.componentInstance.avisoMensaje).toContain('Devolver');
+    });
+
+    it('Tras_registrar_una_recepcion_sin_lineas_danadas_el_aviso_no_menciona_Devolver', async () => {
+        const base = ordenDetalleContrato();
+        const fixture = await montar(base);
+        spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () =>
+                of({
+                    orden: base,
+                    resultado: { idRecepcion: base.recepciones[0].idRecepcion, idsLineasConExceso: [], estatusEntrega: 'Parcial', orden: base }
+                })
+        } as MatDialogRef<unknown, RegistrarRecepcionDialogResult>);
+
+        fixture.componentInstance.abrirRegistrarRecepcion();
+
+        expect(fixture.componentInstance.avisoMensaje).toBe('Recepción registrada correctamente.');
+    });
+
     it('Al_cerrar_recepcion_con_409_recarga_la_orden_y_muestra_el_mensaje', async () => {
         const ordenInicial = ordenDetalleContrato();
         const fixture = await montar(ordenInicial);
