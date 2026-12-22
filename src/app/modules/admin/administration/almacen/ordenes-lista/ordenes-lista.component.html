@@ -13,7 +13,7 @@
     </div>
 
     <!-- Alertas -->
-    <section *ngIf="tarjetasAlerta.length > 0" class="mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" aria-label="Alertas de Almacén">
+    <section *ngIf="tarjetasAlerta.length > 0" class="mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" aria-label="Alertas de Almacén">
         <ng-container *ngFor="let t of tarjetasAlerta">
             <button
                 *ngIf="t.clicable; else tarjetaInformativa"

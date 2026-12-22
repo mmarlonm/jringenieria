@@ -51,7 +51,10 @@ const DATOS_ALERTAS: ReadonlyArray<{ clave: ClaveAlerta; etiqueta: string; icono
     { clave: 'excesosPorAutorizar', etiqueta: 'Excesos por autorizar', icono: 'priority_high', clicable: false },
     { clave: 'sinFactura', etiqueta: 'Sin factura', icono: 'receipt_long', clicable: true },
     { clave: 'pendientesReflejar', etiqueta: 'Pendientes de reflejar', icono: 'sync_problem', clicable: true },
-    { clave: 'devolucionesAbiertas', etiqueta: 'Devoluciones abiertas', icono: 'assignment_return', clicable: true }
+    { clave: 'devolucionesAbiertas', etiqueta: 'Devoluciones abiertas', icono: 'assignment_return', clicable: true },
+    { clave: 'recibidoSinFacturar', etiqueta: 'Recibido sin facturar', icono: 'request_quote', clicable: true },
+    { clave: 'facturadoSinRecibir', etiqueta: 'Facturado sin recibir', icono: 'local_shipping', clicable: true },
+    { clave: 'facturasPorRevisar', etiqueta: 'Facturas por revisar', icono: 'fact_check', clicable: true }
 ];
 
 @Component({
@@ -149,6 +152,22 @@ export class OrdenesListaComponent implements OnInit {
             case 'devolucionesAbiertas':
                 this.seleccionarTab('devoluciones');
                 return;
+            case 'facturasPorRevisar':
+                this.seleccionarTab('facturas');
+                return;
+            case 'recibidoSinFacturar':
+            case 'facturadoSinRecibir': {
+                // La lista exacta de la alerta vive en Back Orders; se lleva también la sucursal que la tarjeta está contando.
+                const queryParams: Record<string, string> = {
+                    facturacion: clave === 'recibidoSinFacturar' ? 'RecibidoSinFacturar' : 'FacturadoSinRecibir'
+                };
+                const sucursal = this.filtroSucursal.trim();
+                if (sucursal) {
+                    queryParams['sucursal'] = sucursal;
+                }
+                void this._router.navigate(['/administration/almacen/back-orders'], { queryParams });
+                return;
+            }
             case 'vencidas':
             case 'sinFechaCompromiso':
             case 'sinFactura':
