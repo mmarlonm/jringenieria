@@ -11,8 +11,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { DialogoRequisicionComponent } from '../dialogos/dialogo-requisicion.component';
+import { PrioridadSemaforoComponent } from '../prioridad-semaforo/prioridad-semaforo.component';
+import { PRIORIDADES } from '../reclutamiento-prioridad.utils';
 import { ReclutamientoService } from '../reclutamiento.service';
-import { RequisicionResumen } from '../reclutamiento.types';
+import { PrioridadRequisicion, RequisicionResumen } from '../reclutamiento.types';
 
 @Component({
     selector: 'app-reclutamiento-lista',
@@ -28,7 +30,8 @@ import { RequisicionResumen } from '../reclutamiento.types';
         MatSelectModule,
         MatDialogModule,
         MatMenuModule,
-        MatTooltipModule
+        MatTooltipModule,
+        PrioridadSemaforoComponent
     ],
     templateUrl: './reclutamiento-lista.component.html'
 })
@@ -41,6 +44,7 @@ export class ReclutamientoListaComponent implements OnInit {
     cargando = false;
     filtroEstatus = '';
     buscarTexto = '';
+    readonly prioridades = PRIORIDADES;
 
     ngOnInit(): void {
         this.cargar();
@@ -59,6 +63,14 @@ export class ReclutamientoListaComponent implements OnInit {
             error: () => {
                 this.cargando = false;
             }
+        });
+    }
+
+    /** Guarda la prioridad y recarga: el API devuelve la lista en el orden de atención, así que la vacante cambia de lugar. */
+    cambiarPrioridad(req: RequisicionResumen, prioridad: PrioridadRequisicion): void {
+        this._service.cambiarPrioridad(req.requisicionId, prioridad).subscribe({
+            next: () => this.cargar(),
+            error: (err) => alert(err?.error?.mensaje || 'No se pudo cambiar la prioridad de la vacante.')
         });
     }
 

@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ChatIaService } from 'app/core/services/chat-ia.service';
+import { PrioridadSemaforoComponent } from '../prioridad-semaforo/prioridad-semaforo.component';
 import { ReclutamientoService } from '../reclutamiento.service';
 import { Candidato, RequisicionDetalle } from '../reclutamiento.types';
 import { RequisicionDetalleComponent } from './requisicion-detalle.component';
@@ -35,6 +37,7 @@ const VACANTE: RequisicionDetalle = {
     tipo: 'NuevaCreacion',
     fechaSolicitud: '2026-10-01',
     estatus: 'Publicada',
+    prioridad: 'Alta',
     diasEnProceso: 20,
     numeroPlazas: 2,
     plazasCubiertas: 0,
@@ -59,7 +62,7 @@ describe('RequisicionDetalleComponent', () => {
     let chat: jasmine.SpyObj<ChatIaService>;
 
     beforeEach(async () => {
-        servicio = jasmine.createSpyObj<ReclutamientoService>('ReclutamientoService', ['obtenerRequisicion', 'analizarRequisicionIa']);
+        servicio = jasmine.createSpyObj<ReclutamientoService>('ReclutamientoService', ['obtenerRequisicion', 'analizarRequisicionIa', 'cambiarPrioridad']);
         servicio.obtenerRequisicion.and.returnValue(of(VACANTE));
         chat = jasmine.createSpyObj<ChatIaService>('ChatIaService', ['setContext', 'clearContext']);
 
@@ -142,5 +145,35 @@ describe('RequisicionDetalleComponent', () => {
         expect(mensaje).toContain('Candidatos omitidos: 1');
         expect(mensaje).toContain('Sin Analizar: Se requiere consentimiento para análisis automatizado');
         expect(servicio.obtenerRequisicion).toHaveBeenCalledTimes(2);
+    });
+
+    describe('semáforo de prioridad', () => {
+        function semaforo(): PrioridadSemaforoComponent {
+            return fixture.debugElement.query(By.directive(PrioridadSemaforoComponent)).componentInstance;
+        }
+
+        it('muestra la prioridad y el estatus de la vacante en el encabezado', () => {
+            expect(semaforo().prioridad).toBe('Alta');
+            expect(semaforo().estatus).toBe('Publicada');
+        });
+
+        it('al cambiar la prioridad la guarda y recarga la vacante', () => {
+            servicio.cambiarPrioridad.and.returnValue(of({ ...VACANTE, prioridad: 'Baja' }));
+
+            semaforo().cambiar.emit('Baja');
+
+            expect(servicio.cambiarPrioridad).toHaveBeenCalledOnceWith(10, 'Baja');
+            expect(servicio.obtenerRequisicion).toHaveBeenCalledTimes(2);
+        });
+
+        it('si el API rechaza el cambio avisa con su mensaje y no recarga', () => {
+            const alerta = spyOn(window, 'alert');
+            servicio.cambiarPrioridad.and.returnValue(throwError(() => ({ error: { mensaje: 'Vacante cerrada.' } })));
+
+            componente.cambiarPrioridad('Baja');
+
+            expect(alerta).toHaveBeenCalledOnceWith('Vacante cerrada.');
+            expect(servicio.obtenerRequisicion).toHaveBeenCalledTimes(1);
+        });
     });
 });

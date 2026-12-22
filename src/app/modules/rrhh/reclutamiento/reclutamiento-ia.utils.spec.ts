@@ -29,6 +29,7 @@ function vacante(candidatos: Candidato[]): RequisicionDetalle {
         tipo: 'NuevaCreacion',
         fechaSolicitud: '2026-10-01',
         estatus: 'Publicada',
+        prioridad: 'Media',
         diasEnProceso: 20,
         numeroPlazas: 2,
         plazasCubiertas: 0,

@@ -1,0 +1,21 @@
+<ng-container *ngIf="abierta; else cerrada">
+    <button type="button"
+            class="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-full text-xs font-bold cursor-pointer"
+            [ngClass]="info.chip"
+            [matMenuTriggerFor]="menu"
+            [matTooltip]="info.ayuda + ' Clic para cambiarla.'"
+            data-testid="prioridad-boton">
+        <span class="inline-block h-2.5 w-2.5 rounded-full" [ngClass]="info.punto" data-testid="prioridad-punto"></span>
+        <span>{{ info.etiqueta }}</span>
+        <mat-icon class="icon-size-4" svgIcon="heroicons_mini:chevron-down"></mat-icon>
+    </button>
+    <mat-menu #menu="matMenu">
+        <button mat-menu-item *ngFor="let op of opciones" (click)="elegir(op.valor)" [attr.data-testid]="'prioridad-opcion-' + op.valor">
+            <span class="inline-block h-2.5 w-2.5 rounded-full mr-3" [ngClass]="op.punto"></span>
+            <span>{{ op.etiqueta }}</span>
+        </button>
+    </mat-menu>
+</ng-container>
+<ng-template #cerrada>
+    <span class="text-gray-400" matTooltip="La vacante ya no se atiende" data-testid="prioridad-cerrada">—</span>
+</ng-template>

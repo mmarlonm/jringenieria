@@ -1,3 +1,6 @@
+/** Semáforo de atención de una vacante: Alta (rojo), Media (ámbar), Baja (verde). */
+export type PrioridadRequisicion = 'Alta' | 'Media' | 'Baja';
+
 export interface RequisicionResumen {
     requisicionId: number;
     folio: string;
@@ -8,6 +11,7 @@ export interface RequisicionResumen {
     tipo: string;
     fechaSolicitud: string;
     estatus: string;
+    prioridad: PrioridadRequisicion;
     diasEnProceso: number;
     numeroPlazas: number;
     plazasCubiertas: number;

@@ -13,9 +13,10 @@ import { DialogoDescarteComponent } from '../dialogos/dialogo-descarte.component
 import { DialogoEntrevistaComponent } from '../dialogos/dialogo-entrevista.component';
 import { DialogoEvaluacionComponent } from '../dialogos/dialogo-evaluacion.component';
 import { DialogoRequisicionComponent } from '../dialogos/dialogo-requisicion.component';
+import { PrioridadSemaforoComponent } from '../prioridad-semaforo/prioridad-semaforo.component';
 import { ReclutamientoService } from '../reclutamiento.service';
 import { construirContextoChat, FiltroSugerenciaIa, filtrarPorSugerenciaIa, UMBRAL_SUGERENCIA_IA } from '../reclutamiento-ia.utils';
-import { Candidato, RequisicionDetalle } from '../reclutamiento.types';
+import { Candidato, PrioridadRequisicion, RequisicionDetalle } from '../reclutamiento.types';
 
 @Component({
     selector: 'app-requisicion-detalle',
@@ -27,7 +28,8 @@ import { Candidato, RequisicionDetalle } from '../reclutamiento.types';
         MatIconModule,
         MatDialogModule,
         MatMenuModule,
-        MatTooltipModule
+        MatTooltipModule,
+        PrioridadSemaforoComponent
     ],
     templateUrl: './requisicion-detalle.component.html'
 })
@@ -87,6 +89,13 @@ export class RequisicionDetalleComponent implements OnInit, OnDestroy {
         });
         ref.afterClosed().subscribe((res) => {
             if (res) this.cargar();
+        });
+    }
+
+    cambiarPrioridad(prioridad: PrioridadRequisicion): void {
+        this._service.cambiarPrioridad(this.requisicionId, prioridad).subscribe({
+            next: () => this.cargar(),
+            error: (err) => alert(err?.error?.mensaje || 'No se pudo cambiar la prioridad de la vacante.')
         });
     }
 

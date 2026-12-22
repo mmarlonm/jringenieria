@@ -22,6 +22,9 @@
                     <span class="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-600">
                         {{ requisicion.folio }}
                     </span>
+                    <app-prioridad-semaforo [prioridad]="requisicion.prioridad"
+                                            [estatus]="requisicion.estatus"
+                                            (cambiar)="cambiarPrioridad($event)"></app-prioridad-semaforo>
                 </div>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                     {{ requisicion.areaOSolicitante }} • {{ requisicion.sucursalNombre || 'Sin sucursal' }} • {{ requisicion.tipo }} • {{ requisicion.razonSocial }}

@@ -12,6 +12,7 @@ import {
     Entrevista,
     Evaluacion,
     PreseleccionIa,
+    PrioridadRequisicion,
     RegistrarEntrevistaDto,
     RegistrarEvaluacionDto,
     RequisicionDetalle,
@@ -55,6 +56,10 @@ export class ReclutamientoService {
 
     cancelarRequisicion(id: number, motivoCancelacion: string): Observable<RequisicionDetalle> {
         return this._http.post<RequisicionDetalle>(`${this._api}/requisiciones/${id}/cancelar`, { motivoCancelacion });
+    }
+
+    cambiarPrioridad(id: number, prioridad: PrioridadRequisicion): Observable<RequisicionDetalle> {
+        return this._http.post<RequisicionDetalle>(`${this._api}/requisiciones/${id}/prioridad`, { prioridad });
     }
 
     // Candidatos
