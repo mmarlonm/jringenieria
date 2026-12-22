@@ -733,10 +733,9 @@ export class PedidoDetalleComponent implements OnInit {
     }
 
     // Reglas de respaldo documental (D7)
-    get tieneArchivoAceptacion(): boolean {
-        return (this.pedido?.archivos || []).some(
-            (a) => a.activo !== false && ['OrdenCompra', 'Contrato', 'CorreoAceptacion', 'ComprobantePago'].includes(a.tipo)
-        );
+    /** Cualquier documento activo respalda el pedido, sea del tipo que sea (OC, contrato, correo, comprobante, anexo u otro). */
+    get tieneRespaldoDocumental(): boolean {
+        return (this.pedido?.archivos || []).some((a) => a.activo !== false);
     }
 
     get cumpleAnticipo(): boolean {
@@ -762,8 +761,8 @@ export class PedidoDetalleComponent implements OnInit {
     }
 
     get reglasRespaldoCumplidas(): boolean {
+        // Sin documentos no bloquea: se libera con una justificación (ver liberarOperacion).
         return (
-            this.tieneArchivoAceptacion &&
             this.cumpleAnticipo &&
             this.cumpleContrato &&
             this.cumpleCondicionesPago &&
@@ -774,9 +773,6 @@ export class PedidoDetalleComponent implements OnInit {
 
     get listaFaltantesRespaldo(): string[] {
         const faltantes: string[] = [];
-        if (!this.tieneArchivoAceptacion) {
-            faltantes.push('Falta al menos un archivo activo de aceptación (OrdenCompra, Contrato, CorreoAceptacion o ComprobantePago).');
-        }
         if (!this.cumpleAnticipo) {
             faltantes.push('El pedido requiere anticipo y no tiene adjunto comprobante de pago.');
         }
@@ -796,8 +792,40 @@ export class PedidoDetalleComponent implements OnInit {
     }
 
     // Liberación a operación (D7)
-    async liberarOperacion(instruccionDirecta?: string): Promise<void> {
+    async liberarOperacion(instruccionDirecta?: string, justificacionDirecta?: string): Promise<void> {
         if (this.liberandoOperacion) return;
+
+        // Sin ningún documento activo el pedido se libera igual, pero con una justificación escrita
+        // que queda en la bitácora. Con documentos la justificación no aplica y no se manda.
+        let justificacion: string | undefined;
+        if (!this.tieneRespaldoDocumental) {
+            justificacion = justificacionDirecta?.trim() || undefined;
+            if (!justificacion) {
+                const { value } = await Swal.fire({
+                    title: 'Liberar pedido sin respaldo documental',
+                    input: 'textarea',
+                    inputLabel: 'El pedido no tiene ningún documento activo. Justifica por qué se libera (mín. 10 caracteres)',
+                    inputPlaceholder: 'Ej. El cliente confirmó por teléfono y la orden de compra llega el viernes...',
+                    inputAttributes: { maxlength: '1000' },
+                    inputValidator: (val) => {
+                        const texto = (val || '').trim();
+                        if (texto.length < 10) {
+                            return 'La justificación debe tener al menos 10 caracteres.';
+                        }
+                        if (texto.length > 1000) {
+                            return 'La justificación no puede exceder 1000 caracteres.';
+                        }
+                        return null;
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Continuar',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#0d9488'
+                });
+                if (!value) return;
+                justificacion = String(value).trim();
+            }
+        }
 
         let instruccion = instruccionDirecta;
         if (!instruccion) {
@@ -826,7 +854,8 @@ export class PedidoDetalleComponent implements OnInit {
 
         this._pedidosService
             .liberar(this.pedidoId, {
-                instruccionInicio: instruccion
+                instruccionInicio: instruccion,
+                ...(justificacion ? { justificacionSinRespaldo: justificacion } : {})
             })
             .subscribe({
                 next: () => {

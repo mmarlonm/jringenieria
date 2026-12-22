@@ -652,10 +652,11 @@
                     <!-- Lista de Chequeo de Reglas D7 -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                         <div class="flex items-center gap-2" data-testid="regla-aceptacion">
-                            <mat-icon class="icon-size-4" [ngClass]="tieneArchivoAceptacion ? 'text-green-600' : 'text-red-500'">
-                                {{ tieneArchivoAceptacion ? 'check_circle' : 'cancel' }}
+                            <mat-icon class="icon-size-4" [ngClass]="tieneRespaldoDocumental ? 'text-green-600' : 'text-amber-500'">
+                                {{ tieneRespaldoDocumental ? 'check_circle' : 'info' }}
                             </mat-icon>
-                            <span>Al menos un archivo activo de aceptación (OC, Contrato, Aceptación o Comprobante).</span>
+                            <span *ngIf="tieneRespaldoDocumental">Al menos un documento activo (OC, contrato, correo, comprobante u otro).</span>
+                            <span *ngIf="!tieneRespaldoDocumental">Sin documento activo: al liberar se pedirá una justificación (mín. 10 caracteres).</span>
                         </div>
 
                         <div class="flex items-center gap-2" data-testid="regla-anticipo">

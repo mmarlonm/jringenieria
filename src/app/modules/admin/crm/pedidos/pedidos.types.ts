@@ -338,6 +338,8 @@ export interface ValidarAreaDto {
 export interface LiberarPedidoDto {
     responsableOperacionUsuarioId?: number | null;
     instruccionInicio: string;
+    /** Solo cuando el pedido no tiene ningún documento activo: por qué se libera sin respaldo. */
+    justificacionSinRespaldo?: string | null;
 }
 
 export interface EntregarPedidoDto {

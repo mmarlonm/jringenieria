@@ -6,7 +6,7 @@ import { of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { PedidoDetalleComponent } from './pedido-detalle.component';
 import { PedidosService } from '../pedidos.service';
-import { PedidoDetalle } from '../pedidos.types';
+import { PedidoArchivoItem, PedidoDetalle } from '../pedidos.types';
 import { MatDialog } from '@angular/material/dialog';
 import { VisorArchivoDialogComponent } from '../../../../../shared/components/visor-archivo/visor-archivo-dialog.component';
 
@@ -628,7 +628,7 @@ describe('PedidoDetalleComponent (F3)', () => {
         flush();
 
         // Inicial: mockPedido tiene archivos = [], requiereAnticipo = true, tieneContrato = false, estatus = 'Recibido'
-        expect(component.tieneArchivoAceptacion).toBeFalse();
+        expect(component.tieneRespaldoDocumental).toBeFalse();
         expect(component.cumpleAnticipo).toBeFalse(); // requiere anticipo pero no hay comprobante
         expect(component.cumpleContrato).toBeTrue(); // tieneContrato es false
         expect(component.cumpleCondicionesPago).toBeTrue();
@@ -636,6 +636,8 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(component.cumpleEstatusValidado).toBeFalse(); // está en Recibido
         expect(component.reglasRespaldoCumplidas).toBeFalse();
         expect(component.listaFaltantesRespaldo.length).toBeGreaterThan(0);
+        // Sin documentos no es un faltante: se libera con justificación.
+        expect(component.listaFaltantesRespaldo.some((f) => f.toLowerCase().includes('archivo'))).toBeFalse();
 
         // Agregamos archivo OrdenCompra
         component.pedido!.archivos = [
@@ -651,7 +653,7 @@ describe('PedidoDetalleComponent (F3)', () => {
                 activo: true
             }
         ];
-        expect(component.tieneArchivoAceptacion).toBeTrue();
+        expect(component.tieneRespaldoDocumental).toBeTrue();
         expect(component.cumpleAnticipo).toBeFalse();
 
         // Agregamos archivo ComprobantePago
@@ -693,6 +695,166 @@ describe('PedidoDetalleComponent (F3)', () => {
         expect(component.listaFaltantesRespaldo.length).toBe(0);
     }));
 
+    function archivoDe(tipo: string, activo = true): PedidoArchivoItem {
+        return {
+            id: Math.floor(Math.random() * 1000) + 1,
+            tipo,
+            tipoNombre: tipo,
+            nombreOriginal: `${tipo}.pdf`,
+            tamanoBytes: 100,
+            contentType: 'application/pdf',
+            subidoPorNombre: 'Admin',
+            fechaSubida: '2026-12-21T09:00:00Z',
+            activo
+        };
+    }
+
+    function montarValidado(archivos: PedidoArchivoItem[], extra: Partial<PedidoDetalle> = {}): void {
+        pedidosServiceSpy.obtenerPorId.and.returnValue(
+            of({
+                ...JSON.parse(JSON.stringify(mockPedido)),
+                estatus: 'Validado',
+                requiereAnticipo: false,
+                tieneContrato: false,
+                archivos,
+                permisos: { ...mockPedido.permisos, puedeLiberar: true },
+                ...extra
+            })
+        );
+        component.ngOnInit();
+        tick();
+        component.selectedTabIndex = 3; // Pestaña «Expediente documental», donde vive el panel de respaldo
+        fixture.detectChanges();
+        flush();
+    }
+
+    it('Cualquier_documento_activo_cuenta_como_respaldo_y_uno_dado_de_baja_no', fakeAsync(() => {
+        montarValidado([archivoDe('Otro')]);
+        expect(component.tieneRespaldoDocumental).toBeTrue();
+
+        component.pedido!.archivos = [archivoDe('AnexoTecnico')];
+        expect(component.tieneRespaldoDocumental).toBeTrue();
+
+        component.pedido!.archivos = [archivoDe('Otro', false)];
+        expect(component.tieneRespaldoDocumental).toBeFalse();
+
+        component.pedido!.archivos = [];
+        expect(component.tieneRespaldoDocumental).toBeFalse();
+    }));
+
+    it('Sin_documentos_el_panel_no_marca_faltante_y_avisa_que_se_pedira_justificacion', fakeAsync(() => {
+        montarValidado([]);
+        fixture.detectChanges();
+        flush();
+
+        expect(component.reglasRespaldoCumplidas).toBeTrue();
+        expect(component.listaFaltantesRespaldo).toEqual([]);
+        const regla = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="regla-aceptacion"]')!;
+        expect(regla.textContent).toContain('justificación');
+        expect(regla.querySelector('mat-icon')!.className).toContain('text-amber-500');
+    }));
+
+    it('Con_un_documento_la_regla_de_respaldo_sale_en_verde_sin_hablar_de_justificacion', fakeAsync(() => {
+        montarValidado([archivoDe('Otro')]);
+        fixture.detectChanges();
+        flush();
+
+        const regla = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="regla-aceptacion"]')!;
+        expect(regla.querySelector('mat-icon')!.className).toContain('text-green-600');
+        expect(regla.textContent).not.toContain('se pedirá una justificación');
+    }));
+
+    it('Liberar_sin_documentos_pide_la_justificacion_y_la_manda_junto_con_la_instruccion', fakeAsync(() => {
+        montarValidado([]);
+        const fire = spyOn(Swal, 'fire').and.returnValues(
+            Promise.resolve({ value: '  El cliente confirmó por teléfono y la OC llega el viernes.  ' } as any),
+            Promise.resolve({ value: 'Iniciar el suministro de inmediato' } as any),
+            Promise.resolve({} as any)
+        );
+        pedidosServiceSpy.liberar.and.returnValue(of({}));
+
+        component.liberarOperacion();
+        tick();
+        flush();
+
+        expect(fire.calls.argsFor(0)[0]).toEqual(jasmine.objectContaining({ input: 'textarea', title: jasmine.stringContaining('sin respaldo') }));
+        expect(fire.calls.argsFor(1)[0]).toEqual(jasmine.objectContaining({ title: 'Liberar pedido a operación' }));
+        expect(pedidosServiceSpy.liberar).toHaveBeenCalledOnceWith(10, {
+            instruccionInicio: 'Iniciar el suministro de inmediato',
+            justificacionSinRespaldo: 'El cliente confirmó por teléfono y la OC llega el viernes.'
+        });
+    }));
+
+    it('La_justificacion_exige_al_menos_10_caracteres', fakeAsync(() => {
+        montarValidado([]);
+        const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: undefined } as any));
+
+        component.liberarOperacion();
+        tick();
+
+        const validador = (fire.calls.argsFor(0)[0] as any).inputValidator as (v: string) => string | null;
+        expect(validador('corta')).toContain('10 caracteres');
+        expect(validador('   ')).toContain('10 caracteres');
+        expect(validador('Justificación suficiente')).toBeNull();
+    }));
+
+    it('La_justificacion_no_puede_pasar_de_1000_caracteres', fakeAsync(() => {
+        montarValidado([]);
+        const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: undefined } as any));
+
+        component.liberarOperacion();
+        tick();
+
+        const opciones = fire.calls.argsFor(0)[0] as any;
+        expect(opciones.inputAttributes).toEqual(jasmine.objectContaining({ maxlength: '1000' }));
+        expect(opciones.inputValidator('a'.repeat(1001))).toContain('1000');
+        expect(opciones.inputValidator('a'.repeat(1000))).toBeNull();
+    }));
+
+    it('Si_se_cancela_la_justificacion_no_se_libera_nada', fakeAsync(() => {
+        montarValidado([]);
+        const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: undefined } as any));
+
+        component.liberarOperacion();
+        tick();
+        flush();
+
+        expect(fire).toHaveBeenCalledTimes(1);
+        expect(pedidosServiceSpy.liberar).not.toHaveBeenCalled();
+    }));
+
+    it('Liberar_con_un_documento_no_pide_justificacion_ni_la_manda', fakeAsync(() => {
+        montarValidado([archivoDe('Otro')]);
+        const fire = spyOn(Swal, 'fire').and.returnValues(
+            Promise.resolve({ value: 'Iniciar el suministro de inmediato' } as any),
+            Promise.resolve({} as any)
+        );
+        pedidosServiceSpy.liberar.and.returnValue(of({}));
+
+        component.liberarOperacion();
+        tick();
+        flush();
+
+        expect(fire.calls.argsFor(0)[0]).toEqual(jasmine.objectContaining({ title: 'Liberar pedido a operación' }));
+        expect(pedidosServiceSpy.liberar).toHaveBeenCalledOnceWith(10, { instruccionInicio: 'Iniciar el suministro de inmediato' });
+    }));
+
+    it('Con_la_justificacion_ya_dada_no_vuelve_a_preguntarla', fakeAsync(() => {
+        montarValidado([]);
+        const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({} as any));
+        pedidosServiceSpy.liberar.and.returnValue(of({}));
+
+        component.liberarOperacion('Iniciar el suministro de inmediato', ' Por acuerdo con el cliente. ');
+        tick();
+        flush();
+
+        expect(pedidosServiceSpy.liberar).toHaveBeenCalledOnceWith(10, {
+            instruccionInicio: 'Iniciar el suministro de inmediato',
+            justificacionSinRespaldo: 'Por acuerdo con el cliente.'
+        });
+        expect(fire.calls.allArgs().some(([a]) => (a as any).input === 'textarea')).toBeFalse();
+    }));
+
     it('Liberar_muestra_todos_los_faltantes', fakeAsync(() => {
         pedidosServiceSpy.obtenerPorId.and.returnValue(
             of({
@@ -723,7 +885,7 @@ describe('PedidoDetalleComponent (F3)', () => {
             }))
         );
 
-        component.liberarOperacion('Iniciar fabricación de tableros de inmediato');
+        component.liberarOperacion('Iniciar fabricación de tableros de inmediato', 'El cliente confirmó por teléfono.');
         tick();
         fixture.detectChanges();
         flush();
