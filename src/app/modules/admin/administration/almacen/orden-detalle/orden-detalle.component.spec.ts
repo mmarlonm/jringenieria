@@ -1,0 +1,428 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { AlmacenService } from '../almacen.service';
+import { OrdenDetalle } from '../almacen.types';
+import { OrdenDetalleComponent } from './orden-detalle.component';
+
+/** JSON exacto del contrato §4 (v1.2). */
+function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle {
+    return {
+        idSolicitud: 1234,
+        folioOC: 'OC-1234',
+        proveedor: 'Proveedor Ficticio SA de CV',
+        sucursal: 'Querétaro',
+        razonSocial: 'Empresa Ficticia SA de CV',
+        moneda: 'MXN',
+        proyectoCliente: 'Cliente Ficticio',
+        fechaEmisionOc: '2026-12-01',
+        estatusEntrega: 'Parcial',
+        partidasCopiadas: true,
+        partidasTotal: 2,
+        partidasPendientes: 1,
+        fechaCompromisoMasProxima: '2026-12-28',
+        partidasSinCompromiso: 0,
+        excesosPorAutorizar: 0,
+        sinFactura: true,
+        tieneRecepcionHeredada: false,
+        requiereSincronizar: false,
+        puedeRecibir: true,
+        recepcionHeredada: null,
+        permisos: {
+            registrar: true,
+            autorizar: false,
+            compromisos: true,
+            devoluciones: true,
+            reflejo: false,
+            alertas: false,
+            catalogo: false
+        },
+        partidas: [
+            {
+                idOcPartida: 11,
+                numeroPartida: 1,
+                codigoProducto: 'INT-0001',
+                descripcion: 'Interruptor termomagnético 3P 63A',
+                unidad: 'PZA',
+                empresa: 'Fisica',
+                cantidadSolicitada: 10,
+                precioUnitario: 250.5,
+                importeTotal: 2505,
+                cantidadRecibida: 6,
+                cantidadDevuelta: 0,
+                cantidadNeta: 6,
+                cantidadPendiente: 4,
+                cantidadPorAutorizar: 0,
+                saldoCerrado: 0,
+                cerrada: false,
+                cierreMotivo: null,
+                fechaCompromiso: '2026-12-28',
+                estatus: 'Parcial'
+            },
+            {
+                idOcPartida: 12,
+                numeroPartida: 2,
+                codigoProducto: 'CAB-0007',
+                descripcion: 'Cable THW 12 AWG rojo (rollo 100 m)',
+                unidad: 'ROL',
+                empresa: 'Fisica',
+                cantidadSolicitada: 2,
+                precioUnitario: 1800,
+                importeTotal: 3600,
+                cantidadRecibida: 2,
+                cantidadDevuelta: 0,
+                cantidadNeta: 2,
+                cantidadPendiente: 0,
+                cantidadPorAutorizar: 0,
+                saldoCerrado: 0,
+                cerrada: false,
+                cierreMotivo: null,
+                fechaCompromiso: '2026-12-28',
+                estatus: 'Completa'
+            }
+        ],
+        recepciones: [
+            {
+                idRecepcion: 55,
+                idSolicitud: 1234,
+                folioOC: 'OC-1234',
+                fechaRecepcionUtc: '2026-12-22T16:30:00Z',
+                almacen: { idAlmacen: 3, nombre: 'El Carmen' },
+                recibioUsuarioId: 10,
+                recibioNombre: 'Usuario Ficticio',
+                facturaReferencia: null,
+                sinFactura: true,
+                observaciones: null,
+                anulada: false,
+                anuladaMotivo: null,
+                reflejadoContpaq: false,
+                folioContpaq: null,
+                fechaReflejadoUtc: null,
+                archivosCount: 1,
+                partidas: [
+                    {
+                        idRecepcionPartida: 101,
+                        idOcPartida: 11,
+                        numeroPartida: 1,
+                        codigoProducto: 'INT-0001',
+                        cantidadRecibida: 6,
+                        estadoFisico: 'Bueno',
+                        observaciones: null,
+                        estatus: 'Aceptada',
+                        esExceso: false,
+                        motivoResolucion: null
+                    },
+                    {
+                        idRecepcionPartida: 102,
+                        idOcPartida: 12,
+                        numeroPartida: 2,
+                        codigoProducto: 'CAB-0007',
+                        cantidadRecibida: 2,
+                        estadoFisico: 'Bueno',
+                        observaciones: null,
+                        estatus: 'Aceptada',
+                        esExceso: false,
+                        motivoResolucion: null
+                    }
+                ]
+            }
+        ],
+        devoluciones: [],
+        ...parcial
+    };
+}
+
+describe('OrdenDetalleComponent', () => {
+    let servicio: jasmine.SpyObj<AlmacenService>;
+    let router: Router;
+    let navigateSpy: jasmine.Spy;
+
+    async function montar(
+        orden: OrdenDetalle = ordenDetalleContrato(),
+        error?: HttpErrorResponse,
+        idParam = '1234'
+    ): Promise<ComponentFixture<OrdenDetalleComponent>> {
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['obtenerOrden']);
+        if (error) {
+            servicio.obtenerOrden.and.returnValue(throwError(() => error));
+        } else {
+            servicio.obtenerOrden.and.returnValue(of(orden));
+        }
+
+        await TestBed.configureTestingModule({
+            imports: [OrdenDetalleComponent, NoopAnimationsModule],
+            providers: [
+                provideRouter([]),
+                {
+                    provide: ActivatedRoute,
+                    useValue: {
+                        paramMap: of(convertToParamMap({ idSolicitud: idParam })),
+                        snapshot: { paramMap: convertToParamMap({ idSolicitud: idParam }) }
+                    }
+                },
+                { provide: AlmacenService, useValue: servicio }
+            ]
+        }).compileComponents();
+
+        router = TestBed.inject(Router);
+        navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+        const fixture = TestBed.createComponent(OrdenDetalleComponent);
+        fixture.detectChanges();
+        return fixture;
+    }
+
+    function texto(fixture: ComponentFixture<OrdenDetalleComponent>): string {
+        return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    }
+
+    it('Muestra_las_partidas_con_sus_cantidades', async () => {
+        const orden = ordenDetalleContrato();
+        orden.partidas[0] = {
+            ...orden.partidas[0],
+            cantidadSolicitada: 10,
+            cantidadRecibida: 7,
+            cantidadDevuelta: 1,
+            cantidadNeta: 6,
+            cantidadPendiente: 4,
+            cantidadPorAutorizar: 2
+        };
+        const fixture = await montar(orden);
+
+        const filas = fixture.nativeElement.querySelectorAll('[data-testid="fila-partida"]');
+        expect(filas.length).toBe(2);
+
+        const fila1 = (filas[0].textContent ?? '').replace(/\s+/g, ' ');
+        expect(fila1).toContain('INT-0001');
+        expect(fila1).toContain('Interruptor termomagnético 3P 63A');
+        expect(fila1).toContain('PZA');
+        expect(fila1).toContain('10');
+        expect(fila1).toContain('7');
+        expect(fila1).toContain('1');
+        expect(fila1).toContain('6');
+        expect(fila1).toContain('4');
+        expect(fila1).toContain('2');
+        expect(fila1).toContain('Parcial');
+
+        const fila2 = (filas[1].textContent ?? '').replace(/\s+/g, ' ');
+        expect(fila2).toContain('CAB-0007');
+        expect(fila2).toContain('Cable THW 12 AWG rojo (rollo 100 m)');
+        expect(fila2).toContain('ROL');
+        expect(fila2).toContain('Completa');
+    });
+
+    it('El_historial_de_una_partida_lista_solo_sus_lineas', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            recepciones: [
+                base.recepciones[0],
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 56,
+                    fechaRecepcionUtc: '2026-12-23T18:00:00Z',
+                    facturaReferencia: 'FAC-200',
+                    sinFactura: false,
+                    partidas: [
+                        {
+                            idRecepcionPartida: 103,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 4,
+                            estadoFisico: 'Bueno',
+                            observaciones: null,
+                            estatus: 'Aceptada',
+                            esExceso: false,
+                            motivoResolucion: null
+                        },
+                        {
+                            idRecepcionPartida: 104,
+                            idOcPartida: 11,
+                            numeroPartida: 1,
+                            codigoProducto: 'INT-0001',
+                            cantidadRecibida: 1,
+                            estadoFisico: 'Bueno',
+                            observaciones: 'Pieza extra',
+                            estatus: 'PendienteAutorizacion',
+                            esExceso: true,
+                            motivoResolucion: null
+                        }
+                    ]
+                }
+            ]
+        });
+
+        const fixture = await montar(orden);
+        const comp = fixture.componentInstance;
+
+        const historialP11 = comp.historialDePartida(11);
+        expect(historialP11.length).toBe(3);
+        expect(historialP11.map((h) => h.linea.idRecepcionPartida)).toEqual([101, 103, 104]);
+
+        const historialP12 = comp.historialDePartida(12);
+        expect(historialP12.length).toBe(1);
+        expect(historialP12[0].linea.idRecepcionPartida).toBe(102);
+
+        comp.alternarHistorial(11);
+        fixture.detectChanges();
+
+        const panel = fixture.nativeElement.querySelector('[data-testid="historial-partida-11"]') as HTMLElement | null;
+        expect(panel).not.toBeNull();
+        const txt = (panel?.textContent ?? '').replace(/\s+/g, ' ');
+        expect(txt).toContain('INT-0001');
+        expect(txt).toContain('Pieza extra');
+        expect(txt).not.toContain('CAB-0007');
+    });
+
+    it('Muestra_el_banner_de_recepcion_heredada_y_oculta_Recibir', async () => {
+        const orden = ordenDetalleContrato({
+            tieneRecepcionHeredada: true,
+            puedeRecibir: false,
+            recepcionHeredada: { idRecepcion: 9, fechaRecepcion: '2026-11-15' }
+        });
+        const fixture = await montar(orden);
+
+        const banner = fixture.nativeElement.querySelector('[data-testid="banner-recepcion-heredada"]');
+        expect(banner).not.toBeNull();
+        expect(banner.textContent).toContain('Recepción heredada');
+        expect(banner.textContent).toContain('15/11/2026');
+
+        const btnRecibir = fixture.nativeElement.querySelector('[data-testid="btn-registrar-recepcion"]');
+        expect(btnRecibir).toBeNull();
+    });
+
+    it('Muestra_el_banner_de_sincronizar_cuando_requiereSincronizar', async () => {
+        const orden = ordenDetalleContrato({
+            estatusEntrega: null,
+            partidasCopiadas: false,
+            partidasTotal: 0,
+            partidasPendientes: 0,
+            requiereSincronizar: true,
+            puedeRecibir: false,
+            partidas: [],
+            recepciones: []
+        });
+        const fixture = await montar(orden);
+
+        const banner = fixture.nativeElement.querySelector('[data-testid="banner-sincronizar"]');
+        expect(banner).not.toBeNull();
+        expect(banner.textContent).toContain('Actualiza las partidas desde CONTPAQi');
+    });
+
+    it('Oculta_los_botones_que_el_usuario_no_puede_usar', async () => {
+        const orden = ordenDetalleContrato({
+            puedeRecibir: true,
+            permisos: {
+                registrar: false,
+                autorizar: false,
+                compromisos: false,
+                devoluciones: false,
+                reflejo: false,
+                alertas: false,
+                catalogo: false
+            }
+        });
+        const fixture = await montar(orden);
+
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-registrar-recepcion"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-sincronizar"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-compromiso"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-anular-recepcion"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="btn-cerrar-saldo"]')).toBeNull();
+    });
+
+    it('Las_fechas_de_calendario_no_se_corren_un_dia', async () => {
+        const orden = ordenDetalleContrato({
+            fechaEmisionOc: '2026-12-01',
+            fechaCompromisoMasProxima: '2026-12-28'
+        });
+        const fixture = await montar(orden);
+
+        const contenido = texto(fixture);
+        expect(contenido).toContain('01/12/2026');
+        expect(contenido).toContain('28/12/2026');
+        expect(contenido).not.toContain('30/11/2026');
+        expect(contenido).not.toContain('27/12/2026');
+    });
+
+    it('Las_marcas_de_tiempo_se_muestran_en_hora_de_Mexico', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 55,
+                    fechaRecepcionUtc: '2026-12-22T16:30:00Z'
+                },
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 56,
+                    fechaRecepcionUtc: '2026-12-22T02:30:00Z'
+                }
+            ]
+        });
+        const fixture = await montar(orden);
+
+        const fecha55 = fixture.nativeElement.querySelector('[data-testid="fecha-recepcion-55"]')?.textContent ?? '';
+        const fecha56 = fixture.nativeElement.querySelector('[data-testid="fecha-recepcion-56"]')?.textContent ?? '';
+        expect(fecha55).toContain('22/12/2026 10:30');
+        expect(fecha56).toContain('21/12/2026 20:30');
+    });
+
+    it('Una_OC_inexistente_404_regresa_a_la_lista', async () => {
+        const err404 = new HttpErrorResponse({
+            status: 404,
+            error: { mensaje: 'Orden de compra no encontrada.', faltantes: null }
+        });
+        await montar(ordenDetalleContrato(), err404);
+
+        expect(navigateSpy).toHaveBeenCalledWith(['/administration/almacen']);
+    });
+
+    it('Muestra_chips_de_recepciones_sin_factura_anulada_y_reflejada', async () => {
+        const base = ordenDetalleContrato();
+        const orden = ordenDetalleContrato({
+            recepciones: [
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 55,
+                    sinFactura: true,
+                    anulada: false,
+                    reflejadoContpaq: false
+                },
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 56,
+                    facturaReferencia: 'FAC-100',
+                    sinFactura: false,
+                    anulada: true,
+                    anuladaMotivo: 'Error de captura',
+                    reflejadoContpaq: false
+                },
+                {
+                    ...base.recepciones[0],
+                    idRecepcion: 57,
+                    facturaReferencia: 'FAC-101',
+                    sinFactura: false,
+                    anulada: false,
+                    reflejadoContpaq: true,
+                    folioContpaq: 'ENT-9001',
+                    fechaReflejadoUtc: '2026-12-23T15:00:00Z'
+                }
+            ]
+        });
+        const fixture = await montar(orden);
+
+        const rec55 = fixture.nativeElement.querySelector('[data-testid="recepcion-55"]')?.textContent ?? '';
+        const rec56 = fixture.nativeElement.querySelector('[data-testid="recepcion-56"]')?.textContent ?? '';
+        const rec57 = fixture.nativeElement.querySelector('[data-testid="recepcion-57"]')?.textContent ?? '';
+
+        expect(rec55).toContain('Sin factura');
+        expect(rec56).toContain('Anulada');
+        expect(rec56).toContain('Error de captura');
+        expect(rec57).toContain('Reflejada');
+        expect(rec57).toContain('ENT-9001');
+    });
+});

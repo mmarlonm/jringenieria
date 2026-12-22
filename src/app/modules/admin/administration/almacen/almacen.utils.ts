@@ -1,4 +1,4 @@
-import { EstatusEntrega } from './almacen.types';
+import { EstadoFisico, EstatusEntrega, EstatusLineaRecepcion } from './almacen.types';
 
 export const ETIQUETAS_ESTATUS: Record<EstatusEntrega, string> = {
     Pendiente: 'Pendiente',
@@ -16,12 +16,52 @@ export const CLASES_ESTATUS: Record<EstatusEntrega, string> = {
 
 export const CLASE_SIN_ABRIR = 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
 
+export const ETIQUETAS_ESTADO_FISICO: Record<EstadoFisico, string> = {
+    Bueno: 'Bueno',
+    Danado: 'Dañado',
+    Incompleto: 'Incompleto'
+};
+
+export const CLASES_ESTADO_FISICO: Record<EstadoFisico, string> = {
+    Bueno: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    Danado: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+    Incompleto: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+};
+
+export const ETIQUETAS_ESTATUS_LINEA: Record<EstatusLineaRecepcion, string> = {
+    Aceptada: 'Aceptada',
+    PendienteAutorizacion: 'Pendiente de autorización',
+    Rechazada: 'Rechazada'
+};
+
+export const CLASES_ESTATUS_LINEA: Record<EstatusLineaRecepcion, string> = {
+    Aceptada: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    PendienteAutorizacion: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
+    Rechazada: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+};
+
 export function etiquetaEstatusEntrega(estatus: EstatusEntrega | null): string {
     return estatus ? ETIQUETAS_ESTATUS[estatus] : 'Sin abrir';
 }
 
 export function claseEstatusEntrega(estatus: EstatusEntrega | null): string {
     return estatus ? CLASES_ESTATUS[estatus] : CLASE_SIN_ABRIR;
+}
+
+export function etiquetaEstadoFisico(estado: EstadoFisico): string {
+    return ETIQUETAS_ESTADO_FISICO[estado];
+}
+
+export function claseEstadoFisico(estado: EstadoFisico): string {
+    return CLASES_ESTADO_FISICO[estado];
+}
+
+export function etiquetaEstatusLinea(estatus: EstatusLineaRecepcion): string {
+    return ETIQUETAS_ESTATUS_LINEA[estatus];
+}
+
+export function claseEstatusLinea(estatus: EstatusLineaRecepcion): string {
+    return CLASES_ESTATUS_LINEA[estatus];
 }
 
 /** Formatea una fecha calendario yyyy-MM-dd a dd/MM/yyyy sin pasar por Date (inmune a zona horaria). */

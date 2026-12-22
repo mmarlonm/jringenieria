@@ -1,0 +1,576 @@
+<div class="flex flex-col flex-auto min-w-0 p-4 sm:p-6 md:p-8 space-y-6">
+    <!-- Barra superior -->
+    <div class="flex items-center justify-between gap-3">
+        <button mat-stroked-button type="button" (click)="volverALista()">
+            <mat-icon>arrow_back</mat-icon>
+            <span class="ml-1">Volver a órdenes</span>
+        </button>
+    </div>
+
+    <!-- Cargando -->
+    <section
+        *ngIf="cargando"
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400"
+    >
+        <mat-spinner diameter="40"></mat-spinner>
+        <span class="text-sm font-medium">Cargando detalle de la orden de compra...</span>
+    </section>
+
+    <!-- Error -->
+    <section
+        *ngIf="!cargando && errorMensaje"
+        class="p-6 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        role="alert"
+    >
+        <div class="flex items-start gap-3 min-w-0">
+            <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+            <span class="text-sm font-semibold break-words">{{ errorMensaje }}</span>
+        </div>
+        <button mat-stroked-button type="button" class="shrink-0" (click)="cargar()">
+            Reintentar
+        </button>
+    </section>
+
+    <!-- Aviso informativo -->
+    <section
+        *ngIf="!cargando && avisoMensaje"
+        class="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-3"
+        role="status"
+    >
+        <span class="text-sm font-medium break-words">{{ avisoMensaje }}</span>
+        <button mat-icon-button type="button" aria-label="Cerrar aviso" (click)="avisoMensaje = null">
+            <mat-icon>close</mat-icon>
+        </button>
+    </section>
+
+    <!-- Contenido principal -->
+    <ng-container *ngIf="!cargando && orden">
+        <!-- Encabezado de la OC -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                <div class="min-w-0 space-y-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100">
+                            {{ orden.folioOC }}
+                        </h1>
+                        <span
+                            data-testid="chip-estatus-orden"
+                            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                            [ngClass]="claseEstatus(orden.estatusEntrega)"
+                        >
+                            {{ etiquetaEstatus(orden.estatusEntrega) }}
+                        </span>
+                        <span
+                            *ngIf="orden.sinFactura"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
+                        >
+                            Sin factura
+                        </span>
+                        <span
+                            *ngIf="orden.excesosPorAutorizar > 0"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+                        >
+                            Excesos por autorizar ({{ orden.excesosPorAutorizar }})
+                        </span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {{ orden.proveedor || 'Sin proveedor' }}
+                    </p>
+                </div>
+
+                <!-- Acciones según permisos -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button
+                        *ngIf="puedeMostrarRecibir"
+                        data-testid="btn-registrar-recepcion"
+                        mat-flat-button
+                        color="primary"
+                        type="button"
+                    >
+                        <mat-icon>add_box</mat-icon>
+                        <span class="ml-1">Registrar recepción</span>
+                    </button>
+
+                    <button
+                        *ngIf="orden.permisos.compromisos && orden.partidasCopiadas"
+                        data-testid="btn-compromiso"
+                        mat-stroked-button
+                        type="button"
+                    >
+                        <mat-icon>event</mat-icon>
+                        <span class="ml-1">Fecha compromiso</span>
+                    </button>
+
+                    <button
+                        *ngIf="orden.permisos.registrar"
+                        data-testid="btn-sincronizar"
+                        mat-stroked-button
+                        type="button"
+                    >
+                        <mat-icon>sync</mat-icon>
+                        <span class="ml-1">Actualizar desde CONTPAQi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metadatos -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700 text-sm">
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Sucursal</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ orden.sucursal || '—' }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Razón social</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ orden.razonSocial || '—' }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Emisión OC</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ formatearFecha(orden.fechaEmisionOc) }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Compromiso próximo</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ formatearFecha(orden.fechaCompromisoMasProxima) }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Moneda</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ orden.moneda || '—' }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 block">Proyecto / Cliente</span>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ orden.proyectoCliente || '—' }}</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Banner: Recepción heredada -->
+        <section
+            *ngIf="orden.recepcionHeredada"
+            data-testid="banner-recepcion-heredada"
+            class="p-4 sm:p-5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 flex items-start gap-3"
+            role="status"
+        >
+            <mat-icon class="text-sky-600 dark:text-sky-400 shrink-0">info</mat-icon>
+            <div class="text-sm space-y-0.5">
+                <p class="font-semibold">Recepción heredada (entrega completa)</p>
+                <p>
+                    Esta orden ya cuenta con una recepción registrada en el flujo heredado (#{{ orden.recepcionHeredada.idRecepcion }}, fecha {{ formatearFecha(orden.recepcionHeredada.fechaRecepcion) }}). No se permiten nuevas recepciones por partida para evitar duplicados.
+                </p>
+            </div>
+        </section>
+
+        <!-- Banner: Requiere sincronizar -->
+        <section
+            *ngIf="orden.requiereSincronizar"
+            data-testid="banner-sincronizar"
+            class="p-4 sm:p-5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            role="status"
+        >
+            <div class="flex items-start gap-3">
+                <mat-icon class="text-amber-600 dark:text-amber-400 shrink-0">sync_problem</mat-icon>
+                <div class="text-sm space-y-0.5">
+                    <p class="font-semibold">Actualiza las partidas desde CONTPAQi</p>
+                    <p>
+                        Esta orden aún no tiene partidas copiadas en Almacén. Sincroniza las partidas desde CONTPAQi para registrar recepciones y fechas compromiso.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección: Partidas -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                    Partidas ({{ orden.partidas.length }})
+                </h2>
+                <span class="text-xs text-gray-500 dark:text-gray-400">
+                    Pendientes: {{ orden.partidasPendientes }} / {{ orden.partidasTotal }}
+                </span>
+            </div>
+
+            <div *ngIf="orden.partidas.length === 0" class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                No hay partidas copiadas para esta orden.
+            </div>
+
+            <!-- Tabla en escritorio -->
+            <div *ngIf="orden.partidas.length > 0" class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                    <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                        <tr>
+                            <th class="py-3 px-3 w-10"></th>
+                            <th class="py-3 px-3">#</th>
+                            <th class="py-3 px-3">Código</th>
+                            <th class="py-3 px-3">Descripción</th>
+                            <th class="py-3 px-3">Unidad</th>
+                            <th class="py-3 px-3 text-right">Solicitada</th>
+                            <th class="py-3 px-3 text-right">Recibida</th>
+                            <th class="py-3 px-3 text-right">Devuelta</th>
+                            <th class="py-3 px-3 text-right">Neta</th>
+                            <th class="py-3 px-3 text-right">Pendiente</th>
+                            <th class="py-3 px-3 text-right">Por autorizar</th>
+                            <th class="py-3 px-3">Compromiso</th>
+                            <th class="py-3 px-3">Estatus</th>
+                            <th *ngIf="orden.permisos.autorizar" class="py-3 px-3 text-right">Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <ng-container *ngFor="let p of orden.partidas">
+                            <tr data-testid="fila-partida" class="hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors">
+                                <td class="py-3 px-3 align-top">
+                                    <button
+                                        mat-icon-button
+                                        type="button"
+                                        [attr.data-testid]="'toggle-historial-' + p.idOcPartida"
+                                        [attr.aria-label]="'Historial de partida ' + p.numeroPartida"
+                                        (click)="alternarHistorial(p.idOcPartida)"
+                                    >
+                                        <mat-icon>{{ estaExpandida(p.idOcPartida) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                                    </button>
+                                </td>
+                                <td class="py-3 px-3 align-top font-semibold">{{ p.numeroPartida }}</td>
+                                <td class="py-3 px-3 align-top font-mono text-xs font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                    {{ p.codigoProducto }}
+                                </td>
+                                <td class="py-3 px-3 align-top">
+                                    <div class="font-medium text-gray-900 dark:text-gray-100">{{ p.descripcion }}</div>
+                                    <div *ngIf="p.cerrada" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                                        Saldo cerrado ({{ p.saldoCerrado }}): {{ p.cierreMotivo || 'Sin motivo' }}
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3 align-top whitespace-nowrap">{{ p.unidad || '—' }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap">{{ p.cantidadSolicitada }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap">{{ p.cantidadRecibida }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap">{{ p.cantidadDevuelta }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap font-semibold">{{ p.cantidadNeta }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap font-semibold">{{ p.cantidadPendiente }}</td>
+                                <td class="py-3 px-3 align-top text-right whitespace-nowrap">
+                                    <span [ngClass]="p.cantidadPorAutorizar > 0 ? 'font-bold text-purple-700 dark:text-purple-300' : ''">
+                                        {{ p.cantidadPorAutorizar }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 align-top whitespace-nowrap">
+                                    {{ formatearFecha(p.fechaCompromiso) }}
+                                </td>
+                                <td class="py-3 px-3 align-top">
+                                    <span
+                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                        [ngClass]="claseEstatus(p.estatus)"
+                                    >
+                                        {{ etiquetaEstatus(p.estatus) }}
+                                    </span>
+                                </td>
+                                <td *ngIf="orden.permisos.autorizar" class="py-3 px-3 align-top text-right whitespace-nowrap">
+                                    <button
+                                        *ngIf="!p.cerrada && p.cantidadPendiente > 0"
+                                        data-testid="btn-cerrar-saldo"
+                                        mat-stroked-button
+                                        type="button"
+                                    >
+                                        Cerrar saldo
+                                    </button>
+                                    <button
+                                        *ngIf="p.cerrada"
+                                        data-testid="btn-reabrir-saldo"
+                                        mat-stroked-button
+                                        type="button"
+                                    >
+                                        Reabrir saldo
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Historial expandible por partida -->
+                            <tr *ngIf="estaExpandida(p.idOcPartida)" class="bg-gray-50/70 dark:bg-gray-900/30">
+                                <td [attr.colspan]="orden.permisos.autorizar ? 14 : 13" class="px-6 py-4">
+                                    <div [attr.data-testid]="'historial-partida-' + p.idOcPartida" class="space-y-2">
+                                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                            Historial de recepciones · Partida {{ p.numeroPartida }} ({{ p.codigoProducto }})
+                                        </h3>
+
+                                        <ng-container *ngIf="historialDePartida(p.idOcPartida) as historial">
+                                            <p *ngIf="historial.length === 0" class="text-xs text-gray-500 dark:text-gray-400">
+                                                Sin recepciones registradas para esta partida.
+                                            </p>
+
+                                            <div *ngIf="historial.length > 0" class="divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
+                                                <div
+                                                    *ngFor="let item of historial"
+                                                    class="p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                                                    [ngClass]="item.recepcionAnulada ? 'opacity-60 line-through' : ''"
+                                                >
+                                                    <div class="flex flex-wrap items-center gap-2">
+                                                        <span class="font-bold text-gray-900 dark:text-gray-100">
+                                                            Recepción #{{ item.idRecepcion }}
+                                                        </span>
+                                                        <span class="text-gray-500 dark:text-gray-400">
+                                                            {{ item.fechaRecepcionUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                                                        </span>
+                                                        <span class="font-mono text-gray-600 dark:text-gray-300">
+                                                            {{ item.linea.codigoProducto }}
+                                                        </span>
+                                                        <span class="font-semibold text-gray-900 dark:text-gray-100">
+                                                            Cant.: {{ item.linea.cantidadRecibida }}
+                                                        </span>
+                                                        <span
+                                                            class="inline-flex items-center px-2 py-0.5 rounded-full font-medium"
+                                                            [ngClass]="claseEstadoFisico(item.linea.estadoFisico)"
+                                                        >
+                                                            {{ etiquetaEstadoFisico(item.linea.estadoFisico) }}
+                                                        </span>
+                                                        <span
+                                                            class="inline-flex items-center px-2 py-0.5 rounded-full font-medium"
+                                                            [ngClass]="claseEstatusLinea(item.linea.estatus)"
+                                                        >
+                                                            {{ etiquetaEstatusLinea(item.linea.estatus) }}
+                                                        </span>
+                                                        <span
+                                                            *ngIf="item.linea.esExceso"
+                                                            class="inline-flex items-center px-2 py-0.5 rounded-full font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+                                                        >
+                                                            Exceso
+                                                        </span>
+                                                        <span
+                                                            *ngIf="item.recepcionAnulada"
+                                                            class="inline-flex items-center px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
+                                                        >
+                                                            Anulada
+                                                        </span>
+                                                    </div>
+                                                    <div class="text-gray-500 dark:text-gray-400">
+                                                        <span>{{ item.recibioNombre || ('Usuario ' + item.recibioUsuarioId) }}</span>
+                                                        <span *ngIf="item.almacenNombre"> · {{ item.almacenNombre }}</span>
+                                                        <span *ngIf="item.linea.observaciones"> · {{ item.linea.observaciones }}</span>
+                                                        <span *ngIf="item.linea.motivoResolucion"> · Resolución: {{ item.linea.motivoResolucion }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </ng-container>
+                                    </div>
+                                </td>
+                            </tr>
+                        </ng-container>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tarjetas de partidas en móvil -->
+            <div *ngIf="orden.partidas.length > 0" class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+                <article *ngFor="let p of orden.partidas" data-testid="tarjeta-partida" class="p-4 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-mono font-semibold text-gray-500 dark:text-gray-400">
+                                #{{ p.numeroPartida }} · {{ p.codigoProducto }}
+                            </div>
+                            <div class="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
+                                {{ p.descripcion }}
+                            </div>
+                        </div>
+                        <span
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                            [ngClass]="claseEstatus(p.estatus)"
+                        >
+                            {{ etiquetaEstatus(p.estatus) }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-xs text-gray-600 dark:text-gray-300">
+                        <div>
+                            <span class="text-gray-400 block">Solicitada</span>
+                            <span class="font-semibold">{{ p.cantidadSolicitada }} {{ p.unidad || '' }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Neta</span>
+                            <span class="font-semibold">{{ p.cantidadNeta }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Pendiente</span>
+                            <span class="font-semibold">{{ p.cantidadPendiente }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Recibida</span>
+                            <span>{{ p.cantidadRecibida }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Devuelta</span>
+                            <span>{{ p.cantidadDevuelta }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 block">Compromiso</span>
+                            <span>{{ formatearFecha(p.fechaCompromiso) }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button mat-stroked-button type="button" (click)="alternarHistorial(p.idOcPartida)">
+                            <mat-icon>{{ estaExpandida(p.idOcPartida) ? 'expand_less' : 'history' }}</mat-icon>
+                            <span class="ml-1">{{ estaExpandida(p.idOcPartida) ? 'Ocultar historial' : 'Ver historial' }}</span>
+                        </button>
+                    </div>
+
+                    <div
+                        *ngIf="estaExpandida(p.idOcPartida)"
+                        [attr.data-testid]="'historial-partida-movil-' + p.idOcPartida"
+                        class="p-3 rounded-lg bg-gray-50 dark:bg-gray-900/40 space-y-2 text-xs"
+                    >
+                        <ng-container *ngIf="historialDePartida(p.idOcPartida) as historial">
+                            <p *ngIf="historial.length === 0" class="text-gray-500 dark:text-gray-400">
+                                Sin recepciones registradas para esta partida.
+                            </p>
+                            <div
+                                *ngFor="let item of historial"
+                                class="p-2 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-1"
+                            >
+                                <div class="font-semibold text-gray-900 dark:text-gray-100">
+                                    Recepción #{{ item.idRecepcion }} · {{ item.fechaRecepcionUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                                </div>
+                                <div>
+                                    Cant.: {{ item.linea.cantidadRecibida }} · {{ etiquetaEstadoFisico(item.linea.estadoFisico) }} · {{ etiquetaEstatusLinea(item.linea.estatus) }}
+                                </div>
+                                <div *ngIf="item.linea.observaciones" class="text-gray-500 dark:text-gray-400">
+                                    {{ item.linea.observaciones }}
+                                </div>
+                            </div>
+                        </ng-container>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Sección: Recepciones -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                    Recepciones ({{ orden.recepciones.length }})
+                </h2>
+            </div>
+
+            <div *ngIf="orden.recepciones.length === 0" class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                Todavía no hay recepciones registradas para esta orden.
+            </div>
+
+            <div *ngIf="orden.recepciones.length > 0" class="divide-y divide-gray-200 dark:divide-gray-700">
+                <article
+                    *ngFor="let rec of orden.recepciones"
+                    [attr.data-testid]="'recepcion-' + rec.idRecepcion"
+                    class="p-4 sm:p-5 space-y-3"
+                    [ngClass]="rec.anulada ? 'bg-gray-50/70 dark:bg-gray-900/30 opacity-75' : ''"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                    class="font-bold text-gray-900 dark:text-gray-100"
+                                    [ngClass]="rec.anulada ? 'line-through' : ''"
+                                >
+                                    Recepción #{{ rec.idRecepcion }}
+                                </span>
+                                <span
+                                    [attr.data-testid]="'fecha-recepcion-' + rec.idRecepcion"
+                                    class="text-sm text-gray-600 dark:text-gray-300"
+                                >
+                                    {{ rec.fechaRecepcionUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                                </span>
+                                <span
+                                    *ngIf="rec.sinFactura"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
+                                >
+                                    Sin factura
+                                </span>
+                                <span
+                                    *ngIf="rec.anulada"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
+                                >
+                                    Anulada
+                                </span>
+                                <span
+                                    *ngIf="rec.reflejadoContpaq"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+                                >
+                                    Reflejada{{ rec.folioContpaq ? ' · ' + rec.folioContpaq : '' }}
+                                </span>
+                            </div>
+
+                            <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-4 gap-y-1">
+                                <span>Recibió: {{ rec.recibioNombre || ('Usuario ' + rec.recibioUsuarioId) }}</span>
+                                <span>Almacén: {{ rec.almacen?.nombre || 'Sin almacén' }}</span>
+                                <span>Factura/Remisión: {{ rec.facturaReferencia || 'Sin referencia' }}</span>
+                                <span *ngIf="rec.archivosCount > 0">Evidencias: {{ rec.archivosCount }}</span>
+                                <span *ngIf="rec.reflejadoContpaq && rec.fechaReflejadoUtc">
+                                    Reflejado: {{ rec.fechaReflejadoUtc | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                                </span>
+                            </div>
+
+                            <p *ngIf="rec.observaciones" class="text-xs text-gray-600 dark:text-gray-300">
+                                Observaciones: {{ rec.observaciones }}
+                            </p>
+                            <p *ngIf="rec.anulada && rec.anuladaMotivo" class="text-xs text-red-700 dark:text-red-300 font-medium">
+                                Motivo de anulación: {{ rec.anuladaMotivo }}
+                            </p>
+                        </div>
+
+                        <div *ngIf="orden.permisos.autorizar && !rec.anulada" class="shrink-0">
+                            <button
+                                data-testid="btn-anular-recepcion"
+                                mat-stroked-button
+                                color="warn"
+                                type="button"
+                            >
+                                Anular recepción
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Líneas de la recepción -->
+                    <div class="divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <div
+                            *ngFor="let linea of rec.partidas"
+                            class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-gray-900 dark:text-gray-100">
+                                    #{{ linea.numeroPartida }} · {{ linea.codigoProducto }}
+                                </span>
+                                <span class="font-semibold">Cant.: {{ linea.cantidadRecibida }}</span>
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full font-medium"
+                                    [ngClass]="claseEstadoFisico(linea.estadoFisico)"
+                                >
+                                    {{ etiquetaEstadoFisico(linea.estadoFisico) }}
+                                </span>
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full font-medium"
+                                    [ngClass]="claseEstatusLinea(linea.estatus)"
+                                >
+                                    {{ etiquetaEstatusLinea(linea.estatus) }}
+                                </span>
+                                <span
+                                    *ngIf="linea.esExceso"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"
+                                >
+                                    Exceso
+                                </span>
+                                <span *ngIf="linea.observaciones" class="text-gray-500 dark:text-gray-400">
+                                    · {{ linea.observaciones }}
+                                </span>
+                                <span *ngIf="linea.motivoResolucion" class="text-gray-500 dark:text-gray-400">
+                                    · Resolución: {{ linea.motivoResolucion }}
+                                </span>
+                            </div>
+
+                            <div
+                                *ngIf="orden.permisos.autorizar && !rec.anulada && linea.estatus === 'PendienteAutorizacion'"
+                                class="flex items-center gap-2 shrink-0"
+                            >
+                                <button data-testid="btn-autorizar-linea" mat-stroked-button color="primary" type="button">
+                                    Autorizar
+                                </button>
+                                <button data-testid="btn-rechazar-linea" mat-stroked-button color="warn" type="button">
+                                    Rechazar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </ng-container>
+</div>
