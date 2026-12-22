@@ -126,6 +126,50 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
         expect(filtro?.sinCompromiso).toBeUndefined();
     });
 
+    it('Al_abrir_una_alerta_de_recepciones_limpia_texto_y_proveedor_y_conserva_sucursal', async () => {
+        const fixture = await montar();
+        const cmp = fixture.componentInstance;
+        cmp.filtroTexto = 'OC-99';
+        cmp.filtroProveedor = 'Acme';
+        cmp.filtroSucursal = 'Querétaro';
+        servicio.listarOrdenes.calls.reset();
+        servicio.obtenerAlertas.calls.reset();
+
+        ids(fixture, 'alerta-vencidas')[0].click();
+
+        expect(cmp.filtroTexto).toBe('');
+        expect(cmp.filtroProveedor).toBe('');
+        expect(cmp.filtroSucursal).toBe('Querétaro');
+        const filtro = servicio.listarOrdenes.calls.mostRecent().args[0];
+        expect(filtro?.estatus).toBe('Vencida');
+        expect(filtro?.sucursal).toBe('Querétaro');
+        expect(servicio.obtenerAlertas).toHaveBeenCalledOnceWith('Querétaro');
+    });
+
+    it('Abrir_una_alerta_de_recepciones_desde_otra_pestana_regresa_a_recepciones', async () => {
+        const fixture = await montar();
+        ids(fixture, 'tab-devoluciones')[0].click();
+        fixture.detectChanges();
+        expect(hay(fixture, 'app-almacen-devoluciones-lista')).toBeTrue();
+
+        ids(fixture, 'alerta-vencidas')[0].click();
+        fixture.detectChanges();
+
+        expect(hay(fixture, '[data-testid="panel-recepciones"]')).toBeTrue();
+        expect(hay(fixture, 'app-almacen-devoluciones-lista')).toBeFalse();
+        expect(ids(fixture, 'tab-recepciones')[0].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('Limpiar_los_filtros_vuelve_a_pedir_las_alertas_sin_sucursal', async () => {
+        const fixture = await montar();
+        fixture.componentInstance.filtroSucursal = 'Querétaro';
+        servicio.obtenerAlertas.calls.reset();
+
+        fixture.componentInstance.limpiarFiltros();
+
+        expect(servicio.obtenerAlertas).toHaveBeenCalledOnceWith(undefined);
+    });
+
     it('Los_excesos_por_autorizar_son_solo_informativos', async () => {
         const fixture = await montar();
 

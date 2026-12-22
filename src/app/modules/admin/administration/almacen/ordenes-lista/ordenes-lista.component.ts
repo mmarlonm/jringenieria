@@ -151,6 +151,9 @@ export class OrdenesListaComponent implements OnInit {
             case 'sinFechaCompromiso':
             case 'sinFactura':
                 this.tab = 'recepciones';
+                // Las tarjetas cuentan por sucursal: el texto y el proveedor se quitan para que la lista coincida.
+                this.filtroTexto = '';
+                this.filtroProveedor = '';
                 this.filtroEstatus = clave === 'vencidas' ? 'Vencida' : '';
                 this.filtroSinCompromiso = clave === 'sinFechaCompromiso';
                 this.filtroSinFactura = clave === 'sinFactura';
