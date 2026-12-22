@@ -10,6 +10,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
+import { TablaEscritorioDirective, TablaResponsivaComponent, TablaTarjetasDirective } from 'app/shared/components/tabla-responsiva/tabla-responsiva.component';
+import { TarjetaDatoComponent, TarjetaFilaComponent } from 'app/shared/components/tabla-responsiva/tarjeta-fila.component';
 import { DialogoRequisicionComponent } from '../dialogos/dialogo-requisicion.component';
 import { PrioridadSemaforoComponent } from '../prioridad-semaforo/prioridad-semaforo.component';
 import { PRIORIDADES } from '../reclutamiento-prioridad.utils';
@@ -31,7 +33,12 @@ import { PrioridadRequisicion, RequisicionResumen } from '../reclutamiento.types
         MatDialogModule,
         MatMenuModule,
         MatTooltipModule,
-        PrioridadSemaforoComponent
+        PrioridadSemaforoComponent,
+        TablaResponsivaComponent,
+        TablaEscritorioDirective,
+        TablaTarjetasDirective,
+        TarjetaFilaComponent,
+        TarjetaDatoComponent
     ],
     templateUrl: './reclutamiento-lista.component.html'
 })

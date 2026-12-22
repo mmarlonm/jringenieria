@@ -57,7 +57,7 @@
     </div>
 
     <!-- Requisitions List / Table -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden max-sm:!bg-transparent max-sm:!border-0 max-sm:!shadow-none max-sm:!overflow-visible">
         <div *ngIf="cargando" class="p-8 text-center text-gray-500">
             Cargando requisiciones...
         </div>
@@ -68,7 +68,9 @@
             <p class="text-sm text-gray-400">Crea una nueva requisición para iniciar el proceso de selección.</p>
         </div>
 
-        <div *ngIf="!cargando && requisiciones.length > 0" class="overflow-x-auto">
+        <app-tabla-responsiva *ngIf="!cargando && requisiciones.length > 0">
+        <ng-template appTablaEscritorio>
+        <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                 <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
                     <tr>
@@ -149,6 +151,47 @@
                 </tbody>
             </table>
         </div>
+        </ng-template>
+
+        <!-- En el celular cada vacante es una tarjeta -->
+        <ng-template appTablaTarjetas>
+            <app-tarjeta-fila *ngFor="let req of requisiciones">
+                <a tarjeta-titulo [routerLink]="['/rrhh/reclutamiento', req.requisicionId]" class="text-primary hover:underline">{{ req.puesto }}</a>
+                <span tarjeta-insignia class="px-2.5 py-1 rounded-full text-xs font-semibold" [ngClass]="estatusClase(req.estatus)">{{ req.estatus }}</span>
+                <span tarjeta-subtitulo>{{ req.folio }} • {{ req.tipo }}</span>
+
+                <app-tarjeta-dato etiqueta="Prioridad">
+                    <app-prioridad-semaforo [prioridad]="req.prioridad"
+                                            [estatus]="req.estatus"
+                                            (cambiar)="cambiarPrioridad(req, $event)"></app-prioridad-semaforo>
+                </app-tarjeta-dato>
+                <app-tarjeta-dato etiqueta="Días en proceso">
+                    <span class="px-2 py-0.5 rounded text-xs font-bold"
+                          [ngClass]="req.diasEnProceso > 30 ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-700'">{{ req.diasEnProceso }} d</span>
+                </app-tarjeta-dato>
+                <app-tarjeta-dato etiqueta="Plazas">{{ req.plazasCubiertas }} / {{ req.numeroPlazas }}</app-tarjeta-dato>
+                <app-tarjeta-dato etiqueta="Candidatos">
+                    <span class="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full font-bold text-xs bg-blue-50 text-blue-700 border border-blue-200">{{ req.totalCandidatos }}</span>
+                </app-tarjeta-dato>
+                <app-tarjeta-dato etiqueta="Área / Sucursal" completo>{{ req.areaOSolicitante }} · {{ req.sucursalNombre || 'Sin sucursal' }}</app-tarjeta-dato>
+                <app-tarjeta-dato etiqueta="Aprobaciones" completo>
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                        <span class="px-1.5 py-0.5 rounded font-medium"
+                              [ngClass]="req.aprobacionAdminGeneral ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'">AG</span>
+                        <span class="px-1.5 py-0.5 rounded font-medium"
+                              [ngClass]="req.aprobacionDireccion ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'">DIR</span>
+                        <span class="px-1.5 py-0.5 rounded font-medium"
+                              [ngClass]="req.validacionRrhh ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-400'">RH</span>
+                    </div>
+                </app-tarjeta-dato>
+
+                <a tarjeta-acciones mat-flat-button color="primary" [routerLink]="['/rrhh/reclutamiento', req.requisicionId]">
+                    <span>Ver vacante</span>
+                    <mat-icon svgIcon="heroicons_mini:arrow-right"></mat-icon>
+                </a>
+            </app-tarjeta-fila>
+        </ng-template>
+        </app-tabla-responsiva>
     </div>
 </div>
 

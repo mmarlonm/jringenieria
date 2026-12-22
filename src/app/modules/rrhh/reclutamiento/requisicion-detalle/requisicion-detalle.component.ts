@@ -7,6 +7,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChatIaService } from 'app/core/services/chat-ia.service';
+import { TablaEscritorioDirective, TablaResponsivaComponent, TablaTarjetasDirective } from 'app/shared/components/tabla-responsiva/tabla-responsiva.component';
+import { TarjetaDatoComponent, TarjetaFilaComponent } from 'app/shared/components/tabla-responsiva/tarjeta-fila.component';
 import { DialogoCandidatoFichaComponent } from '../dialogos/dialogo-candidato-ficha.component';
 import { DialogoCandidatoComponent } from '../dialogos/dialogo-candidato.component';
 import { DialogoDescarteComponent } from '../dialogos/dialogo-descarte.component';
@@ -29,7 +31,12 @@ import { Candidato, PrioridadRequisicion, RequisicionDetalle } from '../reclutam
         MatDialogModule,
         MatMenuModule,
         MatTooltipModule,
-        PrioridadSemaforoComponent
+        PrioridadSemaforoComponent,
+        TablaResponsivaComponent,
+        TablaEscritorioDirective,
+        TablaTarjetasDirective,
+        TarjetaFilaComponent,
+        TarjetaDatoComponent
     ],
     templateUrl: './requisicion-detalle.component.html'
 })

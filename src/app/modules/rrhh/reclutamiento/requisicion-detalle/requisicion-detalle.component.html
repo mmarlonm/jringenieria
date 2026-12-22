@@ -31,7 +31,7 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2" data-testid="acciones-encabezado">
                 <button mat-stroked-button (click)="abrirEditarRequisicion()">
                     <mat-icon svgIcon="heroicons_outline:pencil-square"></mat-icon>
                     <span class="ml-1">Editar</span>
@@ -120,8 +120,8 @@
 
     <!-- Candidates Section / Ranking -->
     <div class="mt-8 flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-            <div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="cabecera-candidatos">
+            <div class="min-w-0">
                 <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                     <mat-icon class="text-primary" svgIcon="heroicons_outline:trophy"></mat-icon>
                     Ranking de Candidatos
@@ -131,7 +131,7 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2" data-testid="acciones-candidatos">
                 <button mat-stroked-button color="primary"
                         (click)="analizarElegiblesIa()"
                         [disabled]="analizandoElegibles || requisicion.candidatos.length === 0"
@@ -163,14 +163,16 @@
         </div>
 
         <!-- Table / Cards of Candidates -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden max-sm:!bg-transparent max-sm:!border-0 max-sm:!shadow-none max-sm:!overflow-visible">
             <div *ngIf="requisicion.candidatos.length === 0" class="p-12 text-center text-gray-500">
                 <mat-icon class="icon-size-12 text-gray-400 mb-2" svgIcon="heroicons_outline:user-group"></mat-icon>
                 <p class="text-base font-semibold">No hay candidatos postulados</p>
                 <p class="text-sm text-gray-400">Registra candidatos para evaluar entrevistas y pruebas psicométricas / prácticas.</p>
             </div>
 
-            <div *ngIf="requisicion.candidatos.length > 0" class="overflow-x-auto">
+            <app-tabla-responsiva *ngIf="requisicion.candidatos.length > 0">
+            <ng-template appTablaEscritorio>
+            <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                     <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
                         <tr>
@@ -284,6 +286,55 @@
                     Ningún candidato coincide con este filtro.
                 </div>
             </div>
+            </ng-template>
+
+            <!-- En el celular cada candidato es una tarjeta -->
+            <ng-template appTablaTarjetas>
+                <app-tarjeta-fila *ngFor="let c of candidatosVisibles">
+                    <button tarjeta-titulo type="button" class="text-left font-bold" (click)="abrirFichaCandidato(c)">#{{ posicionRanking(c) }} {{ c.nombre }}</button>
+                    <span tarjeta-insignia class="px-2.5 py-0.5 rounded-full text-xs font-semibold" [ngClass]="candidatoEstatusClase(c.estatus)">{{ c.estatus }}</span>
+                    <span tarjeta-subtitulo>{{ c.fuente }} • 1er contacto: {{ c.fechaPrimerContacto | date:'dd/MM/yyyy' }}<span *ngIf="c.telefono"> • {{ c.telefono }}</span></span>
+
+                    <app-tarjeta-dato etiqueta="Calificación (1-5)">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-black text-sm"
+                              [ngClass]="c.calificacionGeneral ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-400'">{{ c.calificacionGeneral !== null && c.calificacionGeneral !== undefined ? c.calificacionGeneral.toFixed(1) : '-' }} / 5.0</span>
+                        <span *ngIf="c.calificacionIncompleta" class="block text-[10px] text-amber-600 font-semibold mt-0.5">Incompleta</span>
+                    </app-tarjeta-dato>
+                    <app-tarjeta-dato etiqueta="Preselección IA">
+                        <span *ngIf="c.puntajeIa !== null && c.puntajeIa !== undefined"
+                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                              [matTooltip]="c.preseleccionIa?.justificacion || 'Evaluación de preselección IA completada'">
+                            <mat-icon class="icon-size-3.5 text-indigo-500" svgIcon="heroicons_mini:sparkles"></mat-icon>{{ c.puntajeIa.toFixed(1) }} / 5.0</span>
+                        <span *ngIf="c.puntajeIa === null || c.puntajeIa === undefined" class="text-xs text-gray-400 italic">Sin análisis</span>
+                    </app-tarjeta-dato>
+                    <app-tarjeta-dato etiqueta="Desglose" completo>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium">
+                                Ent: <strong>{{ c.promedioEntrevistas !== null && c.promedioEntrevistas !== undefined ? c.promedioEntrevistas.toFixed(1) : '-' }}</strong>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium">
+                                Psico: <strong>{{ c.promedioPsicometrica !== null && c.promedioPsicometrica !== undefined ? c.promedioPsicometrica.toFixed(1) : '-' }}</strong>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-medium">
+                                Prác: <strong>{{ c.promedioPractica !== null && c.promedioPractica !== undefined ? c.promedioPractica.toFixed(1) : '-' }}</strong>
+                            </span>
+                        </div>
+                    </app-tarjeta-dato>
+                    <app-tarjeta-dato etiqueta="Privacidad">
+                        <span *ngIf="c.avisoPrivacidadAceptado" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800">Sí</span>
+                        <span *ngIf="!c.avisoPrivacidadAceptado" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-800">No</span>
+                    </app-tarjeta-dato>
+
+                    <button tarjeta-acciones mat-stroked-button type="button" (click)="abrirFichaCandidato(c)">Ver ficha</button>
+                    <button tarjeta-acciones mat-stroked-button type="button" (click)="abrirEntrevista(c, $event)" [disabled]="!c.avisoPrivacidadAceptado">Registrar entrevista</button>
+                    <button tarjeta-acciones mat-stroked-button type="button" (click)="abrirEvaluacion(c, 'Psicometrica', $event)" [disabled]="!c.avisoPrivacidadAceptado">Registrar evaluación</button>
+                    <button tarjeta-acciones mat-stroked-button type="button" color="warn" *ngIf="c.estatus !== 'Descartado'" (click)="abrirDescarte(c, $event)">Descartar</button>
+                </app-tarjeta-fila>
+                <div *ngIf="candidatosVisibles.length === 0" class="p-8 text-center text-sm text-gray-500">
+                    Ningún candidato coincide con este filtro.
+                </div>
+            </ng-template>
+            </app-tabla-responsiva>
         </div>
     </div>
 </div>
