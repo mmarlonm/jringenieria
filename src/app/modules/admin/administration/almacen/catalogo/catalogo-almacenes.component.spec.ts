@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { AlmacenDialogComponent, AlmacenDialogData, AlmacenDialogResult } from '../almacen-dialog/almacen-dialog.component';
 import { AlmacenService } from '../almacen.service';
 import { Almacen, AlmacenPermisos } from '../almacen.types';
@@ -151,6 +151,20 @@ describe('CatalogoAlmacenesComponent (G5)', () => {
         expect(ids(fixture, 'aviso-catalogo')[0].textContent).toContain('Se agregó el almacén «X».');
     });
 
+    it('Un_404_al_editar_muestra_el_mensaje_en_errorAccion_y_recarga', async () => {
+        const { fixture } = await montar();
+        const resultado: AlmacenDialogResult = { almacen: null, mensaje: 'El almacén ya no existe.' };
+        espiarDialogo(fixture, resultado);
+        servicio.catalogoAlmacenes.calls.reset();
+
+        ids(fixture, 'btn-editar-almacen')[0].click();
+        fixture.detectChanges();
+
+        expect(servicio.catalogoAlmacenes).toHaveBeenCalledOnceWith(false);
+        expect(ids(fixture, 'error-catalogo')[0].textContent).toContain('El almacén ya no existe.');
+        expect(ids(fixture, 'aviso-catalogo').length).toBe(0);
+    });
+
     it('Editar_abre_el_dialogo_con_ese_almacen', async () => {
         const { fixture } = await montar();
         const abrir = espiarDialogo(fixture, undefined);
@@ -225,6 +239,30 @@ describe('CatalogoAlmacenesComponent (G5)', () => {
         fixture.detectChanges();
 
         expect(ids(fixture, 'error-catalogo')[0].textContent).toContain('Ya existe un almacén activo con ese código.');
+    });
+
+    it('Un_404_al_cambiar_el_estado_muestra_el_mensaje_y_recarga', async () => {
+        const { fixture } = await montar();
+        servicio.actualizarAlmacen.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'El almacén ya no existe.' } }))
+        );
+        servicio.catalogoAlmacenes.calls.reset();
+
+        ids(fixture, 'btn-activar-almacen')[0].click();
+        fixture.detectChanges();
+
+        expect(servicio.catalogoAlmacenes).toHaveBeenCalledOnceWith(false);
+        expect(ids(fixture, 'error-catalogo')[0].textContent).toContain('El almacén ya no existe.');
+    });
+
+    it('Mientras_se_cambia_el_estado_un_segundo_clic_no_manda_otra_peticion', async () => {
+        const { fixture } = await montar();
+        servicio.actualizarAlmacen.and.returnValue(new Subject<Almacen>());
+
+        ids(fixture, 'btn-activar-almacen')[0].click();
+        ids(fixture, 'btn-activar-almacen')[0].click();
+
+        expect(servicio.actualizarAlmacen).toHaveBeenCalledTimes(1);
     });
 
     it('Los_botones_llevan_la_clase_de_48_px', async () => {

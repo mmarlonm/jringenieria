@@ -152,8 +152,14 @@ export class CatalogoAlmacenesComponent implements OnInit {
             if (!resultado) {
                 return;
             }
-            this.errorAccion = null;
-            this.avisoMensaje = resultado.mensaje;
+            if (resultado.almacen === null) {
+                // El almacén desapareció (404): no es un éxito, se avisa como error y se recarga.
+                this.avisoMensaje = null;
+                this.errorAccion = resultado.mensaje;
+            } else {
+                this.errorAccion = null;
+                this.avisoMensaje = resultado.mensaje;
+            }
             this.cargar();
         });
     }
