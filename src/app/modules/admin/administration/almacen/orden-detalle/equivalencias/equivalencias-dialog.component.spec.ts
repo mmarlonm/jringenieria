@@ -158,6 +158,18 @@ describe('EquivalenciasDialogComponent (G4)', () => {
         expect(todos(fixture, 'btn-borrar-equivalencia').length).toBe(0);
     });
 
+    it('Sin_permiso_pedir_o_confirmar_el_borrado_no_hace_nada_aunque_se_invoque_directo', async () => {
+        const fixture = await montar(false);
+        const dialogo = fixture.componentInstance;
+
+        dialogo.pedirBorrado(eq(1));
+        dialogo.confirmarBorrado(eq(1));
+
+        expect(dialogo.confirmandoId).toBeNull();
+        expect(dialogo.borrandoId).toBeNull();
+        expect(servicio.borrarEquivalencia).not.toHaveBeenCalled();
+    });
+
     it('Borrar_pide_confirmacion_y_no_llama_al_API_todavia', async () => {
         const fixture = await montar(true);
 

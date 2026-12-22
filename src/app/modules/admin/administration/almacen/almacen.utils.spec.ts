@@ -89,10 +89,10 @@ describe('almacen.utils', () => {
         });
 
         it('los_colores_son_gris_ambar_verde_y_rojo', () => {
-            expect(claseEstatusFacturacion('SinFacturar')).toContain('slate');
-            expect(claseEstatusFacturacion('Parcial')).toContain('amber');
-            expect(claseEstatusFacturacion('Facturada')).toContain('emerald');
-            expect(claseEstatusFacturacion('Excedida')).toContain('red');
+            expect(claseEstatusFacturacion('SinFacturar')).toContain('bg-slate-200');
+            expect(claseEstatusFacturacion('Parcial')).toContain('bg-amber-100');
+            expect(claseEstatusFacturacion('Facturada')).toContain('bg-emerald-100');
+            expect(claseEstatusFacturacion('Excedida')).toContain('bg-red-100');
         });
     });
 
