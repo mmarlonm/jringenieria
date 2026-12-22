@@ -5,7 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OrdenResumen, PaginaAlmacen } from '../almacen.types';
+import { Almacen, OrdenResumen, PaginaAlmacen } from '../almacen.types';
 import { OrdenesListaComponent } from './ordenes-lista.component';
 
 function ordenResumen(parcial: Partial<OrdenResumen> = {}): OrdenResumen {
@@ -41,13 +41,20 @@ describe('OrdenesListaComponent', () => {
 
     async function montar(
         respuesta: PaginaAlmacen<OrdenResumen> = pagina([]),
-        error?: HttpErrorResponse
+        error?: HttpErrorResponse,
+        almacenes: Almacen[] = [],
+        errorCatalogo?: HttpErrorResponse
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
-        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes']);
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes']);
         if (error) {
             servicio.listarOrdenes.and.returnValue(throwError(() => error));
         } else {
             servicio.listarOrdenes.and.returnValue(of(respuesta));
+        }
+        if (errorCatalogo) {
+            servicio.catalogoAlmacenes.and.returnValue(throwError(() => errorCatalogo));
+        } else {
+            servicio.catalogoAlmacenes.and.returnValue(of(almacenes));
         }
 
         await TestBed.configureTestingModule({
@@ -228,5 +235,37 @@ describe('OrdenesListaComponent', () => {
         const filaTexto = fixture.nativeElement.querySelector('tbody tr')?.textContent ?? '';
         expect(filaTexto).toContain('01/12/2026');
         expect(filaTexto).toContain('28/12/2026');
+    });
+
+    it('El_filtro_de_sucursal_ofrece_las_sucursales_conocidas', async () => {
+        const almacenes: Almacen[] = [
+            { idAlmacen: 3, codigoContpaq: 3, nombre: 'El Carmen', sucursal: 'Querétaro', activo: true },
+            { idAlmacen: 6, codigoContpaq: 6, nombre: 'Puebla', sucursal: 'Puebla', activo: true },
+            { idAlmacen: 2, codigoContpaq: 2, nombre: 'Santa Julia', sucursal: null, activo: true }
+        ];
+        const items = [
+            ordenResumen({ idSolicitud: 1, folioOC: 'OC-1', sucursal: 'querétaro' }),
+            ordenResumen({ idSolicitud: 2, folioOC: 'OC-2', sucursal: 'Hidalgo' })
+        ];
+        const fixture = await montar(pagina(items), undefined, almacenes);
+
+        expect(servicio.catalogoAlmacenes).toHaveBeenCalledWith(true);
+        const selectSucursal = fixture.nativeElement.querySelector('[data-testid="filtro-sucursal"]');
+        expect(selectSucursal).not.toBeNull();
+        expect(selectSucursal.tagName.toLowerCase()).toBe('mat-select');
+        expect(fixture.componentInstance.opcionesSucursal).toEqual(['Hidalgo', 'Puebla', 'Querétaro']);
+    });
+
+    it('Si_el_catalogo_falla_la_lista_sigue_funcionando_con_las_sucursales_cargadas', async () => {
+        const errCatalogo = new HttpErrorResponse({ status: 500, error: { mensaje: 'Fallo catálogo' } });
+        const items = [
+            ordenResumen({ idSolicitud: 1, folioOC: 'OC-1', sucursal: 'Querétaro' }),
+            ordenResumen({ idSolicitud: 2, folioOC: 'OC-2', sucursal: 'Puebla' })
+        ];
+        const fixture = await montar(pagina(items), undefined, [], errCatalogo);
+
+        expect(fixture.componentInstance.errorMensaje).toBeNull();
+        expect(fixture.componentInstance.ordenes.length).toBe(2);
+        expect(fixture.componentInstance.opcionesSucursal).toEqual(['Puebla', 'Querétaro']);
     });
 });

@@ -24,6 +24,29 @@ export function claseEstatusEntrega(estatus: EstatusEntrega | null): string {
     return estatus ? CLASES_ESTATUS[estatus] : CLASE_SIN_ABRIR;
 }
 
+/** Formatea una fecha calendario yyyy-MM-dd a dd/MM/yyyy sin pasar por Date (inmune a zona horaria). */
+export function formatearFechaCalendario(valor: string | null | undefined): string {
+    if (!valor) {
+        return '—';
+    }
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
+    if (!match) {
+        return '—';
+    }
+    const anio = Number(match[1]);
+    const mes = Number(match[2]);
+    const dia = Number(match[3]);
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) {
+        return '—';
+    }
+    const bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+    const diasPorMes = [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (dia > diasPorMes[mes - 1]) {
+        return '—';
+    }
+    return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 /** Extrae el `mensaje` del contrato de errores del API o devuelve un texto seguro en español. */
 export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error al consultar Almacén.'): string {
     const e = err as { status?: number; error?: { mensaje?: unknown } | null } | null | undefined;

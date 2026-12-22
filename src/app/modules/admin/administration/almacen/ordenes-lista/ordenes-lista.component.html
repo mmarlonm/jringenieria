@@ -37,12 +37,16 @@
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>Sucursal</mat-label>
-                <input
-                    matInput
+                <mat-select
+                    data-testid="filtro-sucursal"
                     [(ngModel)]="filtroSucursal"
-                    (keyup.enter)="aplicarFiltros()"
-                    placeholder="Sucursal de la solicitud"
-                />
+                    (selectionChange)="aplicarFiltros()"
+                >
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option *ngFor="let suc of opcionesSucursal" [value]="suc">
+                        {{ suc }}
+                    </mat-option>
+                </mat-select>
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
@@ -66,12 +70,12 @@
                 </mat-checkbox>
             </div>
 
-            <div class="flex flex-wrap items-start gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <button
                     mat-flat-button
                     color="primary"
                     type="button"
-                    class="!h-14 !min-h-[3.5rem] !max-h-[3.5rem] px-5"
+                    class="px-5"
                     (click)="aplicarFiltros()"
                 >
                     <mat-icon>search</mat-icon>
@@ -80,7 +84,7 @@
                 <button
                     mat-stroked-button
                     type="button"
-                    class="!h-14 !min-h-[3.5rem] !max-h-[3.5rem] px-5"
+                    class="px-5"
                     (click)="limpiarFiltros()"
                 >
                     <mat-icon>filter_alt_off</mat-icon>
@@ -111,7 +115,7 @@
             <button
                 mat-stroked-button
                 type="button"
-                class="!h-12 !min-h-[3rem] shrink-0"
+                class="shrink-0"
                 (click)="cargar()"
             >
                 Reintentar
@@ -172,7 +176,7 @@
                             {{ orden.sucursal || '—' }}
                         </td>
                         <td class="py-3 px-4 align-top whitespace-nowrap">
-                            {{ orden.fechaEmisionOc | date:'dd/MM/yyyy':'UTC' }}
+                            {{ formatearFecha(orden.fechaEmisionOc) }}
                         </td>
                         <td class="py-3 px-4 align-top text-center whitespace-nowrap">
                             <span *ngIf="orden.partidasCopiadas; else sinPartidasTabla" class="font-semibold">
@@ -184,7 +188,7 @@
                         </td>
                         <td class="py-3 px-4 align-top whitespace-nowrap">
                             <span *ngIf="orden.fechaCompromisoMasProxima; else sinCompromisoTabla">
-                                {{ orden.fechaCompromisoMasProxima | date:'dd/MM/yyyy':'UTC' }}
+                                {{ formatearFecha(orden.fechaCompromisoMasProxima) }}
                             </span>
                             <ng-template #sinCompromisoTabla>
                                 <span class="text-gray-400">—</span>
@@ -261,7 +265,7 @@
                     </div>
                     <div>
                         <span class="text-gray-400 block">Emisión</span>
-                        <span>{{ orden.fechaEmisionOc | date:'dd/MM/yyyy':'UTC' }}</span>
+                        <span>{{ formatearFecha(orden.fechaEmisionOc) }}</span>
                     </div>
                     <div>
                         <span class="text-gray-400 block">Pendientes / Total</span>
@@ -273,7 +277,7 @@
                     <div>
                         <span class="text-gray-400 block">Compromiso próximo</span>
                         <span *ngIf="orden.fechaCompromisoMasProxima; else sinCompromisoMovil">
-                            {{ orden.fechaCompromisoMasProxima | date:'dd/MM/yyyy':'UTC' }}
+                            {{ formatearFecha(orden.fechaCompromisoMasProxima) }}
                         </span>
                         <ng-template #sinCompromisoMovil>—</ng-template>
                     </div>

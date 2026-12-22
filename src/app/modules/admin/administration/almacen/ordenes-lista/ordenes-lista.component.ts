@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
 import { FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from '../almacen.types';
-import { claseEstatusEntrega, etiquetaEstatusEntrega, mensajeErrorAlmacen } from '../almacen.utils';
+import { claseEstatusEntrega, etiquetaEstatusEntrega, formatearFechaCalendario, mensajeErrorAlmacen } from '../almacen.utils';
 
 interface OpcionEstatus {
     valor: FiltroEstatusOrden;
@@ -51,12 +51,15 @@ export class OrdenesListaComponent implements OnInit {
     private readonly _router = inject(Router);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
+    private readonly _sucursalesConocidas = new Map<string, string>();
 
     readonly opcionesEstatus = OPCIONES_ESTATUS;
     readonly pageSizeOptions = [10, 25, 50, 100];
     readonly etiquetaEstatus = etiquetaEstatusEntrega;
     readonly claseEstatus = claseEstatusEntrega;
+    readonly formatearFecha = formatearFechaCalendario;
 
+    opcionesSucursal: string[] = [];
     ordenes: OrdenResumen[] = [];
     total = 0;
     pagina = 1;
@@ -72,6 +75,7 @@ export class OrdenesListaComponent implements OnInit {
     filtroSinFactura = false;
 
     ngOnInit(): void {
+        this._cargarSucursalesCatalogo();
         this.cargar();
     }
 
@@ -100,6 +104,7 @@ export class OrdenesListaComponent implements OnInit {
                     this.total = res.total;
                     this.pagina = res.pagina;
                     this.tam = res.tam;
+                    this._registrarSucursales(res.items.map((o) => o.sucursal));
                     this.cargando = false;
                 },
                 error: (err) => {
@@ -135,5 +140,39 @@ export class OrdenesListaComponent implements OnInit {
 
     abrirOrden(orden: OrdenResumen): void {
         void this._router.navigate(['/administration/almacen/orden', orden.idSolicitud]);
+    }
+
+    private _cargarSucursalesCatalogo(): void {
+        this._service
+            .catalogoAlmacenes(true)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (almacenes) => {
+                    this._registrarSucursales(almacenes.map((a) => a.sucursal));
+                },
+                error: () => {
+                    // Si el catálogo falla, no bloquear la lista; se usan las sucursales de las OC cargadas.
+                }
+            });
+    }
+
+    private _registrarSucursales(valores: ReadonlyArray<string | null | undefined>): void {
+        let cambio = false;
+        for (const raw of valores) {
+            const limpia = raw?.trim();
+            if (!limpia) {
+                continue;
+            }
+            const clave = limpia.toLocaleLowerCase('es-MX');
+            if (!this._sucursalesConocidas.has(clave)) {
+                this._sucursalesConocidas.set(clave, limpia);
+                cambio = true;
+            }
+        }
+        if (cambio) {
+            this.opcionesSucursal = Array.from(this._sucursalesConocidas.values()).sort((a, b) =>
+                a.localeCompare(b, 'es', { sensitivity: 'base' })
+            );
+        }
     }
 }
