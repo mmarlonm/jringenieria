@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
 import { BackOrderFila, ResultadoBackOrders } from '../almacen.types';
@@ -48,7 +48,8 @@ describe('BackOrdersComponent (G4)', () => {
 
     async function montar(
         inicial: ResultadoBackOrders | HttpErrorResponse = resultado(2),
-        catalogoFalla = false
+        catalogoFalla = false,
+        query: Record<string, string> = {}
     ): Promise<{
         fixture: ComponentFixture<BackOrdersComponent>;
         cmp: BackOrdersComponent;
@@ -65,6 +66,7 @@ describe('BackOrdersComponent (G4)', () => {
             imports: [BackOrdersComponent, NoopAnimationsModule],
             providers: [
                 provideRouter([]),
+                { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
                 { provide: AlmacenService, useValue: servicio },
                 { provide: BackOrdersExcelService, useValue: excel }
             ]
@@ -188,12 +190,103 @@ describe('BackOrdersComponent (G4)', () => {
         expect((ids(fixture, 'btn-exportar-bo')[0] as HTMLButtonElement).disabled).toBeTrue();
     });
 
-    it('Los_tres_campos_de_facturacion_se_muestran_como_guion', async () => {
+    it('Sin_datos_de_facturacion_las_tres_celdas_muestran_guion', async () => {
         const { fixture } = await montar(resultado(1));
 
         const celdas = ids(fixture, 'celda-facturacion-bo');
         expect(celdas.length).toBe(3);
         celdas.forEach((c) => expect((c.textContent ?? '').trim()).toBe('—'));
+    });
+
+    it('Con_datos_de_facturacion_muestra_facturada_pendiente_y_folio', async () => {
+        const { fixture } = await montar(
+            resultado(1, { cantidadFacturada: 4, cantidadPendienteFacturar: 6.5, folioFactura: 'A-1042, B-77' })
+        );
+
+        const celdas = ids(fixture, 'celda-facturacion-bo').map((c) => (c.textContent ?? '').trim());
+        expect(celdas).toEqual(['4', '6.5', 'A-1042, B-77']);
+    });
+
+    it('Una_partida_con_cero_facturado_muestra_0_y_no_guion', async () => {
+        const { fixture } = await montar(resultado(1, { cantidadFacturada: 0, cantidadPendienteFacturar: 10, folioFactura: null }));
+
+        const celdas = ids(fixture, 'celda-facturacion-bo').map((c) => (c.textContent ?? '').trim());
+        expect(celdas).toEqual(['0', '10', '—']);
+    });
+
+    it('La_tarjeta_del_celular_muestra_la_facturacion', async () => {
+        const { fixture } = await montar(
+            resultado(1, { cantidadFacturada: 4, cantidadPendienteFacturar: 6, folioFactura: 'A-1042' })
+        );
+
+        const t = (ids(fixture, 'facturacion-movil-bo')[0].textContent ?? '').replace(/\s+/g, ' ');
+        expect(t).toContain('4');
+        expect(t).toContain('6');
+        expect(t).toContain('A-1042');
+        expect(ids(fixture, 'facturacion-movil-bo')[0].textContent).not.toBe('—');
+    });
+
+    it('Sin_datos_de_facturacion_la_tarjeta_del_celular_muestra_guion', async () => {
+        const { fixture } = await montar(resultado(1));
+
+        expect((ids(fixture, 'facturacion-movil-bo')[0].textContent ?? '').trim()).toBe('—');
+    });
+
+    it('El_filtro_de_facturacion_se_manda_al_servicio_y_Limpiar_lo_quita', async () => {
+        const { cmp } = await montar(resultado(1));
+        servicio.listarBackOrders.calls.reset();
+
+        cmp.filtroFacturacion = 'FacturadoSinRecibir';
+        cmp.aplicarFiltros();
+        expect(servicio.listarBackOrders).toHaveBeenCalledOnceWith({ incluirCompletas: false, facturacion: 'FacturadoSinRecibir' });
+
+        servicio.listarBackOrders.calls.reset();
+        cmp.limpiarFiltros();
+        expect(cmp.filtroFacturacion).toBe('');
+        expect(servicio.listarBackOrders).toHaveBeenCalledOnceWith({ incluirCompletas: false });
+    });
+
+    it('El_selector_de_facturacion_ofrece_las_dos_alertas', async () => {
+        const { fixture, cmp } = await montar(resultado(1));
+
+        expect(ids(fixture, 'filtro-facturacion-bo').length).toBe(1);
+        expect(cmp.opcionesFacturacion.map((o) => o.valor)).toEqual(['RecibidoSinFacturar', 'FacturadoSinRecibir']);
+        expect(cmp.opcionesFacturacion.map((o) => o.etiqueta)).toEqual(['Recibido sin facturar', 'Facturado sin recibir']);
+    });
+
+    it('Con_el_filtro_de_facturacion_la_casilla_de_completas_se_deshabilita_y_se_explica', async () => {
+        const { fixture, cmp } = await montar(resultado(1));
+        const casilla = () => ids(fixture, 'filtro-completas-bo')[0].querySelector('input') as HTMLInputElement;
+
+        expect(casilla().disabled).toBeFalse();
+        expect(ids(fixture, 'hint-facturacion-bo').length).toBe(0);
+
+        cmp.filtroFacturacion = 'RecibidoSinFacturar';
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(casilla().disabled).toBeTrue();
+        expect((ids(fixture, 'hint-facturacion-bo')[0].textContent ?? '')).toContain('incluidas las completas');
+    });
+
+    it('Si_llega_desde_una_tarjeta_de_alertas_consulta_con_su_filtro_y_su_sucursal', async () => {
+        const { cmp } = await montar(resultado(1), false, { facturacion: 'RecibidoSinFacturar', sucursal: 'Querétaro' });
+
+        expect(cmp.filtroFacturacion).toBe('RecibidoSinFacturar');
+        expect(cmp.filtroSucursal).toBe('Querétaro');
+        expect(servicio.listarBackOrders).toHaveBeenCalledOnceWith({
+            sucursal: 'Querétaro',
+            incluirCompletas: false,
+            facturacion: 'RecibidoSinFacturar'
+        });
+    });
+
+    it('Un_filtro_de_facturacion_desconocido_en_la_URL_se_ignora', async () => {
+        const { cmp } = await montar(resultado(1), false, { facturacion: 'Cualquier<script>' });
+
+        expect(cmp.filtroFacturacion).toBe('');
+        expect(servicio.listarBackOrders).toHaveBeenCalledOnceWith({ incluirCompletas: false });
     });
 
     it('Marca_las_partidas_sin_factura_y_muestra_lo_devuelto', async () => {
