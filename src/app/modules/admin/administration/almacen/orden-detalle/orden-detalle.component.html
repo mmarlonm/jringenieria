@@ -31,10 +31,16 @@
         </button>
     </section>
 
-    <!-- Aviso informativo -->
+    <!-- Aviso informativo / conflicto -->
     <section
         *ngIf="!cargando && avisoMensaje"
-        class="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-3"
+        data-testid="aviso-orden"
+        class="p-4 rounded-xl border flex items-center justify-between gap-3"
+        [ngClass]="
+            avisoTipo === 'alerta'
+                ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200'
+                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200'
+        "
         role="status"
     >
         <span class="text-sm font-medium break-words">{{ avisoMensaje }}</span>
@@ -86,6 +92,7 @@
                         mat-flat-button
                         color="primary"
                         type="button"
+                        (click)="abrirRegistrarRecepcion()"
                     >
                         <mat-icon>add_box</mat-icon>
                         <span class="ml-1">Registrar recepción</span>

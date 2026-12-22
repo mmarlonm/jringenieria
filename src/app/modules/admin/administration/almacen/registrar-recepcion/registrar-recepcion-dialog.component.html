@@ -1,0 +1,201 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <div class="min-w-0">
+        <h2 mat-dialog-title class="!m-0 !p-0 text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+            Registrar recepción · {{ orden.folioOC }}
+        </h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+            {{ orden.proveedor || 'Sin proveedor' }}
+        </p>
+    </div>
+    <button
+        mat-icon-button
+        type="button"
+        aria-label="Cerrar"
+        [disabled]="enviando"
+        (click)="cancelar()"
+    >
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="dialogo-alto !pt-4 space-y-5">
+    <!-- Error de validación o del API -->
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-recepcion"
+        class="p-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2.5 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <!-- Datos generales de la recepción -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Almacén destino (opcional)</mat-label>
+            <mat-select [(ngModel)]="idAlmacen" [disabled]="enviando">
+                <mat-option [value]="null">Sin almacén</mat-option>
+                <mat-option *ngFor="let alm of almacenes" [value]="alm.idAlmacen">
+                    {{ alm.codigoContpaq !== null ? alm.codigoContpaq + ' · ' : '' }}{{ alm.nombre }}
+                </mat-option>
+            </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Fecha y hora de recepción</mat-label>
+            <input
+                matInput
+                type="datetime-local"
+                [(ngModel)]="fechaRecepcionLocal"
+                [disabled]="enviando"
+            />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Referencia de factura o remisión</mat-label>
+            <input
+                matInput
+                [(ngModel)]="facturaReferencia"
+                maxlength="100"
+                [disabled]="enviando"
+                placeholder="Ej. FAC-1045 o REM-32"
+            />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>Observaciones generales (opcional)</mat-label>
+            <input
+                matInput
+                [(ngModel)]="observaciones"
+                maxlength="1000"
+                [disabled]="enviando"
+                placeholder="Notas del embarque"
+            />
+        </mat-form-field>
+    </div>
+
+    <!-- Aviso en vivo: sin factura -->
+    <div
+        *ngIf="sinFactura"
+        data-testid="aviso-sin-factura"
+        class="p-3 rounded-lg border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-900 dark:text-yellow-200 flex items-start gap-2.5 text-xs sm:text-sm"
+        role="status"
+    >
+        <mat-icon class="text-yellow-700 dark:text-yellow-300 shrink-0">warning_amber</mat-icon>
+        <span>Sin referencia de factura: se marcará como recibida sin factura.</span>
+    </div>
+
+    <!-- Tarjetas de partidas -->
+    <div class="space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300">
+            Partidas a recibir
+        </h3>
+
+        <article
+            *ngFor="let linea of lineas"
+            [attr.data-testid]="'tarjeta-recepcion-partida-' + linea.partida.idOcPartida"
+            class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/70 space-y-3"
+        >
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-xs font-mono font-semibold text-gray-500 dark:text-gray-400">
+                        #{{ linea.partida.numeroPartida }} · {{ linea.partida.codigoProducto }}
+                    </div>
+                    <div class="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
+                        {{ linea.partida.descripcion }}
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
+                    <span class="px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-medium">
+                        Solicitada: {{ linea.partida.cantidadSolicitada }} {{ linea.partida.unidad || '' }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 font-semibold">
+                        Pendiente: {{ linea.partida.cantidadPendiente }}
+                    </span>
+                    <span
+                        *ngIf="linea.partida.cerrada"
+                        class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold"
+                    >
+                        Cerrada
+                    </span>
+                </div>
+            </div>
+
+            <div *ngIf="!linea.partida.cerrada" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Cantidad a recibir</mat-label>
+                        <input
+                            matInput
+                            type="number"
+                            min="0"
+                            step="any"
+                            [(ngModel)]="linea.cantidadRecibida"
+                            [disabled]="enviando"
+                        />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                        <mat-label>Estado físico</mat-label>
+                        <mat-select [(ngModel)]="linea.estadoFisico" [disabled]="enviando">
+                            <mat-option *ngFor="let op of opcionesEstadoFisico" [value]="op.valor">
+                                {{ op.etiqueta }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                    <mat-label>
+                        {{ requiereObservacion(linea) ? 'Observaciones (obligatorias)' : 'Observaciones de la partida (opcional)' }}
+                    </mat-label>
+                    <input
+                        matInput
+                        [(ngModel)]="linea.observaciones"
+                        maxlength="500"
+                        [disabled]="enviando"
+                        placeholder="Describe el daño, faltante o comentario"
+                    />
+                </mat-form-field>
+
+                <!-- Aviso en vivo: exceso -->
+                <div
+                    *ngIf="excesoDe(linea) > 0"
+                    [attr.data-testid]="'aviso-exceso-' + linea.partida.idOcPartida"
+                    class="p-2.5 rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 text-purple-900 dark:text-purple-200 flex items-start gap-2 text-xs font-medium"
+                    role="status"
+                >
+                    <mat-icon class="text-purple-700 dark:text-purple-300 shrink-0 !text-base !w-4 !h-4">priority_high</mat-icon>
+                    <span>Excede lo pendiente en {{ excesoDe(linea) }}: requerirá autorización.</span>
+                </div>
+            </div>
+        </article>
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3">
+    <button
+        mat-stroked-button
+        type="button"
+        class="min-h-[48px] px-5"
+        [disabled]="enviando"
+        (click)="cancelar()"
+    >
+        Cancelar
+    </button>
+    <button
+        data-testid="btn-confirmar-recepcion"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px] px-6"
+        [disabled]="enviando"
+        (click)="registrar()"
+    >
+        <span class="inline-flex items-center gap-2">
+            <mat-spinner *ngIf="enviando" diameter="18"></mat-spinner>
+            <span>{{ enviando ? 'Registrando...' : 'Registrar recepción' }}</span>
+        </span>
+    </button>
+</mat-dialog-actions>

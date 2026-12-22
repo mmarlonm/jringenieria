@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
 import { OrdenDetalle } from '../almacen.types';
+import { RegistrarRecepcionDialogResult } from '../registrar-recepcion/registrar-recepcion-dialog.component';
 import { OrdenDetalleComponent } from './orden-detalle.component';
 
 /** JSON exacto del contrato §4 (v1.2). */
@@ -424,5 +426,49 @@ describe('OrdenDetalleComponent', () => {
         expect(rec56).toContain('Error de captura');
         expect(rec57).toContain('Reflejada');
         expect(rec57).toContain('ENT-9001');
+    });
+
+    it('Al_cerrar_recepcion_con_exito_actualiza_la_orden_en_detalle', async () => {
+        const ordenInicial = ordenDetalleContrato({ estatusEntrega: 'Parcial' });
+        const ordenActualizada = ordenDetalleContrato({ estatusEntrega: 'Completa', partidasPendientes: 0 });
+        const fixture = await montar(ordenInicial);
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        const resultado: RegistrarRecepcionDialogResult = {
+            orden: ordenActualizada,
+            resultado: {
+                idRecepcion: 58,
+                idsLineasConExceso: [],
+                estatusEntrega: 'Completa',
+                orden: ordenActualizada
+            }
+        };
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of(resultado)
+        } as MatDialogRef<unknown, RegistrarRecepcionDialogResult>);
+
+        const btn = fixture.nativeElement.querySelector('[data-testid="btn-registrar-recepcion"]') as HTMLButtonElement;
+        btn.click();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.orden?.estatusEntrega).toBe('Completa');
+        expect(texto(fixture)).toContain('Recepción registrada correctamente.');
+    });
+
+    it('Al_cerrar_recepcion_con_409_recarga_la_orden_y_muestra_el_mensaje', async () => {
+        const ordenInicial = ordenDetalleContrato();
+        const fixture = await montar(ordenInicial);
+        servicio.obtenerOrden.calls.reset();
+
+        const dialog = fixture.debugElement.injector.get(MatDialog);
+        spyOn(dialog, 'open').and.returnValue({
+            afterClosed: () => of({ recargar: true, mensaje: 'La partida 1 está cerrada.' })
+        } as MatDialogRef<unknown, RegistrarRecepcionDialogResult>);
+
+        fixture.componentInstance.abrirRegistrarRecepcion();
+        fixture.detectChanges();
+
+        expect(servicio.obtenerOrden).toHaveBeenCalledWith(1234);
+        expect(texto(fixture)).toContain('La partida 1 está cerrada.');
     });
 });
