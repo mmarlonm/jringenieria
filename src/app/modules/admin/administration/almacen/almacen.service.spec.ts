@@ -621,4 +621,37 @@ describe('AlmacenService', () => {
             req.flush({ total: 0, items: [] });
         });
     });
+
+    describe('catálogo de almacenes (G5)', () => {
+        const ALMACEN: Almacen = { idAlmacen: 9, codigoContpaq: 12, nombre: 'Almacén Central', sucursal: null, activo: true };
+
+        it('crearAlmacen_hace_POST_al_catalogo_con_el_cuerpo', () => {
+            let creado: Almacen | undefined;
+            service.crearAlmacen({ codigoContpaq: 12, nombre: 'Almacén Central', sucursal: null }).subscribe((res) => (creado = res));
+
+            const req = httpMock.expectOne(`${API}/catalogo`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body).toEqual({ codigoContpaq: 12, nombre: 'Almacén Central', sucursal: null });
+            req.flush(ALMACEN, { status: 201, statusText: 'Created' });
+            expect(creado?.idAlmacen).toBe(9);
+        });
+
+        it('actualizarAlmacen_hace_PUT_al_almacen_con_el_estado', () => {
+            service
+                .actualizarAlmacen(9, { codigoContpaq: null, nombre: 'Almacén Central', sucursal: '', activo: false })
+                .subscribe();
+
+            const req = httpMock.expectOne(`${API}/catalogo/9`);
+            expect(req.request.method).toBe('PUT');
+            expect(req.request.body).toEqual({ codigoContpaq: null, nombre: 'Almacén Central', sucursal: '', activo: false });
+            req.flush({ ...ALMACEN, activo: false });
+        });
+
+        it('catalogoAlmacenes_con_false_pide_tambien_los_inactivos', () => {
+            service.catalogoAlmacenes(false).subscribe();
+            const req = httpMock.expectOne((r) => r.url === `${API}/catalogo`);
+            expect(req.request.params.get('soloActivos')).toBe('false');
+            req.flush([]);
+        });
+    });
 });

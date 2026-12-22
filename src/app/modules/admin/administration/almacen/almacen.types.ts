@@ -30,6 +30,20 @@ export interface Almacen {
     activo: boolean;
 }
 
+/** Alta de un almacén del catálogo (contrato §3). */
+export interface CrearAlmacenRequest {
+    codigoContpaq: number | null;
+    nombre: string;
+    sucursal: string | null;
+}
+
+/**
+ * Cambio de un almacén. Ojo: `sucursal: null` significa «no cambiar»; para borrar la sucursal se manda `''`.
+ */
+export interface ActualizarAlmacenRequest extends CrearAlmacenRequest {
+    activo: boolean;
+}
+
 export interface AlmacenRef {
     idAlmacen: number;
     nombre: string;

@@ -3,10 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
 import {
+    ActualizarAlmacenRequest,
     Almacen,
     AlmacenPermisos,
     ArchivoEvidencia,
     CambiarEstatusDevolucionRequest,
+    CrearAlmacenRequest,
     Devolucion,
     FijarCompromisoRequest,
     FiltroBackOrders,
@@ -181,6 +183,14 @@ export class AlmacenService {
         return this._http.get<Almacen[]>(`${this._api}/catalogo`, {
             params: new HttpParams().set('soloActivos', String(soloActivos))
         });
+    }
+
+    crearAlmacen(cuerpo: CrearAlmacenRequest): Observable<Almacen> {
+        return this._http.post<Almacen>(`${this._api}/catalogo`, cuerpo);
+    }
+
+    actualizarAlmacen(idAlmacen: number, cuerpo: ActualizarAlmacenRequest): Observable<Almacen> {
+        return this._http.put<Almacen>(`${this._api}/catalogo/${idAlmacen}`, cuerpo);
     }
 
     /** Arma query params de un GET omitiendo nulos, vacíos y banderas en false. */
