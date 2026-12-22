@@ -57,7 +57,9 @@ export class PermisosEspecialesComponent implements OnInit {
     // ------------------------------------------------------------------ catálogo
 
     recargarCatalogo(idParaSeleccionar?: number): void {
-        this.cargando = true;
+        if (this.permisos.length === 0) {
+            this.cargando = true;
+        }
         this._servicio.getCatalogo().subscribe({
             next: lista => {
                 this.permisos = lista;
@@ -66,7 +68,10 @@ export class PermisosEspecialesComponent implements OnInit {
                 this.errorCarga = null;
                 const id = idParaSeleccionar ?? this.seleccionado?.id;
                 const actual = lista.find(p => p.id === id) ?? null;
-                if (actual) this.seleccionar(actual);
+                if (actual) {
+                    this.seleccionado = actual;
+                    this.edicion = { nombre: actual.nombre, descripcion: actual.descripcion ?? '', activo: actual.activo };
+                }
                 this._cdr.markForCheck();
             },
             error: err => {
@@ -79,6 +84,14 @@ export class PermisosEspecialesComponent implements OnInit {
 
     aplicarBusquedaPermiso(): void {
         this.grupos = agruparPorModulo(this.permisos, this.busquedaPermiso);
+    }
+
+    trackByModulo(_index: number, grupo: GrupoPermisos): string {
+        return grupo.modulo;
+    }
+
+    trackById(_index: number, item: PermisoEspecial): number {
+        return item.id;
     }
 
     seleccionar(permiso: PermisoEspecial): void {
@@ -102,7 +115,11 @@ export class PermisosEspecialesComponent implements OnInit {
         this._servicio.actualizar(p.id, { ...this.edicion }).subscribe({
             next: () => {
                 Swal.fire({ icon: 'success', title: 'Guardado', timer: 1400, showConfirmButton: false });
-                this.recargarCatalogo(p.id);
+                p.nombre = this.edicion.nombre;
+                p.descripcion = this.edicion.descripcion;
+                p.activo = this.edicion.activo;
+                this.aplicarBusquedaPermiso();
+                this._cdr.markForCheck();
             },
             error: err => Swal.fire('No se pudo guardar', this.mensajeDe(err, 'Inténtalo de nuevo.'), 'error'),
         });
@@ -141,7 +158,9 @@ export class PermisosEspecialesComponent implements OnInit {
             next: () => {
                 this.busquedaUsuario = '';
                 this.sugerencias = [];
-                this.recargarCatalogo(p.id);
+                p.totalAsignados += 1;
+                this.cargarAsignaciones();
+                this._cdr.markForCheck();
             },
             error: err => Swal.fire('No se pudo asignar', this.mensajeDe(err, 'Inténtalo de nuevo.'), 'error'),
         });
@@ -160,7 +179,11 @@ export class PermisosEspecialesComponent implements OnInit {
         }).then(r => {
             if (!r.isConfirmed) return;
             this._servicio.quitar(asignacion.asignacionId).subscribe({
-                next: () => this.recargarCatalogo(p.id),
+                next: () => {
+                    if (p.totalAsignados > 0) p.totalAsignados -= 1;
+                    this.cargarAsignaciones();
+                    this._cdr.markForCheck();
+                },
                 error: err => Swal.fire('No se pudo quitar', this.mensajeDe(err, 'Inténtalo de nuevo.'), 'error'),
             });
         });

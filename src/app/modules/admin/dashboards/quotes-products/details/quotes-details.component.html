@@ -67,12 +67,13 @@
 
         <!-- Convertir a pedido: solo si puedeConvertirAPedido -->
         <button *ngIf="puedeConvertirAPedido"
-                mat-flat-button color="accent" type="button"
+                mat-flat-button color="primary" type="button"
                 data-testid="btn-convertir-pedido"
+                class="!h-10 !rounded-xl !px-4 shadow-sm"
                 [disabled]="convirtiendoAPedido"
                 (click)="convertirAPedido()">
-          <mat-icon class="mr-1">shopping_cart</mat-icon>
-          Convertir a pedido
+          <mat-icon class="icon-size-5 mr-1.5" svgIcon="heroicons_outline:shopping-bag"></mat-icon>
+          <span>Convertir a pedido</span>
         </button>
       </ng-container>
 

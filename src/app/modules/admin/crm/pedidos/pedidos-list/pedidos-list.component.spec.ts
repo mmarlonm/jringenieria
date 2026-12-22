@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { PedidosListComponent } from './pedidos-list.component';
@@ -143,7 +144,7 @@ describe('PedidosListComponent (F1)', () => {
         );
 
         await TestBed.configureTestingModule({
-            imports: [PedidosListComponent, NoopAnimationsModule],
+            imports: [PedidosListComponent, NoopAnimationsModule, MatIconTestingModule],
             providers: [
                 { provide: PedidosService, useValue: pedidosServiceSpy },
                 { provide: Router, useValue: routerSpy }

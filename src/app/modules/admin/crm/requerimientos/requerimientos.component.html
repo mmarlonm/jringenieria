@@ -411,14 +411,14 @@
                         <span class="text-[10px] text-gray-400">{{ r.fechaRecepcion | date:'dd MMM yyyy' }}</span>
                         <div class="flex items-center space-x-1">
                             <button *ngIf="puedeConvertirDesdeTarjeta(r)"
-                                    mat-stroked-button
+                                    mat-flat-button
                                     color="primary"
-                                    class="text-xs h-7 px-2"
+                                    class="!h-7 !px-2.5 !rounded-lg !text-xs font-semibold shadow-sm flex items-center"
                                     [disabled]="dialogoConversionAbierto"
                                     (click)="convertirDesdeTarjeta(r, $event)"
                                     [attr.data-testid]="'btn-convertir-tarjeta-' + r.id">
-                                <mat-icon svgIcon="heroicons_outline:document-text" class="icon-size-4 mr-1"></mat-icon>
-                                Convertir a cotización
+                                <mat-icon svgIcon="heroicons_outline:document-text" class="icon-size-3.5 mr-1"></mat-icon>
+                                <span>Convertir a cotización</span>
                             </button>
                             <button mat-icon-button class="w-8 h-8 min-h-8" matTooltip="Ver requerimiento" (click)="openVerDialog(r)">
                                 <mat-icon svgIcon="heroicons_outline:eye" class="icon-size-4.5 text-gray-500"></mat-icon>
@@ -524,6 +524,7 @@
                         <button *ngIf="puedeConvertirDesdeTarjeta(r)"
                                 mat-icon-button
                                 color="primary"
+                                class="w-8 h-8 min-h-8 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
                                 matTooltip="Convertir a cotización"
                                 [disabled]="dialogoConversionAbierto"
                                 (click)="convertirDesdeTarjeta(r, $event)"
