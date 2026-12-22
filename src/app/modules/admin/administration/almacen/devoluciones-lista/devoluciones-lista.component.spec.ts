@@ -181,14 +181,39 @@ describe('DevolucionesListaComponent', () => {
     it('Tras_cambiar_el_estatus_recarga_la_lista_y_muestra_el_aviso', async () => {
         const { fixture, cmp } = await montar();
         spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
-            afterClosed: () => of({ recargar: true, mensaje: 'Devolución #7 actualizada: Resuelta.' })
+            afterClosed: () =>
+                of({ recargar: true, mensaje: 'Devolución #7 actualizada: Resuelta.', devolucion: devolucionFixture({ estatus: 'Resuelta' }) })
         } as MatDialogRef<unknown, DevolucionDialogResult>);
         servicio.listarDevoluciones.calls.reset();
 
         cmp.abrir(cmp.devoluciones[0]);
+        fixture.detectChanges();
 
         expect(servicio.listarDevoluciones).toHaveBeenCalledTimes(1);
         expect(cmp.avisoMensaje).toBe('Devolución #7 actualizada: Resuelta.');
+        expect(cmp.avisoTipo).toBe('ok');
+        const aviso = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="aviso-devoluciones"]')!;
+        expect(aviso.className).toContain('emerald');
+        expect(aviso.getAttribute('role')).toBe('status');
+    });
+
+    it('Un_409_desde_el_dialogo_muestra_el_aviso_como_alerta_y_no_como_exito', async () => {
+        const { fixture, cmp } = await montar();
+        spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () => of({ recargar: true, mensaje: 'La devolución ya estaba cancelada.' })
+        } as MatDialogRef<unknown, DevolucionDialogResult>);
+        servicio.listarDevoluciones.calls.reset();
+
+        cmp.abrir(cmp.devoluciones[0]);
+        fixture.detectChanges();
+
+        expect(servicio.listarDevoluciones).toHaveBeenCalledTimes(1);
+        expect(cmp.avisoTipo).toBe('alerta');
+        const aviso = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="aviso-devoluciones"]')!;
+        expect(aviso.textContent).toContain('La devolución ya estaba cancelada.');
+        expect(aviso.className).toContain('amber');
+        expect(aviso.className).not.toContain('emerald');
+        expect(aviso.getAttribute('role')).toBe('alert');
     });
 
     it('Si_se_cierra_el_dialogo_sin_cambios_no_recarga', async () => {

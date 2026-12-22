@@ -67,6 +67,8 @@ export class DevolucionesListaComponent implements OnInit {
     cargando = false;
     errorMensaje: string | null = null;
     avisoMensaje: string | null = null;
+    /** `ok` cuando el API confirmó el cambio; `alerta` cuando la devolución ya había cambiado. */
+    avisoTipo: 'ok' | 'alerta' = 'ok';
 
     filtroEstatus: EstatusDevolucion | '' = '';
     filtroProveedor = '';
@@ -154,6 +156,8 @@ export class DevolucionesListaComponent implements OnInit {
                     return;
                 }
                 this.avisoMensaje = res.mensaje ?? null;
+                // Con `devolucion` el API confirmó el cambio; sin ella la devolución ya había cambiado o no existe.
+                this.avisoTipo = res.devolucion ? 'ok' : 'alerta';
                 this.cargar();
             });
     }

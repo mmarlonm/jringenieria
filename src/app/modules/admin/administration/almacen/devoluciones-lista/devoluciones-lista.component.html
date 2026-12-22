@@ -42,10 +42,19 @@
     <div
         *ngIf="avisoMensaje"
         data-testid="aviso-devoluciones"
-        class="mt-4 p-3.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5 text-sm"
-        role="status"
+        class="mt-4 p-3.5 rounded-lg border flex items-start gap-2.5 text-sm"
+        [ngClass]="
+            avisoTipo === 'alerta'
+                ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200'
+                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200'
+        "
+        [attr.role]="avisoTipo === 'alerta' ? 'alert' : 'status'"
     >
-        <mat-icon class="text-emerald-600 dark:text-emerald-400 shrink-0">check_circle</mat-icon>
+        <mat-icon
+            class="shrink-0"
+            [ngClass]="avisoTipo === 'alerta' ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'"
+            >{{ avisoTipo === 'alerta' ? 'warning' : 'check_circle' }}</mat-icon
+        >
         <span class="font-medium break-words">{{ avisoMensaje }}</span>
     </div>
 
