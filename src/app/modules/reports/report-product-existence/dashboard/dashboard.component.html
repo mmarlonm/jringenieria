@@ -69,7 +69,7 @@
 
         <mat-form-field appearance="outline" class="md:col-span-2 !mb-[-1.25em]">
             <mat-label>Razón Social</mat-label>
-            <mat-select [(ngModel)]="esMoral">
+            <mat-select [(ngModel)]="esMoral" (selectionChange)="consultar()">
                 <mat-option [value]="false">Física</mat-option>
                 <mat-option [value]="true">Moral</mat-option>
             </mat-select>
