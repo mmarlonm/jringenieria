@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { EMPTY, Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { AlmacenService } from '../../almacen.service';
 import { EquivalenciaCodigo, FiltroEquivalencias, PaginaAlmacen } from '../../almacen.types';
 import { EquivalenciasDialogComponent, EquivalenciasDialogData } from './equivalencias-dialog.component';
@@ -286,6 +286,7 @@ describe('EquivalenciasDialogComponent (G4)', () => {
         expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(1);
         expect(todos(fixture, 'fila-equivalencia').length).toBe(1);
         expect(todos(fixture, 'error-borrar-equivalencia')[0].textContent).toContain('La equivalencia ya no existe.');
+        expect(fixture.componentInstance.confirmandoId).toBeNull();
     });
 
     it('Los_botones_miden_48_px_y_el_contenido_usa_dialogo_alto', async () => {
@@ -369,6 +370,30 @@ describe('EquivalenciasDialogComponent (G4)', () => {
         expect(todos(fixture, 'equivalencias-vacio').length).toBe(1);
     });
 
+    it('Un_vacio_anomalo_en_la_pagina_1_con_filas_en_el_total_no_provoca_recargas_en_cadena', async () => {
+        const fixture = await montar(false);
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValue(of(pagina([], 25, 1, 25)));
+
+        fixture.componentInstance.buscar();
+        fixture.detectChanges();
+
+        expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(1);
+    });
+
+    it('Si_la_pagina_pedida_esta_lejos_de_la_ultima_salta_directo_a_la_ultima_con_filas', async () => {
+        const fixture = await montar(false);
+        servicio.listarEquivalencias.calls.reset();
+        servicio.listarEquivalencias.and.returnValues(of(pagina([], 30, 5, 25)), of(pagina([eq(26)], 30, 2, 25)));
+
+        fixture.componentInstance.alCambiarPagina({ pageIndex: 4, pageSize: 25, length: 125 } as PageEvent);
+        fixture.detectChanges();
+
+        expect(servicio.listarEquivalencias).toHaveBeenCalledTimes(2);
+        expect((servicio.listarEquivalencias.calls.argsFor(1)[0] as FiltroEquivalencias).pagina).toBe(2);
+        expect(todos(fixture, 'fila-equivalencia').length).toBe(1);
+    });
+
     describe('con un borrado en camino', () => {
         let respuesta: Subject<void>;
         let fixture: ComponentFixture<EquivalenciasDialogComponent>;
@@ -420,6 +445,13 @@ describe('EquivalenciasDialogComponent (G4)', () => {
             expect(fixture.componentInstance.confirmandoId).toBe(1);
             expect(fixture.componentInstance.filtroRfc).toBe('AAA010101AAA');
             expect(fixture.componentInstance.filtroTexto).toBe('tornillo');
+        });
+
+        it('Los_botones_Borrar_de_las_demas_filas_se_deshabilitan', () => {
+            const borrar = todos(fixture, 'btn-borrar-equivalencia') as HTMLButtonElement[];
+
+            expect(borrar.length).toBe(1);
+            expect(borrar[0].disabled).toBeTrue();
         });
 
         it('Cancelar_y_pedir_borrar_otra_fila_no_cambian_la_confirmacion_en_curso', () => {

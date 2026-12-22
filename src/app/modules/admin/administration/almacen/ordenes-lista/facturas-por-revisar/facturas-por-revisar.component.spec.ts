@@ -99,6 +99,20 @@ describe('FacturasPorRevisarComponent (F2)', () => {
         expect((abrir.calls.mostRecent().args[1]?.data as { idFactura: number }).idFactura).toBe(32);
     });
 
+    it('Si_se_destruye_el_componente_antes_de_que_lleguen_los_permisos_no_se_abre_el_dialogo', async () => {
+        const permisos = new Subject<AlmacenPermisos>();
+        const fixture = await montar(undefined, { permisos });
+        const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
+            afterClosed: () => of(undefined)
+        } as MatDialogRef<unknown, unknown>);
+
+        fixture.componentInstance.abrirDetalle(facturaResumenFixture());
+        fixture.destroy();
+        permisos.next({ ...PERMISOS, facturasRegistrar: true, facturasRevisar: true });
+
+        expect(abrir).not.toHaveBeenCalled();
+    });
+
     it('Abrir_el_detalle_sin_permisos_del_servidor_abre_sin_botones_de_accion', async () => {
         const fixture = await montar(undefined, { permisos: throwError(() => new HttpErrorResponse({ status: 500 })) });
         const abrir = spyOn(fixture.debugElement.injector.get(MatDialog), 'open').and.returnValue({
