@@ -251,6 +251,14 @@ export interface FiltroPendientesReflejar {
     hasta?: string | null;
 }
 
+/** Archivo de evidencia de una recepción (foto o PDF de la remisión). */
+export interface ArchivoEvidencia {
+    nombre: string;
+    tamanoBytes: number;
+    /** Fecha y hora UTC en que se subió. */
+    fechaUtc: string;
+}
+
 export interface PendienteReflejar {
     idRecepcion: number;
     idSolicitud: number;

@@ -35,6 +35,11 @@ import {
     DevolucionDialogResult
 } from '../devolucion-dialog/devolucion-dialog.component';
 import {
+    EvidenciaDialogComponent,
+    EvidenciaDialogData,
+    EvidenciaDialogResult
+} from '../evidencia-dialog/evidencia-dialog.component';
+import {
     MotivoDialogComponent,
     MotivoDialogData,
     MotivoDialogResult
@@ -620,6 +625,31 @@ export class OrdenDetalleComponent implements OnInit {
                         }
                     });
             });
+    }
+
+    /** Abre la evidencia (fotos y PDF) de una recepción. Subir y borrar exigen permiso y recepción vigente; ver, no. */
+    abrirEvidencia(rec: RecepcionDetalle): void {
+        if (!this.orden) {
+            return;
+        }
+        const ref = this._dialog.open<EvidenciaDialogComponent, EvidenciaDialogData, EvidenciaDialogResult>(
+            EvidenciaDialogComponent,
+            {
+                data: {
+                    idRecepcion: rec.idRecepcion,
+                    folioOC: this.orden.folioOC,
+                    puedeGestionar: this.orden.permisos.registrar && !rec.anulada
+                },
+                width: '640px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed().subscribe((resultado) => {
+            if (resultado) {
+                rec.archivosCount = resultado.total;
+            }
+        });
     }
 
     /** Permiso `almacen.reflejo.marcar`: se ofrece en recepciones vigentes que aún no figuran como reflejadas. */

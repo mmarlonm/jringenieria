@@ -1,0 +1,144 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <div class="min-w-0">
+        <h2 mat-dialog-title class="!m-0 !p-0 text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+            Evidencia de la recepción #{{ idRecepcion }}
+        </h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">Orden {{ folioOC }}</p>
+    </div>
+    <button
+        data-testid="btn-cerrar-evidencia"
+        mat-icon-button
+        type="button"
+        aria-label="Cerrar"
+        [disabled]="procesando"
+        (click)="cerrar()"
+    >
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="dialogo-alto !pt-4 space-y-4">
+    <p class="text-sm text-gray-600 dark:text-gray-300">
+        Fotos de la mercancía o PDF de la remisión (JPG, PNG, WEBP o PDF; máximo 10 MB cada uno).
+    </p>
+
+    <div *ngIf="puedeGestionar" class="flex flex-col sm:flex-row gap-3">
+        <button
+            data-testid="btn-tomar-foto"
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="min-h-[48px] px-5"
+            [disabled]="procesando"
+            (click)="inputFoto.click()"
+        >
+            <mat-icon class="mr-2">photo_camera</mat-icon>
+            Tomar foto
+        </button>
+        <button
+            data-testid="btn-subir-archivo"
+            mat-stroked-button
+            type="button"
+            class="min-h-[48px] px-5"
+            [disabled]="procesando"
+            (click)="inputArchivo.click()"
+        >
+            <mat-icon class="mr-2">upload_file</mat-icon>
+            Elegir archivo
+        </button>
+        <input
+            #inputFoto
+            data-testid="input-foto"
+            type="file"
+            class="hidden"
+            accept="image/*"
+            capture="environment"
+            (change)="onArchivoElegido($event)"
+        />
+        <input
+            #inputArchivo
+            data-testid="input-archivo"
+            type="file"
+            class="hidden"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            (change)="onArchivoElegido($event)"
+        />
+    </div>
+
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-evidencia"
+        role="alert"
+        class="rounded-lg border border-red-200 bg-red-50 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200 px-4 py-3 text-sm"
+    >
+        {{ errorMensaje }}
+    </div>
+    <div
+        *ngIf="avisoMensaje"
+        data-testid="aviso-evidencia"
+        role="status"
+        class="rounded-lg border border-green-200 bg-green-50 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200 px-4 py-3 text-sm"
+    >
+        {{ avisoMensaje }}
+    </div>
+
+    <div *ngIf="cargando || procesando" class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+        <mat-spinner diameter="18"></mat-spinner>
+        {{ procesando ? 'Procesando…' : 'Cargando evidencia…' }}
+    </div>
+
+    <p
+        *ngIf="!cargando && archivos.length === 0 && !errorMensaje"
+        data-testid="sin-archivos"
+        class="text-sm text-gray-500 dark:text-gray-400 text-center py-6"
+    >
+        Esta recepción todavía no tiene evidencia.
+    </p>
+
+    <ul *ngIf="archivos.length > 0" class="divide-y divide-gray-200 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg">
+        <li
+            *ngFor="let archivo of archivos; trackBy: trackPorNombre"
+            data-testid="fila-archivo"
+            class="flex flex-col sm:flex-row sm:items-center gap-3 p-3"
+        >
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 break-all">{{ archivo.nombre }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ formatearTamano(archivo.tamanoBytes) }} · {{ archivo.fechaUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }}
+                </p>
+            </div>
+            <div class="shrink-0 flex gap-2">
+                <button
+                    data-testid="btn-ver-archivo"
+                    mat-stroked-button
+                    type="button"
+                    class="min-h-[48px]"
+                    [disabled]="procesando"
+                    (click)="ver(archivo)"
+                >
+                    <mat-icon class="mr-1">visibility</mat-icon>
+                    Ver
+                </button>
+                <button
+                    *ngIf="puedeGestionar"
+                    data-testid="btn-eliminar-archivo"
+                    mat-stroked-button
+                    color="warn"
+                    type="button"
+                    class="min-h-[48px]"
+                    [disabled]="procesando"
+                    (click)="eliminar(archivo)"
+                >
+                    <mat-icon class="mr-1">delete</mat-icon>
+                    Eliminar
+                </button>
+            </div>
+        </li>
+    </ul>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700">
+    <button mat-stroked-button type="button" class="min-h-[48px] px-5" [disabled]="procesando" (click)="cerrar()">
+        Cerrar
+    </button>
+</mat-dialog-actions>

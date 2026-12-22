@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import {
     Almacen,
     AlmacenPermisos,
+    ArchivoEvidencia,
     CambiarEstatusDevolucionRequest,
     Devolucion,
     FijarCompromisoRequest,
@@ -136,6 +137,29 @@ export class AlmacenService {
 
     desmarcarReflejado(idRecepcion: number): Observable<RecepcionDetalle> {
         return this._http.delete<RecepcionDetalle>(`${this._api}/recepciones/${idRecepcion}/reflejado`);
+    }
+
+    // ── Evidencia de recepciones ───────────────────────────────────────────
+
+    listarArchivos(idRecepcion: number): Observable<ArchivoEvidencia[]> {
+        return this._http.get<ArchivoEvidencia[]>(`${this._api}/recepciones/${idRecepcion}/archivos`);
+    }
+
+    subirArchivo(idRecepcion: number, archivo: File): Observable<{ nombre: string }> {
+        const cuerpo = new FormData();
+        cuerpo.append('archivo', archivo, archivo.name);
+        return this._http.post<{ nombre: string }>(`${this._api}/recepciones/${idRecepcion}/archivos`, cuerpo);
+    }
+
+    /** Baja el archivo como blob: la descarga por URL directa no lleva la sesión. */
+    descargarArchivo(idRecepcion: number, nombre: string): Observable<Blob> {
+        return this._http.get(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`, {
+            responseType: 'blob'
+        });
+    }
+
+    eliminarArchivo(idRecepcion: number, nombre: string): Observable<void> {
+        return this._http.delete<void>(`${this._api}/recepciones/${idRecepcion}/archivos/${encodeURIComponent(nombre)}`);
     }
 
     misPermisos(): Observable<AlmacenPermisos> {

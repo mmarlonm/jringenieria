@@ -1,5 +1,7 @@
 import {
     destinosDevolucion,
+    formatearTamano,
+    validarArchivoEvidencia,
     etiquetaMotivoDevolucion,
     etiquetaResolucionDevolucion,
     formatearFechaCalendario,
@@ -44,5 +46,27 @@ describe('almacen.utils', () => {
         expect(tieneMasDeCuatroDecimales(2)).toBeFalse();
         expect(tieneMasDeCuatroDecimales(null)).toBeFalse();
         expect(tieneMasDeCuatroDecimales('')).toBeFalse();
+    });
+
+    describe('evidencia (G3)', () => {
+        it('validarArchivoEvidencia_acepta_las_extensiones_del_contrato_sin_importar_mayusculas', () => {
+            for (const nombre of ['a.jpg', 'a.JPEG', 'a.png', 'a.webp', 'A.PDF', 'remisión 2.pdf']) {
+                expect(validarArchivoEvidencia({ name: nombre, size: 100 })).withContext(nombre).toBeNull();
+            }
+        });
+
+        it('validarArchivoEvidencia_rechaza_extension_vacio_y_mas_de_10_MB', () => {
+            expect(validarArchivoEvidencia({ name: 'virus.exe', size: 100 })).toContain('JPG, JPEG, PNG, WEBP o PDF');
+            expect(validarArchivoEvidencia({ name: 'sin_extension', size: 100 })).toContain('JPG, JPEG, PNG, WEBP o PDF');
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 0 })).toContain('vacío');
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 10 * 1024 * 1024 })).toBeNull();
+            expect(validarArchivoEvidencia({ name: 'a.pdf', size: 10 * 1024 * 1024 + 1 })).toContain('10 MB');
+        });
+
+        it('formatearTamano_usa_KB_y_MB', () => {
+            expect(formatearTamano(500)).toBe('500 B');
+            expect(formatearTamano(2048)).toBe('2.0 KB');
+            expect(formatearTamano(5 * 1024 * 1024)).toBe('5.0 MB');
+        });
     });
 });

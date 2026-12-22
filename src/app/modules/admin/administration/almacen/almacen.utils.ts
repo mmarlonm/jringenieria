@@ -136,6 +136,43 @@ export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error 
 /** Longitud máxima del folio de CONTPAQi que se captura al marcar una recepción como reflejada. */
 export const MAX_FOLIO_CONTPAQ = 50;
 
+// ── Evidencia de recepciones ───────────────────────────────────────────────
+
+/** Extensiones que acepta el API para la evidencia (contrato §5.1). */
+export const EXTENSIONES_EVIDENCIA: readonly string[] = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+
+/** Tamaño máximo de un archivo de evidencia: 10 MB. */
+export const MAX_BYTES_EVIDENCIA = 10 * 1024 * 1024;
+
+/**
+ * Valida el archivo antes de subirlo (el API vuelve a validar). Devuelve el mensaje de error o `null` si es válido.
+ */
+export function validarArchivoEvidencia(archivo: { name: string; size: number }): string | null {
+    const punto = archivo.name.lastIndexOf('.');
+    const extension = punto >= 0 ? archivo.name.slice(punto + 1).toLowerCase() : '';
+    if (!EXTENSIONES_EVIDENCIA.includes(extension)) {
+        return 'Solo se aceptan archivos JPG, JPEG, PNG, WEBP o PDF.';
+    }
+    if (archivo.size <= 0) {
+        return 'El archivo está vacío.';
+    }
+    if (archivo.size > MAX_BYTES_EVIDENCIA) {
+        return 'El archivo pesa más de 10 MB.';
+    }
+    return null;
+}
+
+/** «500 B», «2.0 KB», «5.0 MB». */
+export function formatearTamano(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 // ── Devoluciones ───────────────────────────────────────────────────────────
 
 export const ETIQUETAS_ESTATUS_DEVOLUCION: Record<EstatusDevolucion, string> = {

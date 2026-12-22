@@ -566,10 +566,18 @@
                             </p>
                         </div>
 
-                        <div
-                            *ngIf="(orden.permisos.autorizar || orden.permisos.reflejo) && !rec.anulada"
-                            class="shrink-0 flex flex-col sm:flex-row sm:flex-wrap gap-2"
-                        >
+                        <div class="shrink-0 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                            <button
+                                data-testid="btn-evidencia-recepcion"
+                                mat-stroked-button
+                                type="button"
+                                class="min-h-[48px]"
+                                (click)="abrirEvidencia(rec)"
+                            >
+                                <mat-icon class="mr-1">photo_camera</mat-icon>
+                                Evidencia
+                                <span *ngIf="rec.archivosCount > 0" class="ml-1">({{ rec.archivosCount }})</span>
+                            </button>
                             <button
                                 *ngIf="puedeMarcarReflejada(rec)"
                                 data-testid="btn-marcar-reflejada-recepcion"
@@ -594,7 +602,7 @@
                                 Desmarcar reflejada
                             </button>
                             <button
-                                *ngIf="orden.permisos.autorizar"
+                                *ngIf="orden.permisos.autorizar && !rec.anulada"
                                 data-testid="btn-anular-recepcion"
                                 mat-stroked-button
                                 color="warn"

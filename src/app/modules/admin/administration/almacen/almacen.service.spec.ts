@@ -6,6 +6,7 @@ import { AlmacenService } from './almacen.service';
 import {
     Almacen,
     AlmacenPermisos,
+    ArchivoEvidencia,
     Devolucion,
     OrdenDetalle,
     OrdenResumen,
@@ -540,6 +541,49 @@ describe('AlmacenService', () => {
             expect(req.request.method).toBe('DELETE');
             req.flush(ORDEN_DETALLE_CONTRATO.recepciones[0]);
             expect(recibida?.idRecepcion).toBe(55);
+        });
+    });
+
+    describe('evidencia de recepciones (G3)', () => {
+        it('listarArchivos_hace_GET_de_la_carpeta_de_la_recepcion', () => {
+            let recibidos: ArchivoEvidencia[] = [];
+            service.listarArchivos(55).subscribe((res) => (recibidos = res));
+            const req = httpMock.expectOne(`${API}/recepciones/55/archivos`);
+            expect(req.request.method).toBe('GET');
+            req.flush([{ nombre: 'remision.pdf', tamanoBytes: 2048, fechaUtc: '2026-12-22T16:30:00Z' }]);
+            expect(recibidos[0].nombre).toBe('remision.pdf');
+        });
+
+        it('subirArchivo_manda_multipart_con_el_campo_archivo', () => {
+            const archivo = new File(['x'], 'foto.jpg', { type: 'image/jpeg' });
+            let nombre = '';
+            service.subirArchivo(55, archivo).subscribe((res) => (nombre = res.nombre));
+            const req = httpMock.expectOne(`${API}/recepciones/55/archivos`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body instanceof FormData).toBeTrue();
+            const enviado = (req.request.body as FormData).get('archivo') as File;
+            expect(enviado.name).toBe('foto.jpg');
+            expect(enviado.size).toBe(1);
+            expect(enviado.type).toBe('image/jpeg');
+            req.flush({ nombre: 'foto.jpg' });
+            expect(nombre).toBe('foto.jpg');
+        });
+
+        it('descargarArchivo_pide_un_blob_y_codifica_el_nombre', () => {
+            let blob: Blob | undefined;
+            service.descargarArchivo(55, 'remisión #2 (2).pdf').subscribe((res) => (blob = res));
+            const req = httpMock.expectOne(`${API}/recepciones/55/archivos/${encodeURIComponent('remisión #2 (2).pdf')}`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.responseType).toBe('blob');
+            req.flush(new Blob(['pdf']));
+            expect(blob?.size).toBe(3);
+        });
+
+        it('eliminarArchivo_hace_DELETE_con_el_nombre_codificado', () => {
+            service.eliminarArchivo(55, 'foto 1.jpg').subscribe();
+            const req = httpMock.expectOne(`${API}/recepciones/55/archivos/${encodeURIComponent('foto 1.jpg')}`);
+            expect(req.request.method).toBe('DELETE');
+            req.flush(null, { status: 204, statusText: 'No Content' });
         });
     });
 });
