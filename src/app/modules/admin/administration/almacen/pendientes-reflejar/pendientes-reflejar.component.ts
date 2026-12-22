@@ -199,6 +199,7 @@ export class PendientesReflejarComponent implements OnInit {
                         // Otra persona ya la marcó o la anuló: se recarga el tablero.
                         this.cargar();
                     }
+                    this.avisoMensaje = null;
                     this.errorAccion = mensaje;
                 }
             });

@@ -243,6 +243,42 @@ describe('PendientesReflejarComponent', () => {
         expect(cmp.marcando.size).toBe(0);
     });
 
+    it('Un_error_al_marcar_limpia_el_aviso_de_exito_anterior', async () => {
+        const { fixture, cmp } = await montar([pendiente(), pendiente({ idRecepcion: 56, folioOC: 'OC-1300' })]);
+        espiarDialogo(fixture, { confirmado: true, texto: '' });
+        servicio.marcarReflejado.and.returnValues(
+            of(ordenDetalleFixture().recepciones[0] as RecepcionDetalle),
+            throwError(() => new HttpErrorResponse({ status: 500, error: { mensaje: 'No se pudo guardar.' } }))
+        );
+
+        cmp.marcar(cmp.pendientes[0]);
+        fixture.detectChanges();
+        expect(texto(fixture)).toContain('Recepción #55 marcada como reflejada en CONTPAQi.');
+
+        cmp.marcar(cmp.pendientes[0]);
+        fixture.detectChanges();
+
+        expect(cmp.avisoMensaje).toBeNull();
+        expect(texto(fixture)).toContain('No se pudo guardar.');
+        expect(texto(fixture)).not.toContain('marcada como reflejada en CONTPAQi.');
+    });
+
+    it('Un_404_al_marcar_muestra_el_mensaje_y_recarga_la_lista', async () => {
+        const { fixture, cmp } = await montar();
+        espiarDialogo(fixture, { confirmado: true, texto: '' });
+        servicio.marcarReflejado.and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'La recepción ya no existe.' } }))
+        );
+        servicio.listarPendientesReflejar.calls.reset();
+        servicio.listarPendientesReflejar.and.returnValue(of([]));
+
+        cmp.marcar(cmp.pendientes[0]);
+        fixture.detectChanges();
+
+        expect(servicio.listarPendientesReflejar).toHaveBeenCalledTimes(1);
+        expect(texto(fixture)).toContain('La recepción ya no existe.');
+    });
+
     it('El_doble_clic_marca_una_sola_vez', async () => {
         const { fixture, cmp } = await montar();
         espiarDialogo(fixture, { confirmado: true, texto: '' });
