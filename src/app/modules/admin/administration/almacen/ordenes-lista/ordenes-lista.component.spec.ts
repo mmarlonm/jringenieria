@@ -27,6 +27,7 @@ function ordenResumen(parcial: Partial<OrdenResumen> = {}): OrdenResumen {
         excesosPorAutorizar: 0,
         sinFactura: false,
         tieneRecepcionHeredada: false,
+        facturasPorRevisar: 0,
         ...parcial
     };
 }
@@ -47,7 +48,17 @@ describe('OrdenesListaComponent', () => {
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes', 'obtenerAlertas']);
         servicio.obtenerAlertas.and.returnValue(
-            of({ vencidas: 0, sinFechaCompromiso: 0, excesosPorAutorizar: 0, sinFactura: 0, pendientesReflejar: 0, devolucionesAbiertas: 0 })
+            of({
+                vencidas: 0,
+                sinFechaCompromiso: 0,
+                excesosPorAutorizar: 0,
+                sinFactura: 0,
+                pendientesReflejar: 0,
+                devolucionesAbiertas: 0,
+                recibidoSinFacturar: 0,
+                facturadoSinRecibir: 0,
+                facturasPorRevisar: 0
+            })
         );
         if (error) {
             servicio.listarOrdenes.and.returnValue(throwError(() => error));

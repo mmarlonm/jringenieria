@@ -35,6 +35,7 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
         excesosPorAutorizar: 0,
         sinFactura: true,
         tieneRecepcionHeredada: false,
+        facturasPorRevisar: 0,
         requiereSincronizar: false,
         puedeRecibir: true,
         recepcionHeredada: null,
@@ -45,7 +46,9 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
             devoluciones: true,
             reflejo: false,
             alertas: false,
-            catalogo: false
+            catalogo: false,
+            facturasRegistrar: false,
+            facturasRevisar: false
         },
         partidas: [
             {
@@ -67,7 +70,10 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
                 cerrada: false,
                 cierreMotivo: null,
                 fechaCompromiso: '2026-12-28',
-                estatus: 'Parcial'
+                estatus: 'Parcial',
+                cantidadFacturada: 0,
+                cantidadPendienteFacturar: 10,
+                estatusFacturacion: 'SinFacturar'
             },
             {
                 idOcPartida: 12,
@@ -88,11 +94,15 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
                 cerrada: false,
                 cierreMotivo: null,
                 fechaCompromiso: '2026-12-28',
-                estatus: 'Completa'
+                estatus: 'Completa',
+                cantidadFacturada: 0,
+                cantidadPendienteFacturar: 2,
+                estatusFacturacion: 'SinFacturar'
             }
         ],
         recepciones: [],
         devoluciones: [],
+        facturas: [],
         ...parcial
     };
 }

@@ -10,12 +10,20 @@ import {
     ArchivoEvidencia,
     CambiarEstatusDevolucionRequest,
     CrearAlmacenRequest,
+    CrearFacturaDatos,
     Devolucion,
+    EquivalenciaCodigo,
+    FacturaDetalle,
+    FacturaPropuesta,
+    FacturaResumen,
     FijarCompromisoRequest,
     FiltroBackOrders,
     FiltroDevoluciones,
+    FiltroEquivalencias,
+    FiltroFacturas,
     FiltroOrdenes,
     FiltroPendientesReflejar,
+    LigarFacturaRequest,
     OrdenDetalle,
     OrdenResumen,
     PaginaAlmacen,
@@ -27,7 +35,8 @@ import {
     ResultadoCompromiso,
     ResultadoRechazarLinea,
     ResultadoRegistrarRecepcion,
-    ResultadoSincronizacion
+    ResultadoSincronizacion,
+    VerificacionContpaq
 } from './almacen.types';
 
 @Injectable({
@@ -199,6 +208,96 @@ export class AlmacenService {
 
     actualizarAlmacen(idAlmacen: number, cuerpo: ActualizarAlmacenRequest): Observable<Almacen> {
         return this._http.put<Almacen>(`${this._api}/catalogo/${idAlmacen}`, cuerpo);
+    }
+
+    // ── Facturas de proveedores — Fase 2a (contrato v1.0, §4–§6) ──────────
+
+    facturasDeOrden(idSolicitud: number): Observable<FacturaResumen[]> {
+        return this._http.get<FacturaResumen[]>(`${this._api}/ordenes/${idSolicitud}/facturas`);
+    }
+
+    listarFacturas(filtro: FiltroFacturas = {}): Observable<PaginaAlmacen<FacturaResumen>> {
+        return this._http.get<PaginaAlmacen<FacturaResumen>>(`${this._api}/facturas`, {
+            params: this._query(filtro)
+        });
+    }
+
+    obtenerFactura(idFactura: number): Observable<FacturaDetalle> {
+        return this._http.get<FacturaDetalle>(`${this._api}/facturas/${idFactura}`);
+    }
+
+    propuestaFactura(idSolicitud: number, xml: File): Observable<FacturaPropuesta> {
+        const cuerpo = new FormData();
+        cuerpo.append('xml', xml, xml.name);
+        return this._http.post<FacturaPropuesta>(`${this._api}/ordenes/${idSolicitud}/facturas/propuesta`, cuerpo);
+    }
+
+    crearFactura(
+        idSolicitud: number,
+        xml: File,
+        pdf: File | null,
+        datos: CrearFacturaDatos
+    ): Observable<FacturaDetalle> {
+        const cuerpo = new FormData();
+        cuerpo.append('xml', xml, xml.name);
+        if (pdf !== null) {
+            cuerpo.append('pdf', pdf, pdf.name);
+        }
+        cuerpo.append('datos', JSON.stringify(datos));
+        return this._http.post<FacturaDetalle>(`${this._api}/ordenes/${idSolicitud}/facturas`, cuerpo);
+    }
+
+    ligarFactura(
+        idSolicitud: number,
+        idFactura: number,
+        cuerpo: LigarFacturaRequest
+    ): Observable<FacturaDetalle> {
+        return this._http.post<FacturaDetalle>(
+            `${this._api}/ordenes/${idSolicitud}/facturas/${idFactura}/ligas`,
+            cuerpo
+        );
+    }
+
+    desligarFactura(idSolicitud: number, idFactura: number): Observable<FacturaDetalle> {
+        return this._http.delete<FacturaDetalle>(
+            `${this._api}/ordenes/${idSolicitud}/facturas/${idFactura}/ligas`
+        );
+    }
+
+    aceptarDiferencias(
+        idFactura: number,
+        motivo: string,
+        idSolicitud: number | null = null
+    ): Observable<FacturaDetalle> {
+        return this._http.post<FacturaDetalle>(`${this._api}/facturas/${idFactura}/aceptar-diferencias`, {
+            motivo,
+            idSolicitud
+        });
+    }
+
+    anularFactura(idFactura: number, motivo: string): Observable<FacturaDetalle> {
+        return this._http.post<FacturaDetalle>(`${this._api}/facturas/${idFactura}/anular`, { motivo });
+    }
+
+    /** Descarga el XML o PDF como blob: la ruta exige sesión. */
+    descargarFactura(idFactura: number, tipo: 'xml' | 'pdf'): Observable<Blob> {
+        return this._http
+            .get(`${this._api}/facturas/${idFactura}/${tipo}`, { responseType: 'blob' })
+            .pipe(catchError((err: unknown) => from(errorBlobAObjeto(err)).pipe(switchMap((e) => throwError(() => e)))));
+    }
+
+    verificarContpaq(idFactura: number): Observable<VerificacionContpaq> {
+        return this._http.get<VerificacionContpaq>(`${this._api}/facturas/${idFactura}/contpaq`);
+    }
+
+    listarEquivalencias(filtro: FiltroEquivalencias = {}): Observable<PaginaAlmacen<EquivalenciaCodigo>> {
+        return this._http.get<PaginaAlmacen<EquivalenciaCodigo>>(`${this._api}/equivalencias`, {
+            params: this._query(filtro)
+        });
+    }
+
+    borrarEquivalencia(idEquivalencia: number): Observable<void> {
+        return this._http.delete<void>(`${this._api}/equivalencias/${idEquivalencia}`);
     }
 
     /** Arma query params de un GET omitiendo nulos, vacíos y banderas en false. */

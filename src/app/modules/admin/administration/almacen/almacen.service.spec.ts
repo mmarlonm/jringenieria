@@ -2,6 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'environments/environment';
+import { facturaDetalleFixture, facturaPropuestaFixture, facturaResumenFixture } from './almacen.fixtures';
 import { AlmacenService } from './almacen.service';
 import { mensajeErrorAlmacen } from './almacen.utils';
 import {
@@ -9,7 +10,13 @@ import {
     Almacen,
     AlmacenPermisos,
     ArchivoEvidencia,
+    CrearFacturaDatos,
     Devolucion,
+    EquivalenciaCodigo,
+    FacturaDetalle,
+    FacturaPropuesta,
+    FacturaResumen,
+    LigarFacturaRequest,
     OrdenDetalle,
     OrdenResumen,
     PaginaAlmacen,
@@ -21,7 +28,8 @@ import {
     ResultadoCompromiso,
     ResultadoRechazarLinea,
     ResultadoRegistrarRecepcion,
-    ResultadoSincronizacion
+    ResultadoSincronizacion,
+    VerificacionContpaq
 } from './almacen.types';
 
 const API = `${environment.apiUrl}/Almacen`;
@@ -44,6 +52,7 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
     excesosPorAutorizar: 0,
     sinFactura: true,
     tieneRecepcionHeredada: false,
+    facturasPorRevisar: 0,
     requiereSincronizar: false,
     puedeRecibir: true,
     recepcionHeredada: null,
@@ -54,7 +63,9 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
         devoluciones: true,
         reflejo: false,
         alertas: false,
-        catalogo: false
+        catalogo: false,
+        facturasRegistrar: true,
+        facturasRevisar: false
     },
     partidas: [
         {
@@ -76,7 +87,10 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
             cerrada: false,
             cierreMotivo: null,
             fechaCompromiso: '2026-12-28',
-            estatus: 'Parcial'
+            estatus: 'Parcial',
+            cantidadFacturada: 0,
+            cantidadPendienteFacturar: 10,
+            estatusFacturacion: 'SinFacturar'
         },
         {
             idOcPartida: 12,
@@ -97,7 +111,10 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
             cerrada: false,
             cierreMotivo: null,
             fechaCompromiso: '2026-12-28',
-            estatus: 'Completa'
+            estatus: 'Completa',
+            cantidadFacturada: 0,
+            cantidadPendienteFacturar: 2,
+            estatusFacturacion: 'SinFacturar'
         }
     ],
     recepciones: [
@@ -146,7 +163,8 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
             ]
         }
     ],
-    devoluciones: []
+    devoluciones: [],
+    facturas: []
 };
 
 describe('AlmacenService', () => {
@@ -696,13 +714,318 @@ describe('AlmacenService', () => {
             const conSucursal = httpMock.expectOne((r) => r.url === `${API}/alertas`);
             expect(conSucursal.request.method).toBe('GET');
             expect(conSucursal.request.params.get('sucursal')).toBe('Querétaro');
-            conSucursal.flush({ vencidas: 1, sinFechaCompromiso: 2, excesosPorAutorizar: 3, sinFactura: 4, pendientesReflejar: 5, devolucionesAbiertas: 6 });
+            conSucursal.flush({
+                vencidas: 1,
+                sinFechaCompromiso: 2,
+                excesosPorAutorizar: 3,
+                sinFactura: 4,
+                pendientesReflejar: 5,
+                devolucionesAbiertas: 6,
+                recibidoSinFacturar: 7,
+                facturadoSinRecibir: 8,
+                facturasPorRevisar: 9
+            });
             expect(recibido?.devolucionesAbiertas).toBe(6);
+            expect(recibido?.facturasPorRevisar).toBe(9);
 
             service.obtenerAlertas().subscribe();
             const sin = httpMock.expectOne((r) => r.url === `${API}/alertas`);
             expect(sin.request.params.has('sucursal')).toBeFalse();
-            sin.flush({ vencidas: 0, sinFechaCompromiso: 0, excesosPorAutorizar: 0, sinFactura: 0, pendientesReflejar: 0, devolucionesAbiertas: 0 });
+            sin.flush({
+                vencidas: 0,
+                sinFechaCompromiso: 0,
+                excesosPorAutorizar: 0,
+                sinFactura: 0,
+                pendientesReflejar: 0,
+                devolucionesAbiertas: 0,
+                recibidoSinFacturar: 0,
+                facturadoSinRecibir: 0,
+                facturasPorRevisar: 0
+            });
+        });
+    });
+
+    describe('facturas de proveedores (Fase 2a · F1)', () => {
+        const RESUMEN = facturaResumenFixture();
+        const DETALLE = facturaDetalleFixture();
+        const PROPUESTA = facturaPropuestaFixture();
+
+        it('facturasDeOrden_pide_GET_ordenes_id_facturas', () => {
+            let recibidas: FacturaResumen[] | undefined;
+            service.facturasDeOrden(1234).subscribe((res) => (recibidas = res));
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas`);
+            expect(req.request.method).toBe('GET');
+            req.flush([RESUMEN]);
+            expect(recibidas).toEqual([RESUMEN]);
+        });
+
+        it('listarFacturas_arma_los_parametros_y_omite_los_vacios', () => {
+            const pagina: PaginaAlmacen<FacturaResumen> = { total: 1, pagina: 2, tam: 10, items: [RESUMEN] };
+            let recibido: PaginaAlmacen<FacturaResumen> | undefined;
+            service
+                .listarFacturas({
+                    estatus: 'PendienteRevision',
+                    texto: '  1042  ',
+                    sucursal: ' Querétaro ',
+                    pagina: 2,
+                    tam: 10
+                })
+                .subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne((r) => r.url === `${API}/facturas`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.params.keys()).toEqual(['estatus', 'texto', 'sucursal', 'pagina', 'tam']);
+            expect(req.request.params.get('estatus')).toBe('PendienteRevision');
+            expect(req.request.params.get('texto')).toBe('1042');
+            expect(req.request.params.get('sucursal')).toBe('Querétaro');
+            expect(req.request.params.get('pagina')).toBe('2');
+            expect(req.request.params.get('tam')).toBe('10');
+            req.flush(pagina);
+            expect(recibido).toEqual(pagina);
+
+            service.listarFacturas({ estatus: '', texto: '   ', sucursal: null, pagina: null }).subscribe();
+            const vacia = httpMock.expectOne((r) => r.url === `${API}/facturas`);
+            expect(vacia.request.params.keys().length).toBe(0);
+            vacia.flush({ total: 0, pagina: 1, tam: 25, items: [] });
+        });
+
+        it('obtenerFactura_pide_GET_facturas_id', () => {
+            let recibido: FacturaDetalle | undefined;
+            service.obtenerFactura(31).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/facturas/31`);
+            expect(req.request.method).toBe('GET');
+            req.flush(DETALLE);
+            expect(recibido).toEqual(DETALLE);
+        });
+
+        it('propuestaFactura_envia_multipart_con_el_campo_xml', () => {
+            const xml = new File(['<cfdi:Comprobante/>'], 'cfdi.xml', { type: 'application/xml' });
+            let recibido: FacturaPropuesta | undefined;
+            service.propuestaFactura(1234, xml).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas/propuesta`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body instanceof FormData).toBeTrue();
+            expect(req.request.headers.has('Content-Type')).toBeFalse();
+            const enviado = (req.request.body as FormData).get('xml') as File;
+            expect(enviado.name).toBe('cfdi.xml');
+            req.flush(PROPUESTA);
+            expect(recibido).toEqual(PROPUESTA);
+        });
+
+        it('crearFactura_envia_xml_pdf_y_datos_como_texto_json', () => {
+            const xml = new File(['<cfdi:Comprobante/>'], 'cfdi.xml', { type: 'application/xml' });
+            const pdf = new File(['%PDF-1.4'], 'factura.pdf', { type: 'application/pdf' });
+            const datos: CrearFacturaDatos = {
+                tipo: 'Factura',
+                ligas: [
+                    { indiceConcepto: 1, idOcPartida: 11, cantidad: 10 },
+                    { indiceConcepto: 2, idOcPartida: 12, cantidad: 1 }
+                ],
+                importeAplicado: null
+            };
+            let recibido: FacturaDetalle | undefined;
+            service.crearFactura(1234, xml, pdf, datos).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body instanceof FormData).toBeTrue();
+            expect(req.request.headers.has('Content-Type')).toBeFalse();
+            const fd = req.request.body as FormData;
+            expect((fd.get('xml') as File).name).toBe('cfdi.xml');
+            expect((fd.get('pdf') as File).name).toBe('factura.pdf');
+            expect(fd.get('datos')).toBe(JSON.stringify(datos));
+            req.flush(DETALLE, { status: 201, statusText: 'Created' });
+            expect(recibido).toEqual(DETALLE);
+        });
+
+        it('crearFactura_sin_pdf_no_agrega_el_campo', () => {
+            const xml = new File(['<cfdi:Comprobante/>'], 'cfdi.xml', { type: 'application/xml' });
+            const datos: CrearFacturaDatos = {
+                tipo: 'Anticipo',
+                ligas: [],
+                importeAplicado: 1500
+            };
+            service.crearFactura(1234, xml, null, datos).subscribe();
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas`);
+            expect(req.request.method).toBe('POST');
+            const fd = req.request.body as FormData;
+            expect(fd.has('xml')).toBeTrue();
+            expect(fd.has('pdf')).toBeFalse();
+            expect(fd.get('datos')).toBe(JSON.stringify(datos));
+            req.flush(DETALLE, { status: 201, statusText: 'Created' });
+        });
+
+        it('ligarFactura_hace_POST_con_las_ligas_y_el_importe', () => {
+            const cuerpo: LigarFacturaRequest = {
+                ligas: [{ idConcepto: 201, idOcPartida: 11, cantidad: 4 }],
+                importeAplicado: null
+            };
+            let recibido: FacturaDetalle | undefined;
+            service.ligarFactura(1234, 31, cuerpo).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas/31/ligas`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body).toEqual(cuerpo);
+            req.flush(DETALLE);
+            expect(recibido).toEqual(DETALLE);
+        });
+
+        it('desligarFactura_hace_DELETE', () => {
+            let recibido: FacturaDetalle | undefined;
+            service.desligarFactura(1234, 31).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/ordenes/1234/facturas/31/ligas`);
+            expect(req.request.method).toBe('DELETE');
+            req.flush(DETALLE);
+            expect(recibido).toEqual(DETALLE);
+        });
+
+        it('aceptarDiferencias_envia_motivo_e_idSolicitud_o_null', () => {
+            let recibido1: FacturaDetalle | undefined;
+            service.aceptarDiferencias(31, 'Precio autorizado por compras', 1234).subscribe((res) => (recibido1 = res));
+
+            const req1 = httpMock.expectOne(`${API}/facturas/31/aceptar-diferencias`);
+            expect(req1.request.method).toBe('POST');
+            expect(req1.request.body).toEqual({ motivo: 'Precio autorizado por compras', idSolicitud: 1234 });
+            req1.flush(DETALLE);
+            expect(recibido1).toEqual(DETALLE);
+
+            service.aceptarDiferencias(31, 'Se aceptan todas las diferencias', null).subscribe();
+            const req2 = httpMock.expectOne(`${API}/facturas/31/aceptar-diferencias`);
+            expect(req2.request.method).toBe('POST');
+            expect(req2.request.body).toEqual({ motivo: 'Se aceptan todas las diferencias', idSolicitud: null });
+            req2.flush(DETALLE);
+        });
+
+        it('anularFactura_envia_el_motivo', () => {
+            let recibido: FacturaDetalle | undefined;
+            service.anularFactura(31, 'Factura cargada en orden equivocada').subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/facturas/31/anular`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body).toEqual({ motivo: 'Factura cargada en orden equivocada' });
+            req.flush({ ...DETALLE, estatus: 'Anulada' });
+            expect(recibido?.estatus).toBe('Anulada');
+        });
+
+        it('descargarFactura_pide_blob_del_xml_o_del_pdf', () => {
+            let blobXml: Blob | undefined;
+            service.descargarFactura(31, 'xml').subscribe((res) => (blobXml = res));
+            const reqXml = httpMock.expectOne(`${API}/facturas/31/xml`);
+            expect(reqXml.request.method).toBe('GET');
+            expect(reqXml.request.responseType).toBe('blob');
+            reqXml.flush(new Blob(['<cfdi/>'], { type: 'application/xml' }));
+            expect(blobXml?.size).toBe(7);
+
+            let blobPdf: Blob | undefined;
+            service.descargarFactura(31, 'pdf').subscribe((res) => (blobPdf = res));
+            const reqPdf = httpMock.expectOne(`${API}/facturas/31/pdf`);
+            expect(reqPdf.request.method).toBe('GET');
+            expect(reqPdf.request.responseType).toBe('blob');
+            reqPdf.flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+            expect(blobPdf?.size).toBe(4);
+        });
+
+        it('descargarFactura_un_error_con_cuerpo_Blob_llega_como_objeto_con_el_mensaje_del_API', (done) => {
+            service.descargarFactura(31, 'pdf').subscribe({
+                next: () => done.fail('debía fallar'),
+                error: (err: HttpErrorResponse) => {
+                    expect(err.status).toBe(404);
+                    expect(err.error).toEqual({ mensaje: 'La factura no tiene PDF.' });
+                    expect(mensajeErrorAlmacen(err, 'genérico')).toBe('La factura no tiene PDF.');
+                    done();
+                }
+            });
+            httpMock
+                .expectOne(`${API}/facturas/31/pdf`)
+                .flush(new Blob([JSON.stringify({ mensaje: 'La factura no tiene PDF.' })], { type: 'application/json' }), {
+                    status: 404,
+                    statusText: 'Not Found'
+                });
+        });
+
+        it('verificarContpaq_pide_GET_contpaq', () => {
+            const respuesta: VerificacionContpaq = {
+                disponible: true,
+                mensaje: null,
+                ordenes: [
+                    {
+                        idSolicitud: 1234,
+                        folioOC: 'OC-1234',
+                        empresa: 'Fisica',
+                        facturas: [
+                            {
+                                folioFiscalUuid: '11111111-2222-3333-4444-555555555555',
+                                folioProveedor: '1042',
+                                totalFactura: 3601.8,
+                                saldoPendiente: 3601.8,
+                                coincideUuid: true
+                            }
+                        ]
+                    }
+                ]
+            };
+            let recibido: VerificacionContpaq | undefined;
+            service.verificarContpaq(31).subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne(`${API}/facturas/31/contpaq`);
+            expect(req.request.method).toBe('GET');
+            req.flush(respuesta);
+            expect(recibido).toEqual(respuesta);
+        });
+
+        it('listarEquivalencias_arma_los_parametros', () => {
+            const pagina: PaginaAlmacen<EquivalenciaCodigo> = {
+                total: 1,
+                pagina: 1,
+                tam: 25,
+                items: [
+                    {
+                        idEquivalencia: 5,
+                        rfcEmisor: 'AAA010101AAA',
+                        codigoProveedor: 'PROV-01',
+                        codigoJr: 'INT-0001',
+                        actualizadaEnUtc: '2026-12-22T17:10:00Z'
+                    }
+                ]
+            };
+            let recibido: PaginaAlmacen<EquivalenciaCodigo> | undefined;
+            service
+                .listarEquivalencias({ rfcEmisor: ' AAA010101AAA ', texto: ' PROV ', pagina: 1, tam: 25 })
+                .subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne((r) => r.url === `${API}/equivalencias`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.params.get('rfcEmisor')).toBe('AAA010101AAA');
+            expect(req.request.params.get('texto')).toBe('PROV');
+            expect(req.request.params.get('pagina')).toBe('1');
+            expect(req.request.params.get('tam')).toBe('25');
+            req.flush(pagina);
+            expect(recibido).toEqual(pagina);
+        });
+
+        it('borrarEquivalencia_hace_DELETE', () => {
+            service.borrarEquivalencia(5).subscribe();
+            const req = httpMock.expectOne(`${API}/equivalencias/5`);
+            expect(req.request.method).toBe('DELETE');
+            req.flush(null, { status: 204, statusText: 'No Content' });
+        });
+
+        it('back_orders_envia_el_filtro_facturacion', () => {
+            service.listarBackOrders({ facturacion: 'RecibidoSinFacturar' }).subscribe();
+            const req1 = httpMock.expectOne((r) => r.url === `${API}/back-orders`);
+            expect(req1.request.method).toBe('GET');
+            expect(req1.request.params.get('facturacion')).toBe('RecibidoSinFacturar');
+            req1.flush({ total: 0, items: [] });
+
+            service.listarBackOrders({ facturacion: '' }).subscribe();
+            const req2 = httpMock.expectOne((r) => r.url === `${API}/back-orders`);
+            expect(req2.request.params.has('facturacion')).toBeFalse();
+            req2.flush({ total: 0, items: [] });
         });
     });
 });

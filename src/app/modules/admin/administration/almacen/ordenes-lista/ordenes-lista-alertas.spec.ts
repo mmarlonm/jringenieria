@@ -13,7 +13,10 @@ const ALERTAS: AlertasAlmacen = {
     excesosPorAutorizar: 2,
     sinFactura: 5,
     pendientesReflejar: 9,
-    devolucionesAbiertas: 3
+    devolucionesAbiertas: 3,
+    recibidoSinFacturar: 0,
+    facturadoSinRecibir: 0,
+    facturasPorRevisar: 0
 };
 
 const PERMISOS: AlmacenPermisos = {
@@ -23,7 +26,9 @@ const PERMISOS: AlmacenPermisos = {
     devoluciones: true,
     reflejo: true,
     alertas: true,
-    catalogo: false
+    catalogo: false,
+    facturasRegistrar: false,
+    facturasRevisar: false
 };
 
 describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {

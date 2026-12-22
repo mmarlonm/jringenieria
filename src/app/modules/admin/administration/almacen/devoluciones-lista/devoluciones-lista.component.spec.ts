@@ -20,7 +20,9 @@ const PERMISOS: AlmacenPermisos = {
     devoluciones: true,
     reflejo: false,
     alertas: false,
-    catalogo: false
+    catalogo: false,
+    facturasRegistrar: false,
+    facturasRevisar: false
 };
 
 describe('DevolucionesListaComponent', () => {
