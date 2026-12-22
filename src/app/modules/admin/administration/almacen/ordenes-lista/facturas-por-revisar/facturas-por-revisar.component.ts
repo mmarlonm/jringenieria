@@ -3,6 +3,7 @@ import { Component, DestroyRef, EventEmitter, OnInit, Output, inject } from '@an
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -20,6 +21,11 @@ import {
     TarjetaFilaComponent
 } from 'app/shared/components/tabla-responsiva/tarjeta-fila.component';
 import { AlmacenService } from '../../almacen.service';
+import {
+    FacturaDetalleDialogComponent,
+    FacturaDetalleDialogData,
+    FacturaDetalleDialogResult
+} from '../../orden-detalle/factura-detalle/factura-detalle-dialog.component';
 import { AlmacenPermisos, FacturaResumen, FiltroFacturas } from '../../almacen.types';
 import {
     abreviarUuid,
@@ -40,6 +46,7 @@ import {
         CommonModule,
         FormsModule,
         MatButtonModule,
+        MatDialogModule,
         MatFormFieldModule,
         MatIconModule,
         MatInputModule,
@@ -56,6 +63,7 @@ import {
 })
 export class FacturasPorRevisarComponent implements OnInit {
     private readonly _service = inject(AlmacenService);
+    private readonly _dialog = inject(MatDialog);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
 
@@ -142,6 +150,30 @@ export class FacturasPorRevisarComponent implements OnInit {
 
     abrirDetalle(factura: FacturaResumen): void {
         this.verFactura.emit(factura);
+        const ref = this._dialog.open<
+            FacturaDetalleDialogComponent,
+            FacturaDetalleDialogData,
+            FacturaDetalleDialogResult
+        >(FacturaDetalleDialogComponent, {
+            data: {
+                idFactura: factura.idFactura,
+                idSolicitudActual: null,
+                permisos: {
+                    facturasRegistrar: this.permisos?.facturasRegistrar ?? false,
+                    facturasRevisar: this.permisos?.facturasRevisar ?? false
+                }
+            },
+            width: '900px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (res?.recargar) {
+                    this.cargar();
+                }
+            });
     }
 
     foliosOrdenes(factura: FacturaResumen): string {

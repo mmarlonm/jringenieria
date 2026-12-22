@@ -59,6 +59,11 @@ import {
     CargarFacturaDialogData,
     CargarFacturaDialogResult
 } from './cargar-factura/cargar-factura-dialog.component';
+import {
+    FacturaDetalleDialogComponent,
+    FacturaDetalleDialogData,
+    FacturaDetalleDialogResult
+} from './factura-detalle/factura-detalle-dialog.component';
 import { FacturasTabComponent } from './facturas-tab/facturas-tab.component';
 
 export interface EntradaHistorialPartida {
@@ -365,8 +370,38 @@ export class OrdenDetalleComponent implements OnInit {
             });
     }
 
-    abrirDetalleFactura(_factura: FacturaResumen): void {
-        // Cableado al diálogo de detalle en F4.
+    abrirDetalleFactura(factura: FacturaResumen): void {
+        if (!this.orden || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            FacturaDetalleDialogComponent,
+            FacturaDetalleDialogData,
+            FacturaDetalleDialogResult
+        >(FacturaDetalleDialogComponent, {
+            data: {
+                idFactura: factura.idFactura,
+                idSolicitudActual: this.orden.idSolicitud,
+                permisos: {
+                    facturasRegistrar: this.orden.permisos.facturasRegistrar,
+                    facturasRevisar: this.orden.permisos.facturasRevisar
+                }
+            },
+            width: '900px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.recargar) {
+                    return;
+                }
+                this.advertenciasAviso = [];
+                this.avisoTipo = 'ok';
+                this.avisoMensaje = res.mensaje || 'Factura actualizada correctamente.';
+                this.cargar(false);
+            });
     }
 
     abrirCompromiso(): void {
