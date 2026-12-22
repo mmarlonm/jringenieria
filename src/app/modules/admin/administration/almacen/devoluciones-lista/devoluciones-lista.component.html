@@ -1,0 +1,182 @@
+<div class="flex flex-col flex-auto min-w-0">
+    <!-- Filtros -->
+    <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Proveedor</mat-label>
+                <input
+                    matInput
+                    data-testid="filtro-proveedor-devoluciones"
+                    [(ngModel)]="filtroProveedor"
+                    (keyup.enter)="aplicarFiltros()"
+                    placeholder="Nombre del proveedor"
+                />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>Estatus</mat-label>
+                <mat-select
+                    data-testid="filtro-estatus-devoluciones"
+                    [(ngModel)]="filtroEstatus"
+                    (selectionChange)="aplicarFiltros()"
+                >
+                    <mat-option value="">Todos los estatus</mat-option>
+                    <mat-option *ngFor="let op of opcionesEstatus" [value]="op.valor">{{ op.etiqueta }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+            <button mat-flat-button color="primary" type="button" class="px-5" (click)="aplicarFiltros()">
+                <mat-icon>search</mat-icon>
+                <span class="ml-1">Buscar</span>
+            </button>
+            <button mat-stroked-button type="button" class="px-5" (click)="limpiarFiltros()">
+                <mat-icon>filter_alt_off</mat-icon>
+                <span class="ml-1">Limpiar</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Aviso de la última acción -->
+    <div
+        *ngIf="avisoMensaje"
+        data-testid="aviso-devoluciones"
+        class="mt-4 p-3.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5 text-sm"
+        role="status"
+    >
+        <mat-icon class="text-emerald-600 dark:text-emerald-400 shrink-0">check_circle</mat-icon>
+        <span class="font-medium break-words">{{ avisoMensaje }}</span>
+    </div>
+
+    <!-- Contenido -->
+    <section class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div *ngIf="cargando" class="p-10 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
+            <mat-spinner diameter="40"></mat-spinner>
+            <span class="text-sm font-medium">Cargando devoluciones...</span>
+        </div>
+
+        <div
+            *ngIf="!cargando && errorMensaje"
+            class="p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200"
+            role="alert"
+        >
+            <div class="flex items-start gap-3 min-w-0">
+                <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+                <span class="text-sm font-semibold break-words">{{ errorMensaje }}</span>
+            </div>
+            <button mat-stroked-button type="button" class="shrink-0" (click)="cargar()">Reintentar</button>
+        </div>
+
+        <div
+            *ngIf="!cargando && !errorMensaje && devoluciones.length === 0"
+            class="p-12 text-center text-gray-500 dark:text-gray-400"
+        >
+            <mat-icon class="text-gray-400 mb-2">assignment_return</mat-icon>
+            <p class="text-base font-semibold text-gray-700 dark:text-gray-200">No se encontraron devoluciones</p>
+            <p class="text-sm mt-1">Ajusta los filtros para consultar otras devoluciones a proveedor.</p>
+        </div>
+
+        <!-- Tabla en escritorio -->
+        <div *ngIf="!cargando && !errorMensaje && devoluciones.length > 0" class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                    <tr>
+                        <th class="py-3 px-4">Folio OC</th>
+                        <th class="py-3 px-4">Proveedor</th>
+                        <th class="py-3 px-4">Partida</th>
+                        <th class="py-3 px-4 text-right">Cantidad</th>
+                        <th class="py-3 px-4">Motivo</th>
+                        <th class="py-3 px-4">Estatus</th>
+                        <th class="py-3 px-4">Registrada</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tr
+                        *ngFor="let d of devoluciones"
+                        data-testid="fila-devolucion"
+                        (click)="abrir(d)"
+                        (keydown.enter)="abrir(d)"
+                        tabindex="0"
+                        class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                    >
+                        <td class="py-3 px-4 align-top font-bold text-primary whitespace-nowrap">{{ d.folioOC }}</td>
+                        <td class="py-3 px-4 align-top">{{ d.proveedor || 'Sin proveedor' }}</td>
+                        <td class="py-3 px-4 align-top">
+                            <div class="font-medium text-gray-900 dark:text-gray-100">#{{ d.numeroPartida }} · {{ d.codigoProducto }}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 break-words">{{ d.descripcionProducto }}</div>
+                        </td>
+                        <td class="py-3 px-4 align-top text-right font-semibold whitespace-nowrap">{{ d.cantidad }}</td>
+                        <td class="py-3 px-4 align-top">{{ etiquetaMotivo(d.motivo) }}</td>
+                        <td class="py-3 px-4 align-top">
+                            <span
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                                [ngClass]="claseEstatus(d.estatus)"
+                            >
+                                {{ etiquetaEstatus(d.estatus) }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 align-top whitespace-nowrap">
+                            {{ d.fechaRegistroUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }}
+                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ d.registradaPorNombre || '—' }}</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tarjetas en móvil -->
+        <div *ngIf="!cargando && !errorMensaje && devoluciones.length > 0" class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+            <article
+                *ngFor="let d of devoluciones"
+                data-testid="tarjeta-devolucion"
+                (click)="abrir(d)"
+                (keydown.enter)="abrir(d)"
+                tabindex="0"
+                class="p-4 space-y-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+            >
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-primary break-words">{{ d.folioOC }}</div>
+                        <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+                            {{ d.proveedor || 'Sin proveedor' }}
+                        </div>
+                    </div>
+                    <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                        [ngClass]="claseEstatus(d.estatus)"
+                    >
+                        {{ etiquetaEstatus(d.estatus) }}
+                    </span>
+                </div>
+                <div class="text-sm text-gray-700 dark:text-gray-300 break-words">
+                    #{{ d.numeroPartida }} · {{ d.codigoProducto }} · {{ d.descripcionProducto }}
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-300">
+                    <div>
+                        <span class="text-gray-400 block">Cantidad</span>
+                        <span class="font-semibold">{{ d.cantidad }}</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block">Motivo</span>
+                        <span>{{ etiquetaMotivo(d.motivo) }}</span>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="text-gray-400 block">Registrada</span>
+                        <span>{{ d.fechaRegistroUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }} · {{ d.registradaPorNombre || '—' }}</span>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <mat-paginator
+            *ngIf="!errorMensaje && total > 0"
+            [length]="total"
+            [pageSize]="tam"
+            [pageIndex]="pagina - 1"
+            [pageSizeOptions]="pageSizeOptions"
+            showFirstLastButtons
+            (page)="alCambiarPagina($event)"
+        ></mat-paginator>
+    </section>
+</div>

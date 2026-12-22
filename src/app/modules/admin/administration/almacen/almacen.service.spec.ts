@@ -6,10 +6,13 @@ import { AlmacenService } from './almacen.service';
 import {
     Almacen,
     AlmacenPermisos,
+    Devolucion,
     OrdenDetalle,
     OrdenResumen,
     PaginaAlmacen,
+    PendienteReflejar,
     RecepcionDetalle,
+    RegistrarDevolucionRequest,
     RegistrarRecepcionRequest,
     ResultadoCompromiso,
     ResultadoRechazarLinea,
@@ -395,5 +398,148 @@ describe('AlmacenService', () => {
         expect(req2.request.method).toBe('GET');
         expect(req2.request.params.get('soloActivos')).toBe('false');
         req2.flush(almacenes);
+    });
+
+    describe('devoluciones (contrato §6)', () => {
+        const DEVOLUCION: Devolucion = {
+            idDevolucion: 7,
+            idSolicitud: 1234,
+            folioOC: 'OC-1234',
+            proveedor: 'Proveedor Ficticio SA de CV',
+            idOcPartida: 11,
+            numeroPartida: 1,
+            codigoProducto: 'INT-0001',
+            descripcionProducto: 'Interruptor termomagnético 3P 63A',
+            idRecepcionPartida: 101,
+            cantidad: 2,
+            motivo: 'Danado',
+            descripcion: 'Llegaron con la carcasa rota',
+            estatus: 'Abierta',
+            resolucion: null,
+            registradaPorUsuarioId: 10,
+            registradaPorNombre: 'Usuario Ficticio',
+            fechaRegistroUtc: '2026-12-22T16:30:00Z',
+            fechaCierreUtc: null,
+            comentarioCierre: null
+        };
+
+        it('listarDevoluciones_envia_solo_los_filtros_con_valor', () => {
+            const pagina: PaginaAlmacen<Devolucion> = { total: 1, pagina: 1, tam: 25, items: [DEVOLUCION] };
+            let recibido: PaginaAlmacen<Devolucion> | undefined;
+            service
+                .listarDevoluciones({ estatus: 'Abierta', idSolicitud: 1234, proveedor: '  Ficticio ', pagina: 2, tam: 10 })
+                .subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne((r) => r.url === `${API}/devoluciones`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.params.get('estatus')).toBe('Abierta');
+            expect(req.request.params.get('idSolicitud')).toBe('1234');
+            expect(req.request.params.get('proveedor')).toBe('Ficticio');
+            expect(req.request.params.get('pagina')).toBe('2');
+            expect(req.request.params.get('tam')).toBe('10');
+            req.flush(pagina);
+            expect(recibido).toEqual(pagina);
+
+            service.listarDevoluciones({ estatus: '', proveedor: '   ', idSolicitud: null }).subscribe();
+            const vacia = httpMock.expectOne((r) => r.url === `${API}/devoluciones`);
+            expect(vacia.request.params.keys().length).toBe(0);
+            vacia.flush({ total: 0, pagina: 1, tam: 25, items: [] });
+        });
+
+        it('obtenerDevolucion_pide_GET_devoluciones_id', () => {
+            let recibido: Devolucion | undefined;
+            service.obtenerDevolucion(7).subscribe((res) => (recibido = res));
+            const req = httpMock.expectOne(`${API}/devoluciones/7`);
+            expect(req.request.method).toBe('GET');
+            req.flush(DEVOLUCION);
+            expect(recibido).toEqual(DEVOLUCION);
+        });
+
+        it('registrarDevolucion_hace_POST_con_el_cuerpo_del_contrato', () => {
+            const cuerpo: RegistrarDevolucionRequest = {
+                idSolicitud: 1234,
+                idOcPartida: 11,
+                idRecepcionPartida: 101,
+                cantidad: 2,
+                motivo: 'Danado',
+                descripcion: 'Llegaron con la carcasa rota'
+            };
+            let recibido: Devolucion | undefined;
+            service.registrarDevolucion(cuerpo).subscribe((res) => (recibido = res));
+            const req = httpMock.expectOne(`${API}/devoluciones`);
+            expect(req.request.method).toBe('POST');
+            expect(req.request.body).toEqual(cuerpo);
+            req.flush(DEVOLUCION, { status: 201, statusText: 'Created' });
+            expect(recibido).toEqual(DEVOLUCION);
+        });
+
+        it('cambiarEstatusDevolucion_hace_PUT_estatus_con_resolucion_y_comentario', () => {
+            let recibido: Devolucion | undefined;
+            service
+                .cambiarEstatusDevolucion(7, { estatus: 'Resuelta', resolucion: 'NotaCredito', comentario: 'Folio NC-55' })
+                .subscribe((res) => (recibido = res));
+            const req = httpMock.expectOne(`${API}/devoluciones/7/estatus`);
+            expect(req.request.method).toBe('PUT');
+            expect(req.request.body).toEqual({ estatus: 'Resuelta', resolucion: 'NotaCredito', comentario: 'Folio NC-55' });
+            req.flush({ ...DEVOLUCION, estatus: 'Resuelta', resolucion: 'NotaCredito' });
+            expect(recibido?.estatus).toBe('Resuelta');
+        });
+    });
+
+    describe('reflejado en CONTPAQi (contrato §5 y §7)', () => {
+        const PENDIENTE: PendienteReflejar = {
+            idRecepcion: 55,
+            idSolicitud: 1234,
+            folioOC: 'OC-1234',
+            proveedor: 'Proveedor Ficticio SA de CV',
+            sucursal: 'Querétaro',
+            razonSocial: 'Empresa Ficticia SA de CV',
+            fechaRecepcionUtc: '2026-12-22T16:30:00Z',
+            recibioNombre: 'Usuario Ficticio',
+            diasPendiente: 4,
+            sinFactura: true
+        };
+
+        it('listarPendientesReflejar_envia_sucursal_desde_y_hasta_solo_si_tienen_valor', () => {
+            let recibido: PendienteReflejar[] | undefined;
+            service
+                .listarPendientesReflejar({ sucursal: ' Querétaro ', desde: '2026-12-01', hasta: '2026-12-31' })
+                .subscribe((res) => (recibido = res));
+
+            const req = httpMock.expectOne((r) => r.url === `${API}/pendientes-reflejar`);
+            expect(req.request.method).toBe('GET');
+            expect(req.request.params.get('sucursal')).toBe('Querétaro');
+            expect(req.request.params.get('desde')).toBe('2026-12-01');
+            expect(req.request.params.get('hasta')).toBe('2026-12-31');
+            req.flush([PENDIENTE]);
+            expect(recibido).toEqual([PENDIENTE]);
+
+            service.listarPendientesReflejar({ sucursal: '', desde: null }).subscribe();
+            const vacia = httpMock.expectOne((r) => r.url === `${API}/pendientes-reflejar`);
+            expect(vacia.request.params.keys().length).toBe(0);
+            vacia.flush([]);
+        });
+
+        it('marcarReflejado_hace_POST_con_el_folio_o_con_cuerpo_vacio', () => {
+            service.marcarReflejado(55, 'COM-12345').subscribe();
+            const conFolio = httpMock.expectOne(`${API}/recepciones/55/reflejado`);
+            expect(conFolio.request.method).toBe('POST');
+            expect(conFolio.request.body).toEqual({ folioContpaq: 'COM-12345' });
+            conFolio.flush(ORDEN_DETALLE_CONTRATO.recepciones[0]);
+
+            service.marcarReflejado(55).subscribe();
+            const sinFolio = httpMock.expectOne(`${API}/recepciones/55/reflejado`);
+            expect(sinFolio.request.body).toEqual({});
+            sinFolio.flush(ORDEN_DETALLE_CONTRATO.recepciones[0]);
+        });
+
+        it('desmarcarReflejado_hace_DELETE', () => {
+            let recibida: RecepcionDetalle | undefined;
+            service.desmarcarReflejado(55).subscribe((res) => (recibida = res));
+            const req = httpMock.expectOne(`${API}/recepciones/55/reflejado`);
+            expect(req.request.method).toBe('DELETE');
+            req.flush(ORDEN_DETALLE_CONTRATO.recepciones[0]);
+            expect(recibida?.idRecepcion).toBe(55);
+        });
     });
 });

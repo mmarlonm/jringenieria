@@ -97,6 +97,7 @@
                         mat-flat-button
                         color="primary"
                         type="button"
+                        class="min-h-[48px]"
                         [disabled]="accionEnCurso"
                         (click)="abrirRegistrarRecepcion()"
                     >
@@ -109,6 +110,7 @@
                         data-testid="btn-compromiso"
                         mat-stroked-button
                         type="button"
+                        class="min-h-[48px]"
                         [disabled]="accionEnCurso"
                         (click)="abrirCompromiso()"
                     >
@@ -117,10 +119,24 @@
                     </button>
 
                     <button
+                        *ngIf="puedeRegistrarDevolucion"
+                        data-testid="btn-registrar-devolucion"
+                        mat-stroked-button
+                        type="button"
+                        class="min-h-[48px]"
+                        [disabled]="accionEnCurso"
+                        (click)="abrirNuevaDevolucion()"
+                    >
+                        <mat-icon>assignment_return</mat-icon>
+                        <span class="ml-1">Registrar devolución</span>
+                    </button>
+
+                    <button
                         *ngIf="orden.permisos.registrar"
                         data-testid="btn-sincronizar"
                         mat-stroked-button
                         type="button"
+                        class="min-h-[48px]"
                         [disabled]="accionEnCurso"
                         (click)="sincronizarPartidas()"
                     >
@@ -421,7 +437,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 pt-1">
-                        <button mat-stroked-button type="button" (click)="alternarHistorial(p.idOcPartida)">
+                        <button mat-stroked-button type="button" class="min-h-[48px]" (click)="alternarHistorial(p.idOcPartida)">
                             <mat-icon>{{ estaExpandida(p.idOcPartida) ? 'expand_less' : 'history' }}</mat-icon>
                             <span class="ml-1">{{ estaExpandida(p.idOcPartida) ? 'Ocultar historial' : 'Ver historial' }}</span>
                         </button>
@@ -430,6 +446,7 @@
                             data-testid="btn-cerrar-saldo-movil"
                             mat-stroked-button
                             type="button"
+                            class="min-h-[48px]"
                             [disabled]="accionEnCurso"
                             (click)="cerrarSaldoPartida(p)"
                         >
@@ -440,6 +457,7 @@
                             data-testid="btn-reabrir-saldo-movil"
                             mat-stroked-button
                             type="button"
+                            class="min-h-[48px]"
                             [disabled]="accionEnCurso"
                             (click)="reabrirSaldoPartida(p)"
                         >
@@ -548,8 +566,35 @@
                             </p>
                         </div>
 
-                        <div *ngIf="orden.permisos.autorizar && !rec.anulada" class="shrink-0">
+                        <div
+                            *ngIf="(orden.permisos.autorizar || orden.permisos.reflejo) && !rec.anulada"
+                            class="shrink-0 flex flex-col sm:flex-row sm:flex-wrap gap-2"
+                        >
                             <button
+                                *ngIf="puedeMarcarReflejada(rec)"
+                                data-testid="btn-marcar-reflejada-recepcion"
+                                mat-stroked-button
+                                color="primary"
+                                type="button"
+                                class="min-h-[48px]"
+                                [disabled]="accionEnCurso"
+                                (click)="marcarReflejada(rec)"
+                            >
+                                Marcar reflejada
+                            </button>
+                            <button
+                                *ngIf="puedeDesmarcarReflejada(rec)"
+                                data-testid="btn-desmarcar-reflejada"
+                                mat-stroked-button
+                                type="button"
+                                class="min-h-[48px]"
+                                [disabled]="accionEnCurso"
+                                (click)="desmarcarReflejada(rec)"
+                            >
+                                Desmarcar reflejada
+                            </button>
+                            <button
+                                *ngIf="orden.permisos.autorizar"
                                 data-testid="btn-anular-recepcion"
                                 mat-stroked-button
                                 color="warn"
@@ -628,8 +673,75 @@
                                     Rechazar
                                 </button>
                             </div>
+
+                            <div *ngIf="puedeDevolverLinea(rec, linea)" class="shrink-0">
+                                <button
+                                    data-testid="btn-devolver-linea"
+                                    mat-stroked-button
+                                    type="button"
+                                    class="min-h-[48px]"
+                                    [disabled]="accionEnCurso"
+                                    (click)="abrirNuevaDevolucion(linea.idOcPartida, linea.idRecepcionPartida)"
+                                >
+                                    Devolver
+                                </button>
+                            </div>
                         </div>
                     </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Sección: Devoluciones -->
+        <section
+            data-testid="seccion-devoluciones"
+            class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden"
+        >
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                    Devoluciones ({{ orden.devoluciones.length }})
+                </h2>
+            </div>
+
+            <div *ngIf="orden.devoluciones.length === 0" class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                Esta orden no tiene devoluciones registradas.
+            </div>
+
+            <div *ngIf="orden.devoluciones.length > 0" class="divide-y divide-gray-200 dark:divide-gray-700">
+                <article
+                    *ngFor="let dev of orden.devoluciones"
+                    [attr.data-testid]="'devolucion-' + dev.idDevolucion"
+                    class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-gray-900 dark:text-gray-100">Devolución #{{ dev.idDevolucion }}</span>
+                            <span
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                [ngClass]="claseEstatusDevolucion(dev.estatus)"
+                            >
+                                {{ etiquetaEstatusDevolucion(dev.estatus) }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-700 dark:text-gray-300 break-words">
+                            #{{ dev.numeroPartida }} · {{ dev.codigoProducto }} · Cant.: {{ dev.cantidad }} ·
+                            {{ etiquetaMotivoDevolucion(dev.motivo) }}
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 break-words">
+                            {{ dev.fechaRegistroUtc | date: 'dd/MM/yyyy HH:mm' : '-0600' }} ·
+                            {{ dev.registradaPorNombre || 'usuario desconocido' }}
+                        </p>
+                    </div>
+                    <button
+                        data-testid="btn-ver-devolucion"
+                        mat-stroked-button
+                        type="button"
+                        class="min-h-[48px] shrink-0"
+                        (click)="abrirDevolucion(dev)"
+                    >
+                        <mat-icon>visibility</mat-icon>
+                        <span class="ml-1">Ver detalle</span>
+                    </button>
                 </article>
             </div>
         </section>

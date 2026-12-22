@@ -7,17 +7,21 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
+import { Devolucion, OcPartida, OrdenDetalle, RecepcionDetalle, RecepcionPartidaDetalle } from '../almacen.types';
 import {
     claseEstadoFisico,
+    claseEstatusDevolucion,
     claseEstatusEntrega,
     claseEstatusLinea,
     etiquetaEstadoFisico,
+    etiquetaEstatusDevolucion,
     etiquetaEstatusEntrega,
     etiquetaEstatusLinea,
+    etiquetaMotivoDevolucion,
     formatearFechaCalendario,
+    MAX_FOLIO_CONTPAQ,
     mensajeErrorAlmacen
 } from '../almacen.utils';
 import {
@@ -26,10 +30,20 @@ import {
     CompromisoDialogResult
 } from '../compromiso-dialog/compromiso-dialog.component';
 import {
+    DevolucionDialogComponent,
+    DevolucionDialogData,
+    DevolucionDialogResult
+} from '../devolucion-dialog/devolucion-dialog.component';
+import {
     MotivoDialogComponent,
     MotivoDialogData,
     MotivoDialogResult
 } from '../motivo-dialog/motivo-dialog.component';
+import {
+    NuevaDevolucionDialogComponent,
+    NuevaDevolucionDialogData,
+    NuevaDevolucionDialogResult
+} from '../nueva-devolucion-dialog/nueva-devolucion-dialog.component';
 import {
     RegistrarRecepcionDialogComponent,
     RegistrarRecepcionDialogData,
@@ -76,6 +90,9 @@ export class OrdenDetalleComponent implements OnInit {
     readonly claseEstadoFisico = claseEstadoFisico;
     readonly etiquetaEstatusLinea = etiquetaEstatusLinea;
     readonly claseEstatusLinea = claseEstatusLinea;
+    readonly etiquetaEstatusDevolucion = etiquetaEstatusDevolucion;
+    readonly claseEstatusDevolucion = claseEstatusDevolucion;
+    readonly etiquetaMotivoDevolucion = etiquetaMotivoDevolucion;
 
     idSolicitud = 0;
     orden: OrdenDetalle | null = null;
@@ -182,6 +199,74 @@ export class OrdenDetalleComponent implements OnInit {
 
     get puedeMostrarRecibir(): boolean {
         return !!this.orden && this.orden.permisos.registrar && this.orden.puedeRecibir && !this.orden.recepcionHeredada;
+    }
+
+    /** Permiso `almacen.devoluciones.registrar` + OC con partidas, sin recepción heredada y con algo neto que devolver. */
+    get puedeRegistrarDevolucion(): boolean {
+        return (
+            !!this.orden &&
+            this.orden.permisos.devoluciones &&
+            this.orden.partidasCopiadas &&
+            !this.orden.recepcionHeredada &&
+            this.orden.partidas.some((p) => p.cantidadNeta > 0)
+        );
+    }
+
+    /** «Devolver» se ofrece en líneas aceptadas con estado físico dañado o incompleto de recepciones vigentes. */
+    puedeDevolverLinea(rec: RecepcionDetalle, linea: RecepcionPartidaDetalle): boolean {
+        if (!this.puedeRegistrarDevolucion || rec.anulada || linea.estatus !== 'Aceptada' || linea.estadoFisico === 'Bueno') {
+            return false;
+        }
+        const partida = this.orden?.partidas.find((p) => p.idOcPartida === linea.idOcPartida);
+        return !!partida && partida.cantidadNeta > 0;
+    }
+
+    abrirNuevaDevolucion(idOcPartida?: number, idRecepcionPartida?: number): void {
+        if (!this.orden || !this.puedeRegistrarDevolucion || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<
+            NuevaDevolucionDialogComponent,
+            NuevaDevolucionDialogData,
+            NuevaDevolucionDialogResult
+        >(NuevaDevolucionDialogComponent, {
+            data: { orden: this.orden, idOcPartida: idOcPartida ?? null, idRecepcionPartida: idRecepcionPartida ?? null },
+            width: '680px',
+            maxWidth: '96vw'
+        });
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => this._trasDevolucion(res));
+    }
+
+    abrirDevolucion(devolucion: Devolucion): void {
+        if (!this.orden) {
+            return;
+        }
+        const ref = this._dialog.open<DevolucionDialogComponent, DevolucionDialogData, DevolucionDialogResult>(
+            DevolucionDialogComponent,
+            {
+                data: { devolucion, puedeGestionar: this.orden.permisos.devoluciones },
+                width: '640px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => this._trasDevolucion(res));
+    }
+
+    private _trasDevolucion(res: { recargar: boolean; mensaje?: string; devolucion?: Devolucion } | undefined): void {
+        if (!res?.recargar) {
+            return;
+        }
+        this.advertenciasAviso = [];
+        // Con `devolucion` el API confirmó el guardado; sin ella la orden cambió y solo se recarga.
+        this.avisoTipo = res.devolucion ? 'ok' : 'alerta';
+        this.avisoMensaje = res.mensaje || 'La orden cambió; se recargó el detalle.';
+        this.cargar(false);
     }
 
     abrirRegistrarRecepcion(): void {
@@ -535,6 +620,115 @@ export class OrdenDetalleComponent implements OnInit {
                         }
                     });
             });
+    }
+
+    /** Permiso `almacen.reflejo.marcar`: se ofrece en recepciones vigentes que aún no figuran como reflejadas. */
+    puedeMarcarReflejada(rec: RecepcionDetalle): boolean {
+        return !!this.orden && this.orden.permisos.reflejo && !rec.anulada && !rec.reflejadoContpaq;
+    }
+
+    /** Quitar la marca solo aplica a recepciones vigentes que ya figuran como reflejadas. */
+    puedeDesmarcarReflejada(rec: RecepcionDetalle): boolean {
+        return !!this.orden && this.orden.permisos.reflejo && !rec.anulada && rec.reflejadoContpaq;
+    }
+
+    /** Pide el folio de CONTPAQi (opcional, máx. 50) y marca la recepción como reflejada. */
+    marcarReflejada(recepcion: RecepcionDetalle): void {
+        if (!this.puedeMarcarReflejada(recepcion) || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Marcar reflejada · Recepción #${recepcion.idRecepcion}`,
+                    descripcion:
+                        'Confirma que esta recepción ya se capturó en CONTPAQi. El portal no escribe en CONTPAQi: es una marca manual.',
+                    etiqueta: 'Folio de CONTPAQi (opcional)',
+                    placeholder: 'Ej. COM-12345',
+                    textoConfirmar: 'Marcar reflejada',
+                    mostrarCampoTexto: true,
+                    requerido: false,
+                    maxCaracteres: MAX_FOLIO_CONTPAQ
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                const folio = res.texto.trim();
+                this._cambiarReflejo(
+                    this._service.marcarReflejado(recepcion.idRecepcion, folio === '' ? null : folio),
+                    `Recepción #${recepcion.idRecepcion} marcada como reflejada en CONTPAQi.`,
+                    'No se pudo marcar la recepción como reflejada.'
+                );
+            });
+    }
+
+    /** Pide confirmación y quita la marca de reflejo (el folio y la fecha se limpian en el API). */
+    desmarcarReflejada(recepcion: RecepcionDetalle): void {
+        if (!this.puedeDesmarcarReflejada(recepcion) || this.accionEnCurso) {
+            return;
+        }
+        const ref = this._dialog.open<MotivoDialogComponent, MotivoDialogData, MotivoDialogResult>(
+            MotivoDialogComponent,
+            {
+                data: {
+                    titulo: `Desmarcar reflejada · Recepción #${recepcion.idRecepcion}`,
+                    descripcion:
+                        'La recepción volverá a figurar como pendiente de reflejar en CONTPAQi y se borrará el folio capturado.',
+                    textoConfirmar: 'Desmarcar',
+                    colorConfirmar: 'warn',
+                    mostrarCampoTexto: false
+                },
+                width: '520px',
+                maxWidth: '96vw'
+            }
+        );
+
+        ref.afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!res?.confirmado) {
+                    return;
+                }
+                this._cambiarReflejo(
+                    this._service.desmarcarReflejado(recepcion.idRecepcion),
+                    `Recepción #${recepcion.idRecepcion} desmarcada: ya no figura como reflejada en CONTPAQi.`,
+                    'No se pudo quitar la marca de reflejo.'
+                );
+            });
+    }
+
+    /** Aplica la recepción devuelta por el API en su lugar, sin recargar toda la orden. */
+    private _cambiarReflejo(peticion: Observable<RecepcionDetalle>, exito: string, fallo: string): void {
+        this.accionEnCurso = true;
+        peticion.pipe(takeUntilDestroyed(this._destroyRef)).subscribe({
+            next: (actualizada) => {
+                this.accionEnCurso = false;
+                if (this.orden) {
+                    this.orden = {
+                        ...this.orden,
+                        recepciones: this.orden.recepciones.map((r) =>
+                            r.idRecepcion === actualizada.idRecepcion ? actualizada : r
+                        )
+                    };
+                }
+                this.advertenciasAviso = [];
+                this.avisoTipo = 'ok';
+                this.avisoMensaje = exito;
+            },
+            error: (err: unknown) => {
+                this.accionEnCurso = false;
+                this._manejarErrorAccion(err, fallo);
+            }
+        });
     }
 
     anularRecepcion(recepcion: RecepcionDetalle): void {

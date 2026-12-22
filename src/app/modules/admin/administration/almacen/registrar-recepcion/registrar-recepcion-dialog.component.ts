@@ -19,7 +19,7 @@ import {
     RegistrarRecepcionRequest,
     ResultadoRegistrarRecepcion
 } from '../almacen.types';
-import { mensajeErrorAlmacen } from '../almacen.utils';
+import { mensajeErrorAlmacen, tieneMasDeCuatroDecimales } from '../almacen.utils';
 
 export interface RegistrarRecepcionDialogData {
     orden: OrdenDetalle;
@@ -52,29 +52,6 @@ const OPCIONES_ESTADO_FISICO: readonly OpcionEstadoFisico[] = [
 
 const MAX_CANTIDAD = 999_999_999;
 const HOLGURA_FUTURA_MS = 5 * 60 * 1000;
-
-function tieneMasDeCuatroDecimales(valor: number | string | null | undefined): boolean {
-    if (valor === null || valor === undefined || valor === '') {
-        return false;
-    }
-    const texto = String(valor).trim();
-    if (texto === '') {
-        return false;
-    }
-    if (/e/i.test(texto)) {
-        const num = Number(texto);
-        if (!Number.isFinite(num)) {
-            return false;
-        }
-        return Math.abs(Math.round(num * 10000) - num * 10000) > 1e-6;
-    }
-    const partes = texto.split('.');
-    if (partes.length < 2) {
-        return false;
-    }
-    const decimalesSinCeros = partes[1].replace(/0+$/, '');
-    return decimalesSinCeros.length > 4;
-}
 
 function ahoraParaDatetimeLocal(): string {
     const ahora = new Date();

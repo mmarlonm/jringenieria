@@ -1,4 +1,12 @@
-import { EstadoFisico, EstatusEntrega, EstatusLineaRecepcion } from './almacen.types';
+import {
+    EstadoFisico,
+    EstatusDestinoDevolucion,
+    EstatusDevolucion,
+    EstatusEntrega,
+    EstatusLineaRecepcion,
+    MotivoDevolucion,
+    ResolucionDevolucion
+} from './almacen.types';
 
 export const ETIQUETAS_ESTATUS: Record<EstatusEntrega, string> = {
     Pendiente: 'Pendiente',
@@ -123,4 +131,95 @@ export function mensajeErrorAlmacen(err: unknown, fallback = 'Ocurrió un error 
         return 'No se pudo conectar con el servidor.';
     }
     return fallback;
+}
+
+/** Longitud máxima del folio de CONTPAQi que se captura al marcar una recepción como reflejada. */
+export const MAX_FOLIO_CONTPAQ = 50;
+
+// ── Devoluciones ───────────────────────────────────────────────────────────
+
+export const ETIQUETAS_ESTATUS_DEVOLUCION: Record<EstatusDevolucion, string> = {
+    Abierta: 'Abierta',
+    EnviadaProveedor: 'Enviada al proveedor',
+    Resuelta: 'Resuelta',
+    Cancelada: 'Cancelada'
+};
+
+export const CLASES_ESTATUS_DEVOLUCION: Record<EstatusDevolucion, string> = {
+    Abierta: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    EnviadaProveedor: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+    Resuelta: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    Cancelada: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+};
+
+export const ETIQUETAS_MOTIVO_DEVOLUCION: Record<MotivoDevolucion, string> = {
+    Danado: 'Mercancía dañada',
+    NoCorresponde: 'No corresponde a lo pedido',
+    ExcedenteNoAutorizado: 'Excedente no autorizado',
+    Calidad: 'Calidad',
+    Otro: 'Otro'
+};
+
+export const ETIQUETAS_RESOLUCION_DEVOLUCION: Record<ResolucionDevolucion, string> = {
+    Reposicion: 'Reposición',
+    NotaCredito: 'Nota de crédito',
+    SinCargo: 'Sin cargo',
+    Otro: 'Otro'
+};
+
+/** Motivos que una persona puede elegir al registrar. `ExcedenteNoAutorizado` lo crea el sistema al rechazar un exceso. */
+export const MOTIVOS_DEVOLUCION_MANUALES: readonly MotivoDevolucion[] = ['Danado', 'NoCorresponde', 'Calidad', 'Otro'];
+
+export const RESOLUCIONES_DEVOLUCION: readonly ResolucionDevolucion[] = ['Reposicion', 'NotaCredito', 'SinCargo', 'Otro'];
+
+export function etiquetaEstatusDevolucion(estatus: EstatusDevolucion): string {
+    return ETIQUETAS_ESTATUS_DEVOLUCION[estatus];
+}
+
+export function claseEstatusDevolucion(estatus: EstatusDevolucion): string {
+    return CLASES_ESTATUS_DEVOLUCION[estatus];
+}
+
+export function etiquetaMotivoDevolucion(motivo: MotivoDevolucion): string {
+    return ETIQUETAS_MOTIVO_DEVOLUCION[motivo];
+}
+
+export function etiquetaResolucionDevolucion(resolucion: ResolucionDevolucion | null | undefined): string {
+    return resolucion ? ETIQUETAS_RESOLUCION_DEVOLUCION[resolucion] : '—';
+}
+
+/** Transiciones válidas del contrato §6: Abierta → EnviadaProveedor|Cancelada; EnviadaProveedor → Resuelta|Cancelada; las demás son finales. */
+export function destinosDevolucion(estatus: EstatusDevolucion): EstatusDestinoDevolucion[] {
+    switch (estatus) {
+        case 'Abierta':
+            return ['EnviadaProveedor', 'Cancelada'];
+        case 'EnviadaProveedor':
+            return ['Resuelta', 'Cancelada'];
+        default:
+            return [];
+    }
+}
+
+/** true si el número (o su texto) lleva más de 4 decimales significativos. */
+export function tieneMasDeCuatroDecimales(valor: number | string | null | undefined): boolean {
+    if (valor === null || valor === undefined || valor === '') {
+        return false;
+    }
+    const texto = String(valor).trim();
+    if (texto === '') {
+        return false;
+    }
+    if (/e/i.test(texto)) {
+        const num = Number(texto);
+        if (!Number.isFinite(num)) {
+            return false;
+        }
+        return Math.abs(Math.round(num * 10000) - num * 10000) > 1e-6;
+    }
+    const partes = texto.split('.');
+    if (partes.length < 2) {
+        return false;
+    }
+    const decimalesSinCeros = partes[1].replace(/0+$/, '');
+    return decimalesSinCeros.length > 4;
 }

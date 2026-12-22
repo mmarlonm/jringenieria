@@ -213,3 +213,53 @@ export interface ResultadoRechazarLinea {
     idDevolucion: number;
     orden: OrdenDetalle;
 }
+
+// ── Devoluciones (contrato §6) ─────────────────────────────────────────────
+
+export type EstatusDestinoDevolucion = 'EnviadaProveedor' | 'Resuelta' | 'Cancelada';
+
+export interface FiltroDevoluciones {
+    estatus?: EstatusDevolucion | '' | null;
+    idSolicitud?: number | null;
+    proveedor?: string | null;
+    pagina?: number | null;
+    tam?: number | null;
+}
+
+export interface RegistrarDevolucionRequest {
+    idSolicitud: number;
+    idOcPartida: number;
+    idRecepcionPartida?: number | null;
+    cantidad: number;
+    motivo: MotivoDevolucion;
+    descripcion: string;
+}
+
+export interface CambiarEstatusDevolucionRequest {
+    estatus: EstatusDestinoDevolucion;
+    resolucion?: ResolucionDevolucion | null;
+    comentario?: string | null;
+}
+
+// ── Pendientes de reflejar en CONTPAQi (contrato §7) ───────────────────────
+
+export interface FiltroPendientesReflejar {
+    sucursal?: string | null;
+    /** yyyy-MM-dd */
+    desde?: string | null;
+    /** yyyy-MM-dd */
+    hasta?: string | null;
+}
+
+export interface PendienteReflejar {
+    idRecepcion: number;
+    idSolicitud: number;
+    folioOC: string;
+    proveedor: string | null;
+    sucursal: string | null;
+    razonSocial: string | null;
+    fechaRecepcionUtc: string;
+    recibioNombre: string | null;
+    diasPendiente: number;
+    sinFactura: boolean;
+}

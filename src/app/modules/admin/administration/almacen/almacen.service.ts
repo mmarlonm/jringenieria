@@ -5,12 +5,18 @@ import { Observable } from 'rxjs';
 import {
     Almacen,
     AlmacenPermisos,
+    CambiarEstatusDevolucionRequest,
+    Devolucion,
     FijarCompromisoRequest,
+    FiltroDevoluciones,
     FiltroOrdenes,
+    FiltroPendientesReflejar,
     OrdenDetalle,
     OrdenResumen,
     PaginaAlmacen,
+    PendienteReflejar,
     RecepcionDetalle,
+    RegistrarDevolucionRequest,
     RegistrarRecepcionRequest,
     ResultadoCompromiso,
     ResultadoRechazarLinea,
@@ -27,7 +33,7 @@ export class AlmacenService {
 
     listarOrdenes(filtro: FiltroOrdenes = {}): Observable<PaginaAlmacen<OrdenResumen>> {
         return this._http.get<PaginaAlmacen<OrdenResumen>>(`${this._api}/ordenes`, {
-            params: this._queryOrdenes(filtro)
+            params: this._query(filtro)
         });
     }
 
@@ -95,6 +101,43 @@ export class AlmacenService {
         );
     }
 
+    // ── Devoluciones (contrato §6) ─────────────────────────────────────────
+
+    listarDevoluciones(filtro: FiltroDevoluciones = {}): Observable<PaginaAlmacen<Devolucion>> {
+        return this._http.get<PaginaAlmacen<Devolucion>>(`${this._api}/devoluciones`, {
+            params: this._query(filtro)
+        });
+    }
+
+    obtenerDevolucion(idDevolucion: number): Observable<Devolucion> {
+        return this._http.get<Devolucion>(`${this._api}/devoluciones/${idDevolucion}`);
+    }
+
+    registrarDevolucion(cuerpo: RegistrarDevolucionRequest): Observable<Devolucion> {
+        return this._http.post<Devolucion>(`${this._api}/devoluciones`, cuerpo);
+    }
+
+    cambiarEstatusDevolucion(idDevolucion: number, cuerpo: CambiarEstatusDevolucionRequest): Observable<Devolucion> {
+        return this._http.put<Devolucion>(`${this._api}/devoluciones/${idDevolucion}/estatus`, cuerpo);
+    }
+
+    // ── Reflejado en CONTPAQi (contrato §5 y §7) ───────────────────────────
+
+    listarPendientesReflejar(filtro: FiltroPendientesReflejar = {}): Observable<PendienteReflejar[]> {
+        return this._http.get<PendienteReflejar[]>(`${this._api}/pendientes-reflejar`, {
+            params: this._query(filtro)
+        });
+    }
+
+    marcarReflejado(idRecepcion: number, folioContpaq?: string | null): Observable<RecepcionDetalle> {
+        const cuerpo = folioContpaq ? { folioContpaq } : {};
+        return this._http.post<RecepcionDetalle>(`${this._api}/recepciones/${idRecepcion}/reflejado`, cuerpo);
+    }
+
+    desmarcarReflejado(idRecepcion: number): Observable<RecepcionDetalle> {
+        return this._http.delete<RecepcionDetalle>(`${this._api}/recepciones/${idRecepcion}/reflejado`);
+    }
+
     misPermisos(): Observable<AlmacenPermisos> {
         return this._http.get<AlmacenPermisos>(`${this._api}/mis-permisos`);
     }
@@ -105,8 +148,8 @@ export class AlmacenService {
         });
     }
 
-    /** Arma query params de GET ordenes omitiendo nulos, vacíos y banderas en false. */
-    private _queryOrdenes(filtro: FiltroOrdenes): HttpParams {
+    /** Arma query params de un GET omitiendo nulos, vacíos y banderas en false. */
+    private _query(filtro: object): HttpParams {
         let params = new HttpParams();
         for (const [clave, valor] of Object.entries(filtro)) {
             if (valor === null || valor === undefined || valor === false) {
