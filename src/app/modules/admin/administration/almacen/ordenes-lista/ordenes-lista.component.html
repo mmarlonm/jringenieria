@@ -10,6 +10,17 @@
                 Seguimiento de recepciones físicas por partida, compromisos de entrega y alertas de compras.
             </p>
         </div>
+        <button
+            *ngIf="puedeImportar"
+            data-testid="btn-importar-contpaqi"
+            mat-stroked-button
+            type="button"
+            class="min-h-[48px] shrink-0"
+            (click)="abrirImportacion()"
+        >
+            <mat-icon>cloud_download</mat-icon>
+            <span class="ml-1">Importar de CONTPAQi</span>
+        </button>
     </div>
 
     <!-- Alertas -->
@@ -253,6 +264,14 @@
                         >
                             <td class="py-3 px-4 align-top">
                                 <div class="font-bold text-primary">{{ orden.folioOC }}</div>
+                                <span
+                                    *ngIf="orden.origenContpaq"
+                                    data-testid="origen-contpaq"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                                    [attr.title]="tituloOrigen(orden.empresaContpaq)"
+                                >
+                                    CONTPAQi
+                                </span>
                                 <div *ngIf="orden.proyectoCliente" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                     {{ orden.proyectoCliente }}
                                 </div>
@@ -346,6 +365,14 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-bold text-primary text-base break-words">{{ orden.folioOC }}</div>
+                            <span
+                                *ngIf="orden.origenContpaq"
+                                data-testid="origen-contpaq"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                                [attr.title]="tituloOrigen(orden.empresaContpaq)"
+                            >
+                                CONTPAQi
+                            </span>
                             <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
                                 {{ orden.proveedor || 'Sin proveedor' }}
                             </div>

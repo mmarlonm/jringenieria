@@ -16,7 +16,8 @@ import {
     formatearFechaCalendario,
     MOTIVOS_DEVOLUCION_MANUALES,
     tieneMasDeCuatroDecimales,
-    tieneMasDeSeisDecimales
+    tieneMasDeSeisDecimales,
+    tituloOrigenContpaq
 } from './almacen.utils';
 
 describe('almacen.utils', () => {
@@ -154,6 +155,18 @@ describe('almacen.utils', () => {
             expect(validarArchivoPdfFactura({ name: 'fac.jpg', size: 100 })).toContain('.pdf');
             expect(validarArchivoPdfFactura({ name: 'fac.pdf', size: 0 })).toContain('vacío');
             expect(validarArchivoPdfFactura({ name: 'fac.pdf', size: 10 * 1024 * 1024 + 1 })).toContain('10 MB');
+        });
+    });
+
+    describe('tituloOrigenContpaq', () => {
+        it('dice_de_que_empresa_de_CONTPAQi_se_importo_la_OC', () => {
+            expect(tituloOrigenContpaq('Moral')).toBe('Se importó de CONTPAQi (persona moral)');
+            expect(tituloOrigenContpaq('Fisica')).toBe('Se importó de CONTPAQi (persona física)');
+        });
+
+        it('sin_empresa_solo_dice_que_viene_de_CONTPAQi', () => {
+            expect(tituloOrigenContpaq(null)).toBe('Se importó de CONTPAQi');
+            expect(tituloOrigenContpaq(undefined)).toBe('Se importó de CONTPAQi');
         });
     });
 });

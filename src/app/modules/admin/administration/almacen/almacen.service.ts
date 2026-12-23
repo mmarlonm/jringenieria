@@ -23,6 +23,7 @@ import {
     FiltroFacturas,
     FiltroOrdenes,
     FiltroPendientesReflejar,
+    ImportacionOcResultado,
     LigarFacturaRequest,
     OrdenDetalle,
     OrdenResumen,
@@ -61,6 +62,11 @@ export class AlmacenService {
             `${this._api}/ordenes/${idSolicitud}/sincronizar-partidas`,
             null
         );
+    }
+
+    /** Trae a Almacén las OC pendientes de CONTPAQi de los últimos `dias` días (`null` = el API usa 90). */
+    importarOcContpaqi(dias: number | null): Observable<ImportacionOcResultado> {
+        return this._http.post<ImportacionOcResultado>(`${this._api}/ordenes/importar-contpaqi`, { dias });
     }
 
     fijarCompromiso(idSolicitud: number, cuerpo: FijarCompromisoRequest): Observable<ResultadoCompromiso> {

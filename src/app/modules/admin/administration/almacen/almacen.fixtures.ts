@@ -22,6 +22,8 @@ export function ordenDetalleFixture(parcial: Partial<OrdenDetalle> = {}): OrdenD
         sinFactura: true,
         tieneRecepcionHeredada: false,
         facturasPorRevisar: 0,
+        origenContpaq: false,
+        empresaContpaq: null,
         requiereSincronizar: false,
         puedeRecibir: true,
         recepcionHeredada: null,
@@ -34,7 +36,8 @@ export function ordenDetalleFixture(parcial: Partial<OrdenDetalle> = {}): OrdenD
             alertas: false,
             catalogo: false,
             facturasRegistrar: true,
-            facturasRevisar: false
+            facturasRevisar: false,
+            importar: false
         },
         partidas: [
             {

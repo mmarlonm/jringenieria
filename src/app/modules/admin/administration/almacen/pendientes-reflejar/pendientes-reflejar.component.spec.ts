@@ -35,7 +35,8 @@ const PERMISOS: AlmacenPermisos = {
     alertas: false,
     catalogo: false,
     facturasRegistrar: false,
-    facturasRevisar: false
+    facturasRevisar: false,
+    importar: false
 };
 
 const ALMACENES: Almacen[] = [{ idAlmacen: 3, codigoContpaq: 3, nombre: 'El Carmen', sucursal: 'Monterrey', activo: true }];

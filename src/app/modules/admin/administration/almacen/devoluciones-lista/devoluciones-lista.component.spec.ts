@@ -22,7 +22,8 @@ const PERMISOS: AlmacenPermisos = {
     alertas: false,
     catalogo: false,
     facturasRegistrar: false,
-    facturasRevisar: false
+    facturasRevisar: false,
+    importar: false
 };
 
 describe('DevolucionesListaComponent', () => {

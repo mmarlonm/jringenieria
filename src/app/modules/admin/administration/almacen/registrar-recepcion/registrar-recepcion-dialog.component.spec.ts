@@ -36,6 +36,8 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
         sinFactura: true,
         tieneRecepcionHeredada: false,
         facturasPorRevisar: 0,
+        origenContpaq: false,
+        empresaContpaq: null,
         requiereSincronizar: false,
         puedeRecibir: true,
         recepcionHeredada: null,
@@ -48,7 +50,8 @@ function ordenDetalleContrato(parcial: Partial<OrdenDetalle> = {}): OrdenDetalle
             alertas: false,
             catalogo: false,
             facturasRegistrar: false,
-            facturasRevisar: false
+            facturasRevisar: false,
+            importar: false
         },
         partidas: [
             {

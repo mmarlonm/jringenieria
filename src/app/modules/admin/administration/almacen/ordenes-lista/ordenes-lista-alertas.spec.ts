@@ -28,7 +28,8 @@ const PERMISOS: AlmacenPermisos = {
     alertas: true,
     catalogo: false,
     facturasRegistrar: false,
-    facturasRevisar: false
+    facturasRevisar: false,
+    importar: false
 };
 
 describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {

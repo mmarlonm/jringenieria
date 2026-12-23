@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -13,9 +14,16 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlmacenService } from '../almacen.service';
-import { AlertasAlmacen, FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from '../almacen.types';
-import { claseEstatusEntrega, etiquetaEstatusEntrega, formatearFechaCalendario, mensajeErrorAlmacen } from '../almacen.utils';
+import { AlertasAlmacen, AlmacenPermisos, FiltroEstatusOrden, FiltroOrdenes, OrdenResumen } from '../almacen.types';
+import {
+    claseEstatusEntrega,
+    etiquetaEstatusEntrega,
+    formatearFechaCalendario,
+    mensajeErrorAlmacen,
+    tituloOrigenContpaq
+} from '../almacen.utils';
 import { DevolucionesListaComponent } from '../devoluciones-lista/devoluciones-lista.component';
+import { ImportarOcDialogComponent } from '../importar-oc-dialog/importar-oc-dialog.component';
 import { PendientesReflejarComponent } from '../pendientes-reflejar/pendientes-reflejar.component';
 import { FacturasPorRevisarComponent } from './facturas-por-revisar/facturas-por-revisar.component';
 
@@ -80,6 +88,7 @@ const DATOS_ALERTAS: ReadonlyArray<{ clave: ClaveAlerta; etiqueta: string; icono
 export class OrdenesListaComponent implements OnInit {
     private readonly _service = inject(AlmacenService);
     private readonly _router = inject(Router);
+    private readonly _dialog = inject(MatDialog);
     private readonly _destroyRef = inject(DestroyRef);
     private _subLista?: Subscription;
     private _subAlertas?: Subscription;
@@ -90,8 +99,11 @@ export class OrdenesListaComponent implements OnInit {
     readonly etiquetaEstatus = etiquetaEstatusEntrega;
     readonly claseEstatus = claseEstatusEntrega;
     readonly formatearFecha = formatearFechaCalendario;
+    readonly tituloOrigen = tituloOrigenContpaq;
 
     tab: TabAlmacen = 'recepciones';
+    /** `null` mientras no llegan o si fallaron: sin ellos solo falta el botón de importar. */
+    permisos: AlmacenPermisos | null = null;
     /** `null` mientras no llegan o si fallaron: las tarjetas son secundarias y no bloquean la lista. */
     alertas: AlertasAlmacen | null = null;
     opcionesSucursal: string[] = [];
@@ -111,8 +123,32 @@ export class OrdenesListaComponent implements OnInit {
 
     ngOnInit(): void {
         this._cargarSucursalesCatalogo();
+        this._cargarPermisos();
         this.cargarAlertas();
         this.cargar();
+    }
+
+    get puedeImportar(): boolean {
+        return this.permisos?.importar === true;
+    }
+
+    /** Abre el diálogo que trae las OC de CONTPAQi; si se crearon nuevas, recarga la lista y las alertas. */
+    abrirImportacion(): void {
+        this._dialog
+            .open<ImportarOcDialogComponent, void, boolean>(ImportarOcDialogComponent, {
+                width: '560px',
+                maxWidth: '95vw',
+                // Mientras importa, un clic fuera no debe cerrarlo (la importación sigue en el servidor).
+                disableClose: true
+            })
+            .afterClosed()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((huboNuevas) => {
+                if (huboNuevas) {
+                    this.cargar();
+                    this.cargarAlertas();
+                }
+            });
     }
 
     get tarjetasAlerta(): TarjetaAlerta[] {
@@ -248,6 +284,16 @@ export class OrdenesListaComponent implements OnInit {
 
     abrirOrden(orden: OrdenResumen): void {
         void this._router.navigate(['/administration/almacen/orden', orden.idSolicitud]);
+    }
+
+    private _cargarPermisos(): void {
+        this._service
+            .misPermisos()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: (permisos) => (this.permisos = permisos),
+                error: () => (this.permisos = null)
+            });
     }
 
     private _cargarSucursalesCatalogo(): void {

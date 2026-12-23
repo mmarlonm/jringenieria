@@ -66,6 +66,8 @@ export interface AlmacenPermisos {
     catalogo: boolean;
     facturasRegistrar: boolean;
     facturasRevisar: boolean;
+    /** Traer a Almacén las OC pendientes de CONTPAQi (permiso `almacen.ordenes.importar`). */
+    importar: boolean;
 }
 
 export interface FiltroOrdenes {
@@ -98,6 +100,10 @@ export interface OrdenResumen {
     sinFactura: boolean;
     tieneRecepcionHeredada: boolean;
     facturasPorRevisar: number;
+    /** La OC se trajo de CONTPAQi y no se registró en la aplicación. */
+    origenContpaq: boolean;
+    /** Empresa de CONTPAQi de donde se trajo; `null` si no se importó. */
+    empresaContpaq: Empresa | null;
 }
 
 export interface RecepcionHeredada {
@@ -586,4 +592,16 @@ export interface EquivalenciaCodigo {
     codigoProveedor: string;
     codigoJr: string;
     actualizadaEnUtc: string;
+}
+
+/** Resultado de traer a Almacén las OC pendientes de CONTPAQi (POST ordenes/importar-contpaqi). */
+export interface ImportacionOcResultado {
+    /** OC que no estaban en Almacén y se crearon. */
+    nuevas: number;
+    /** OC que ya estaban (importadas antes o registradas en la aplicación). */
+    yaExistian: number;
+    /** OC de un concepto de CONTPAQi sin sucursal asignada: no se importaron. */
+    sinSucursal: number;
+    /** OC que no se pudieron importar (por ejemplo, sin folio), con el motivo. */
+    errores: string[];
 }

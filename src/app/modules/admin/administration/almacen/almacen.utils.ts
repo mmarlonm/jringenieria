@@ -7,6 +7,7 @@ import {
     EstatusFactura,
     EstatusFacturacion,
     EstatusLineaRecepcion,
+    Empresa,
     MotivoDevolucion,
     ResolucionDevolucion,
     TipoFactura
@@ -51,6 +52,12 @@ export const CLASES_ESTATUS_LINEA: Record<EstatusLineaRecepcion, string> = {
     PendienteAutorizacion: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
     Rechazada: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
 };
+
+/** Texto de ayuda de la marca «CONTPAQi» de una OC que se importó (no se registró en la aplicación). */
+export function tituloOrigenContpaq(empresa: Empresa | null | undefined): string {
+    const detalle = empresa === 'Moral' ? ' (persona moral)' : empresa === 'Fisica' ? ' (persona física)' : '';
+    return `Se importó de CONTPAQi${detalle}`;
+}
 
 export function etiquetaEstatusEntrega(estatus: EstatusEntrega | null): string {
     return estatus ? ETIQUETAS_ESTATUS[estatus] : 'Sin abrir';

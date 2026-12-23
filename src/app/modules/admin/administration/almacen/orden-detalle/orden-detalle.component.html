@@ -72,6 +72,14 @@
                             {{ etiquetaEstatus(orden.estatusEntrega) }}
                         </span>
                         <span
+                            *ngIf="orden.origenContpaq"
+                            data-testid="origen-contpaq"
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                            [attr.title]="tituloOrigen(orden.empresaContpaq)"
+                        >
+                            CONTPAQi
+                        </span>
+                        <span
                             *ngIf="orden.sinFactura"
                             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"
                         >

@@ -24,7 +24,8 @@ const PERMISOS: AlmacenPermisos = {
     alertas: false,
     catalogo: true,
     facturasRegistrar: false,
-    facturasRevisar: false
+    facturasRevisar: false,
+    importar: false
 };
 
 describe('CatalogoAlmacenesComponent (G5)', () => {

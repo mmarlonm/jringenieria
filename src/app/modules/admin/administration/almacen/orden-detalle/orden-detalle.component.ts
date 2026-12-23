@@ -23,6 +23,7 @@ import {
     etiquetaEstatusLinea,
     etiquetaMotivoDevolucion,
     formatearFechaCalendario,
+    tituloOrigenContpaq,
     MAX_FOLIO_CONTPAQ,
     mensajeErrorAlmacen
 } from '../almacen.utils';
@@ -111,6 +112,7 @@ export class OrdenDetalleComponent implements OnInit {
     readonly etiquetaFacturacion = etiquetaEstatusFacturacion;
     readonly claseFacturacion = claseEstatusFacturacion;
     readonly formatearFecha = formatearFechaCalendario;
+    readonly tituloOrigen = tituloOrigenContpaq;
     readonly etiquetaEstadoFisico = etiquetaEstadoFisico;
     readonly claseEstadoFisico = claseEstadoFisico;
     readonly etiquetaEstatusLinea = etiquetaEstatusLinea;

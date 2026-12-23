@@ -22,7 +22,8 @@ const PERMISOS: AlmacenPermisos = {
     alertas: false,
     catalogo: false,
     facturasRegistrar: true,
-    facturasRevisar: true
+    facturasRevisar: true,
+    importar: false
 };
 
 const ALMACENES: Almacen[] = [

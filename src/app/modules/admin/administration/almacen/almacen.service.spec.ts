@@ -16,6 +16,7 @@ import {
     FacturaDetalle,
     FacturaPropuesta,
     FacturaResumen,
+    ImportacionOcResultado,
     LigarFacturaRequest,
     OrdenDetalle,
     OrdenResumen,
@@ -53,6 +54,8 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
     sinFactura: true,
     tieneRecepcionHeredada: false,
     facturasPorRevisar: 0,
+    origenContpaq: false,
+    empresaContpaq: null,
     requiereSincronizar: false,
     puedeRecibir: true,
     recepcionHeredada: null,
@@ -65,7 +68,8 @@ const ORDEN_DETALLE_CONTRATO: OrdenDetalle = {
         alertas: false,
         catalogo: false,
         facturasRegistrar: true,
-        facturasRevisar: false
+        facturasRevisar: false,
+        importar: false
     },
     partidas: [
         {
@@ -245,6 +249,28 @@ describe('AlmacenService', () => {
         req.flush(respuesta);
 
         expect(recibido).toEqual(respuesta);
+    });
+
+    it('importarOcContpaqi_hace_POST_con_los_dias_en_el_cuerpo', () => {
+        const respuesta: ImportacionOcResultado = { nuevas: 3, yaExistian: 1, sinSucursal: 0, errores: [] };
+
+        let recibido: ImportacionOcResultado | undefined;
+        service.importarOcContpaqi(30).subscribe((res) => (recibido = res));
+
+        const req = httpMock.expectOne(`${API}/ordenes/importar-contpaqi`);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual({ dias: 30 });
+        req.flush(respuesta);
+
+        expect(recibido).toEqual(respuesta);
+    });
+
+    it('importarOcContpaqi_sin_dias_manda_null_para_que_el_API_use_90', () => {
+        service.importarOcContpaqi(null).subscribe();
+
+        const req = httpMock.expectOne(`${API}/ordenes/importar-contpaqi`);
+        expect(req.request.body).toEqual({ dias: null });
+        req.flush({ nuevas: 0, yaExistian: 0, sinSucursal: 0, errores: [] });
     });
 
     it('fijarCompromiso_envia_fecha_e_ids_o_null', () => {

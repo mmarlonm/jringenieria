@@ -1,0 +1,117 @@
+<div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <h2 mat-dialog-title class="!m-0 !p-0 text-lg font-bold text-gray-900 dark:text-gray-100">
+        Importar órdenes de compra de CONTPAQi
+    </h2>
+    <button mat-icon-button type="button" aria-label="Cerrar" [disabled]="importando" (click)="cerrar()">
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="!pt-4 space-y-4">
+    <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        Trae a Almacén las órdenes de compra de CONTPAQi que todavía tienen partidas por surtir, por ejemplo las de las sucursales que no
+        las registran en la aplicación. Las que ya están en Almacén no se duplican.
+    </p>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>Traer las órdenes de los últimos (días)</mat-label>
+        <input
+            data-testid="input-dias"
+            matInput
+            type="number"
+            inputmode="numeric"
+            [min]="diasMin"
+            [max]="diasMax"
+            step="1"
+            [(ngModel)]="dias"
+            [disabled]="importando"
+            (ngModelChange)="errorDias = null"
+            (keydown.enter)="importar()"
+        />
+        <mat-hint>De {{ diasMin }} a {{ diasMax }} días. Por omisión, 90.</mat-hint>
+    </mat-form-field>
+
+    <div
+        *ngIf="errorDias"
+        data-testid="error-dias"
+        class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorDias }}</span>
+    </div>
+
+    <div
+        *ngIf="errorMensaje"
+        data-testid="error-importacion"
+        class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 flex items-start gap-2 text-sm"
+        role="alert"
+    >
+        <mat-icon class="text-red-600 dark:text-red-400 shrink-0">error_outline</mat-icon>
+        <span class="font-medium break-words">{{ errorMensaje }}</span>
+    </div>
+
+    <section *ngIf="resultado as r" data-testid="resultado-importacion" class="space-y-3" aria-live="polite">
+        <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                <div data-testid="res-nuevas" class="text-2xl font-extrabold text-green-700 dark:text-green-400">{{ r.nuevas }}</div>
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300 mt-1">Nuevas</div>
+            </div>
+            <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                <div data-testid="res-existian" class="text-2xl font-extrabold text-gray-900 dark:text-gray-100">{{ r.yaExistian }}</div>
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300 mt-1">Ya estaban en Almacén</div>
+            </div>
+            <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                <div
+                    data-testid="res-sin-sucursal"
+                    class="text-2xl font-extrabold"
+                    [ngClass]="r.sinSucursal > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-900 dark:text-gray-100'"
+                >
+                    {{ r.sinSucursal }}
+                </div>
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300 mt-1">Sin sucursal asignada</div>
+            </div>
+        </div>
+
+        <div
+            *ngIf="r.sinSucursal > 0"
+            data-testid="aviso-sin-sucursal"
+            class="p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200 flex items-start gap-2 text-sm"
+        >
+            <mat-icon class="text-amber-600 dark:text-amber-400 shrink-0">info</mat-icon>
+            <span class="break-words">
+                Hay órdenes de conceptos de CONTPAQi que todavía no tienen sucursal y no se importaron. Pide que se les asigne la sucursal y
+                vuelve a importar.
+            </span>
+        </div>
+
+        <div
+            *ngIf="r.errores.length > 0"
+            data-testid="errores-importacion"
+            class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm"
+        >
+            <p class="font-semibold mb-1">No se pudieron importar:</p>
+            <ul class="list-disc pl-5 space-y-0.5">
+                <li *ngFor="let e of r.errores" class="break-words">{{ e }}</li>
+            </ul>
+        </div>
+    </section>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !py-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3">
+    <button data-testid="btn-cerrar" mat-stroked-button type="button" class="min-h-[48px] px-5" [disabled]="importando" (click)="cerrar()">
+        {{ resultado ? 'Cerrar' : 'Cancelar' }}
+    </button>
+    <button
+        data-testid="btn-importar"
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="min-h-[48px] px-6 inline-flex items-center gap-2"
+        [disabled]="importando"
+        (click)="importar()"
+    >
+        <mat-spinner *ngIf="importando" diameter="20"></mat-spinner>
+        <span>{{ importando ? 'Importando…' : resultado ? 'Importar de nuevo' : 'Importar' }}</span>
+    </button>
+</mat-dialog-actions>
