@@ -602,6 +602,8 @@ export interface ImportacionOcResultado {
     yaExistian: number;
     /** OC de un concepto de CONTPAQi sin sucursal asignada: no se importaron. */
     sinSucursal: number;
+    /** Copias importadas que Compras ya había registrado en la aplicación (la misma OC dos veces): se quitaron las que no tenían movimiento. */
+    depuradas: number;
     /** OC que no se pudieron importar (por ejemplo, sin folio), con el motivo. */
     errores: string[];
 }

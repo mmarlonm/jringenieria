@@ -252,7 +252,7 @@ describe('AlmacenService', () => {
     });
 
     it('importarOcContpaqi_hace_POST_con_los_dias_en_el_cuerpo', () => {
-        const respuesta: ImportacionOcResultado = { nuevas: 3, yaExistian: 1, sinSucursal: 0, errores: [] };
+        const respuesta: ImportacionOcResultado = { nuevas: 3, yaExistian: 1, sinSucursal: 0, depuradas: 0, errores: [] };
 
         let recibido: ImportacionOcResultado | undefined;
         service.importarOcContpaqi(30).subscribe((res) => (recibido = res));
@@ -270,7 +270,7 @@ describe('AlmacenService', () => {
 
         const req = httpMock.expectOne(`${API}/ordenes/importar-contpaqi`);
         expect(req.request.body).toEqual({ dias: null });
-        req.flush({ nuevas: 0, yaExistian: 0, sinSucursal: 0, errores: [] });
+        req.flush({ nuevas: 0, yaExistian: 0, sinSucursal: 0, depuradas: 0, errores: [] });
     });
 
     it('fijarCompromiso_envia_fecha_e_ids_o_null', () => {

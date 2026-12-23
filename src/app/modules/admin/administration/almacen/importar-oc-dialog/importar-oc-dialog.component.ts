@@ -18,8 +18,8 @@ export const DIAS_IMPORTACION_MAX = 365;
 export const DIAS_IMPORTACION_OMISION = 90;
 
 /**
- * Trae a Almacén las OC pendientes de CONTPAQi. El diálogo se cierra con `true` si se crearon OC nuevas
- * (para que la lista se recargue) y con `false` en cualquier otro caso.
+ * Trae a Almacén las OC pendientes de CONTPAQi. El diálogo se cierra con `true` si se crearon OC nuevas o se quitaron
+ * copias duplicadas (para que la lista se recargue) y con `false` en cualquier otro caso.
  */
 @Component({
     selector: 'app-almacen-importar-oc-dialog',
@@ -79,7 +79,7 @@ export class ImportarOcDialogComponent {
     }
 
     cerrar(): void {
-        this._dialogRef.close((this.resultado?.nuevas ?? 0) > 0);
+        this._dialogRef.close((this.resultado?.nuevas ?? 0) > 0 || (this.resultado?.depuradas ?? 0) > 0);
     }
 
     private _diasValidos(valor: number | null): valor is number {

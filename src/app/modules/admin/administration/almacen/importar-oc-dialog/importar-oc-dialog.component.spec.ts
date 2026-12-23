@@ -7,7 +7,7 @@ import { AlmacenService } from '../almacen.service';
 import { ImportacionOcResultado } from '../almacen.types';
 import { ImportarOcDialogComponent } from './importar-oc-dialog.component';
 
-const RESULTADO: ImportacionOcResultado = { nuevas: 3, yaExistian: 1, sinSucursal: 2, errores: [] };
+const RESULTADO: ImportacionOcResultado = { nuevas: 3, yaExistian: 1, sinSucursal: 2, depuradas: 0, errores: [] };
 
 describe('ImportarOcDialogComponent', () => {
     let servicio: jasmine.SpyObj<AlmacenService>;
@@ -87,6 +87,59 @@ describe('ImportarOcDialogComponent', () => {
         fixture.detectChanges();
 
         expect(porId(fixture, 'errores-importacion')!.textContent).toContain('no trae folio');
+    });
+
+    it('Si_se_quitaron_copias_duplicadas_lo_dice_con_el_numero', async () => {
+        const fixture = await montar();
+        servicio.importarOcContpaqi.and.returnValue(of({ ...RESULTADO, depuradas: 2 }));
+
+        fixture.componentInstance.importar();
+        fixture.detectChanges();
+
+        const aviso = porId(fixture, 'aviso-depuradas');
+        expect(aviso).not.toBeNull();
+        expect(aviso!.textContent).toContain('2');
+        expect(aviso!.textContent).toContain('Compras ya');
+    });
+
+    it('Si_no_se_quito_ninguna_copia_no_muestra_ese_aviso', async () => {
+        const fixture = await montar();
+
+        fixture.componentInstance.importar();
+        fixture.detectChanges();
+
+        expect(porId(fixture, 'aviso-depuradas')).toBeNull();
+    });
+
+    it('Con_un_API_que_no_manda_depuradas_no_muestra_el_aviso_ni_falla', async () => {
+        const fixture = await montar();
+        const { depuradas, ...sinCampo } = RESULTADO;
+        servicio.importarOcContpaqi.and.returnValue(of(sinCampo as ImportacionOcResultado));
+
+        fixture.componentInstance.importar();
+        fixture.detectChanges();
+
+        expect(porId(fixture, 'aviso-depuradas')).toBeNull();
+    });
+
+    it('Cerrar_avisa_que_hay_que_recargar_la_lista_si_solo_se_quitaron_duplicadas', async () => {
+        const fixture = await montar();
+        servicio.importarOcContpaqi.and.returnValue(of({ ...RESULTADO, nuevas: 0, depuradas: 1 }));
+
+        fixture.componentInstance.importar();
+        fixture.componentInstance.cerrar();
+
+        expect(dialogRef.close).toHaveBeenCalledOnceWith(true);
+    });
+
+    it('Cerrar_no_pide_recargar_si_no_cambio_nada', async () => {
+        const fixture = await montar();
+        servicio.importarOcContpaqi.and.returnValue(of({ ...RESULTADO, nuevas: 0, depuradas: 0 }));
+
+        fixture.componentInstance.importar();
+        fixture.componentInstance.cerrar();
+
+        expect(dialogRef.close).toHaveBeenCalledOnceWith(false);
     });
 
     for (const invalido of [0, -3, 366, 12.5, null]) {

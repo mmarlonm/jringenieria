@@ -86,11 +86,23 @@
         </div>
 
         <div
+            *ngIf="r.depuradas > 0"
+            data-testid="aviso-depuradas"
+            class="p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-200 flex items-start gap-2 text-sm"
+        >
+            <mat-icon class="text-blue-600 dark:text-blue-400 shrink-0">info</mat-icon>
+            <span class="break-words">
+                Se quitaron {{ r.depuradas }} {{ r.depuradas === 1 ? 'orden importada' : 'órdenes importadas' }} porque Compras ya
+                {{ r.depuradas === 1 ? 'la registró' : 'las registró' }} en la aplicación y aparecerían dos veces.
+            </span>
+        </div>
+
+        <div
             *ngIf="r.errores.length > 0"
             data-testid="errores-importacion"
             class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm"
         >
-            <p class="font-semibold mb-1">No se pudieron importar:</p>
+            <p class="font-semibold mb-1">Revisa estas órdenes:</p>
             <ul class="list-disc pl-5 space-y-0.5">
                 <li *ngFor="let e of r.errores" class="break-words">{{ e }}</li>
             </ul>
