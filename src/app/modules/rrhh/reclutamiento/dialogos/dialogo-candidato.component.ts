@@ -39,114 +39,118 @@ import { Candidato } from '../reclutamiento.types';
             </div>
 
             <form [formGroup]="form" (ngSubmit)="guardar()" class="flex flex-col gap-4 pt-4">
-                <mat-form-field appearance="outline" class="w-full">
-                    <mat-label>Nombre Completo</mat-label>
-                    <input matInput formControlName="nombre" placeholder="Ej. Juan Pérez García" />
-                    <mat-error *ngIf="form.get('nombre')?.hasError('required')">El nombre es obligatorio</mat-error>
-                </mat-form-field>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Este diálogo tiene más encabezado y pie que el estándar: se reserva más alto (19 rem en vez de 16) para que los botones no queden al ras del borde. -->
+                <mat-dialog-content class="dialogo-alto !p-0 !pt-2 !pr-1 space-y-4"
+                                    style="max-height: calc(100vh - 19rem) !important; max-height: calc(100dvh - 19rem) !important">
                     <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Correo Electrónico</mat-label>
-                        <input matInput type="email" formControlName="email" placeholder="juan@ejemplo.com" />
+                        <mat-label>Nombre Completo</mat-label>
+                        <input matInput formControlName="nombre" placeholder="Ej. Juan Pérez García" />
+                        <mat-error *ngIf="form.get('nombre')?.hasError('required')">El nombre es obligatorio</mat-error>
                     </mat-form-field>
 
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Correo Electrónico</mat-label>
+                            <input matInput type="email" formControlName="email" placeholder="juan@ejemplo.com" />
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Teléfono</mat-label>
+                            <input matInput formControlName="telefono" placeholder="Ej. 771 123 4567" />
+                        </mat-form-field>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Fuente de Reclutamiento</mat-label>
+                            <mat-select formControlName="fuente">
+                                <mat-option value="LinkedIn">LinkedIn</mat-option>
+                                <mat-option value="Computrabajo">Computrabajo</mat-option>
+                                <mat-option value="OCC">OCC</mat-option>
+                                <mat-option value="Referido">Referido</mat-option>
+                                <mat-option value="Bolsa de trabajo interna">Bolsa de trabajo interna</mat-option>
+                                <mat-option value="Feria de empleo">Feria de empleo</mat-option>
+                                <mat-option value="Otro">Otro</mat-option>
+                            </mat-select>
+                            <mat-error *ngIf="form.get('fuente')?.hasError('required')">La fuente es obligatoria</mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Expectativa Salarial Mensual</mat-label>
+                            <input matInput type="number" formControlName="expectativaSalarial" placeholder="0.00" />
+                        </mat-form-field>
+                    </div>
+
                     <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Teléfono</mat-label>
-                        <input matInput formControlName="telefono" placeholder="Ej. 771 123 4567" />
-                    </mat-form-field>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Fuente de Reclutamiento</mat-label>
-                        <mat-select formControlName="fuente">
-                            <mat-option value="LinkedIn">LinkedIn</mat-option>
-                            <mat-option value="Computrabajo">Computrabajo</mat-option>
-                            <mat-option value="OCC">OCC</mat-option>
-                            <mat-option value="Referido">Referido</mat-option>
-                            <mat-option value="Bolsa de trabajo interna">Bolsa de trabajo interna</mat-option>
-                            <mat-option value="Feria de empleo">Feria de empleo</mat-option>
-                            <mat-option value="Otro">Otro</mat-option>
-                        </mat-select>
-                        <mat-error *ngIf="form.get('fuente')?.hasError('required')">La fuente es obligatoria</mat-error>
+                        <mat-label>Notas Iniciales</mat-label>
+                        <textarea matInput formControlName="notas" rows="2" placeholder="Observaciones iniciales del candidato..."></textarea>
                     </mat-form-field>
 
-                    <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Expectativa Salarial Mensual</mat-label>
-                        <input matInput type="number" formControlName="expectativaSalarial" placeholder="0.00" />
-                    </mat-form-field>
-                </div>
-
-                <mat-form-field appearance="outline" class="w-full">
-                    <mat-label>Notas Iniciales</mat-label>
-                    <textarea matInput formControlName="notas" rows="2" placeholder="Observaciones iniciales del candidato..."></textarea>
-                </mat-form-field>
-
-                <!-- Currículum Vitae: archivo (se lee su texto) -->
-                <div class="flex flex-col gap-2 p-3.5 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">Archivo del currículum</span>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">PDF o Word (.docx). Su texto llena la caja de abajo para que lo revises.</p>
+                    <!-- Currículum Vitae: archivo (se lee su texto) -->
+                    <div class="flex flex-col gap-2 p-3.5 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">Archivo del currículum</span>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">PDF o Word (.docx). Su texto llena la caja de abajo para que lo revises.</p>
+                            </div>
+                            <input #selector type="file" class="hidden" [accept]="formatosCv" (change)="seleccionarArchivo($event)" />
+                            <button mat-stroked-button type="button" class="shrink-0" (click)="selector.click()" [disabled]="leyendoCv || guardando">
+                                <mat-icon svgIcon="heroicons_outline:paper-clip"></mat-icon>
+                                <span class="ml-1">{{ archivo || cvActualNombre ? 'Cambiar archivo' : 'Elegir archivo' }}</span>
+                            </button>
                         </div>
-                        <input #selector type="file" class="hidden" [accept]="formatosCv" (change)="seleccionarArchivo($event)" />
-                        <button mat-stroked-button type="button" class="shrink-0" (click)="selector.click()" [disabled]="leyendoCv || guardando">
-                            <mat-icon svgIcon="heroicons_outline:paper-clip"></mat-icon>
-                            <span class="ml-1">{{ archivo || cvActualNombre ? 'Cambiar archivo' : 'Elegir archivo' }}</span>
-                        </button>
+
+                        <p *ngIf="leyendoCv" class="text-xs text-gray-500">Leyendo el archivo...</p>
+
+                        <div *ngIf="archivo" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
+                            <span class="truncate">{{ archivo.name }} · {{ tamanoLegible(archivo.size) }}<span *ngIf="cvActualNombre"> · reemplazará al archivo actual al guardar</span></span>
+                            <button mat-button type="button" (click)="quitarArchivoNuevo()">Quitar</button>
+                        </div>
+
+                        <div *ngIf="!archivo && cvActualNombre" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
+                            <span class="truncate" [class.line-through]="quitarCvActual">Archivo actual: {{ cvActualNombre }}<span *ngIf="data.candidato?.cvArchivoTamano"> · {{ tamanoLegible(data.candidato!.cvArchivoTamano!) }}</span></span>
+                            <span *ngIf="quitarCvActual" class="text-amber-700 dark:text-amber-300 shrink-0">Se quitará al guardar</span>
+                            <button mat-button type="button" class="shrink-0" (click)="marcarQuitarCv(!quitarCvActual)">{{ quitarCvActual ? 'Deshacer' : 'Quitar' }}</button>
+                        </div>
+
+                        <p *ngIf="errorCv" class="text-xs text-red-600 dark:text-red-400">{{ errorCv }}</p>
+                        <p *ngIf="avisoCv" class="text-xs text-amber-700 dark:text-amber-300">{{ avisoCv }}</p>
+
+                        <div *ngIf="textoPropuesto !== null" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
+                            <span>La caja ya tenía texto y no se modificó.</span>
+                            <button mat-button type="button" class="shrink-0" (click)="usarTextoDelArchivo()">Usar el texto del archivo (reemplaza el actual)</button>
+                        </div>
                     </div>
 
-                    <p *ngIf="leyendoCv" class="text-xs text-gray-500">Leyendo el archivo...</p>
+                    <!-- Currículum Vitae en texto -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Currículum Vitae (Texto)</mat-label>
+                        <textarea matInput formControlName="cvTexto" rows="4" maxlength="12000"
+                                  placeholder="Pega aquí el texto del CV del candidato para análisis de preselección con IA..."></textarea>
+                        <mat-hint align="end">{{ (form.get('cvTexto')?.value?.length || 0) }} / 12,000</mat-hint>
+                    </mat-form-field>
 
-                    <div *ngIf="archivo" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
-                        <span class="truncate">{{ archivo.name }} · {{ tamanoLegible(archivo.size) }}<span *ngIf="cvActualNombre"> · reemplazará al archivo actual al guardar</span></span>
-                        <button mat-button type="button" (click)="quitarArchivoNuevo()">Quitar</button>
+                    <!-- Consentimiento IA -->
+                    <div class="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700/50">
+                        <mat-checkbox formControlName="consentimientoIa" color="primary">
+                            <span class="font-medium text-indigo-950 dark:text-indigo-200 text-xs">
+                                {{ textoConsentimientoIa }}
+                            </span>
+                        </mat-checkbox>
                     </div>
 
-                    <div *ngIf="!archivo && cvActualNombre" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
-                        <span class="truncate" [class.line-through]="quitarCvActual">Archivo actual: {{ cvActualNombre }}<span *ngIf="data.candidato?.cvArchivoTamano"> · {{ tamanoLegible(data.candidato!.cvArchivoTamano!) }}</span></span>
-                        <span *ngIf="quitarCvActual" class="text-amber-700 dark:text-amber-300 shrink-0">Se quitará al guardar</span>
-                        <button mat-button type="button" class="shrink-0" (click)="marcarQuitarCv(!quitarCvActual)">{{ quitarCvActual ? 'Deshacer' : 'Quitar' }}</button>
+                    <!-- Aviso de privacidad -->
+                    <div class="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50">
+                        <mat-checkbox formControlName="avisoPrivacidadAceptado" color="primary">
+                            <span class="font-medium text-amber-900 dark:text-amber-200">
+                                Aviso de privacidad firmado / aceptado
+                            </span>
+                        </mat-checkbox>
+                        <p class="text-xs text-amber-700 dark:text-amber-300 mt-1 pl-7">
+                            Obligatorio para que el candidato pueda ser entrevistado, evaluado o calificado.
+                        </p>
                     </div>
-
-                    <p *ngIf="errorCv" class="text-xs text-red-600 dark:text-red-400">{{ errorCv }}</p>
-                    <p *ngIf="avisoCv" class="text-xs text-amber-700 dark:text-amber-300">{{ avisoCv }}</p>
-
-                    <div *ngIf="textoPropuesto !== null" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-200">
-                        <span>La caja ya tenía texto y no se modificó.</span>
-                        <button mat-button type="button" class="shrink-0" (click)="usarTextoDelArchivo()">Usar el texto del archivo (reemplaza el actual)</button>
-                    </div>
-                </div>
-
-                <!-- Currículum Vitae en texto -->
-                <mat-form-field appearance="outline" class="w-full">
-                    <mat-label>Currículum Vitae (Texto)</mat-label>
-                    <textarea matInput formControlName="cvTexto" rows="4" maxlength="12000"
-                              placeholder="Pega aquí el texto del CV del candidato para análisis de preselección con IA..."></textarea>
-                    <mat-hint align="end">{{ (form.get('cvTexto')?.value?.length || 0) }} / 12,000</mat-hint>
-                </mat-form-field>
-
-                <!-- Consentimiento IA -->
-                <div class="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700/50">
-                    <mat-checkbox formControlName="consentimientoIa" color="primary">
-                        <span class="font-medium text-indigo-950 dark:text-indigo-200 text-xs">
-                            {{ textoConsentimientoIa }}
-                        </span>
-                    </mat-checkbox>
-                </div>
-
-                <!-- Aviso de privacidad -->
-                <div class="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50">
-                    <mat-checkbox formControlName="avisoPrivacidadAceptado" color="primary">
-                        <span class="font-medium text-amber-900 dark:text-amber-200">
-                            Aviso de privacidad firmado / aceptado
-                        </span>
-                    </mat-checkbox>
-                    <p class="text-xs text-amber-700 dark:text-amber-300 mt-1 pl-7">
-                        Obligatorio para que el candidato pueda ser entrevistado, evaluado o calificado.
-                    </p>
-                </div>
+                </mat-dialog-content>
 
                 <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                     <button mat-button type="button" mat-dialog-close>Cancelar</button>
