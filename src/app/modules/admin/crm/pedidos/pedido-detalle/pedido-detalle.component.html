@@ -141,6 +141,97 @@
                             </mat-checkbox>
                         </div>
 
+                        <!-- Datos de facturación -->
+                        <div class="md:col-span-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/40 p-4"
+                             data-testid="seccion-datos-facturacion">
+                            <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-3">Datos de facturación</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                                <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                                    <mat-label>Uso de CFDI</mat-label>
+                                    <mat-select formControlName="usoCfdi" data-testid="campo-usoCfdi">
+                                        <mat-option value="">Sin definir</mat-option>
+                                        <mat-option *ngFor="let u of catalogos?.usosCfdi ?? []" [value]="u.codigo">
+                                            {{ u.codigo }} · {{ u.nombre }}
+                                        </mat-option>
+                                    </mat-select>
+                                </mat-form-field>
+
+                                <div class="flex flex-col justify-center gap-1 min-h-[3.5rem] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 min-w-0">
+                                    <span class="text-xs text-gray-500">Folio CONTPAQi de la cotización</span>
+                                    <div class="flex items-center justify-between gap-2 min-w-0">
+                                        <span class="font-mono font-semibold text-sm truncate" data-testid="folio-contpaq-resumen">
+                                            {{ pedido.cotizacionFolioContpaq || 'Sin folio' }}
+                                        </span>
+                                        <button *ngIf="pedido.cotizacionFolioContpaq"
+                                                type="button"
+                                                mat-icon-button
+                                                class="!w-8 !h-8 !leading-8 shrink-0"
+                                                matTooltip="Copiar folio de CONTPAQi"
+                                                (click)="copiarFolioContpaq()"
+                                                data-testid="btn-copiar-folio-contpaq">
+                                            <mat-icon class="icon-size-4">content_copy</mat-icon>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col gap-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 min-w-0">
+                                    <span class="text-xs text-gray-500">Constancia de situación fiscal</span>
+                                    <ng-container *ngIf="constanciaFiscal as csf; else sinCsfResumen">
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-sm truncate" [title]="csf.nombreOriginal">
+                                                {{ csf.nombreOriginal }}
+                                            </div>
+                                            <div class="text-xs text-secondary">
+                                                {{ csf.fechaSubida | date:'dd/MM/yyyy HH:mm':'-0600' }}
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <button type="button"
+                                                    mat-stroked-button
+                                                    color="primary"
+                                                    class="text-xs"
+                                                    (click)="verArchivo(csf)"
+                                                    data-testid="btn-ver-csf-resumen">
+                                                <mat-icon class="mr-1 icon-size-4">visibility</mat-icon>
+                                                Ver
+                                            </button>
+                                            <button type="button"
+                                                    mat-stroked-button
+                                                    color="primary"
+                                                    class="text-xs"
+                                                    (click)="descargarArchivo(csf)"
+                                                    data-testid="btn-descargar-csf-resumen">
+                                                <mat-icon class="mr-1 icon-size-4">download</mat-icon>
+                                                Descargar
+                                            </button>
+                                        </div>
+                                    </ng-container>
+                                    <ng-template #sinCsfResumen>
+                                        <span class="text-sm text-secondary">Sin constancia adjunta</span>
+                                    </ng-template>
+
+                                    <ng-container *ngIf="pedido.permisos?.puedeEditar">
+                                        <input #archivoCsf
+                                               type="file"
+                                               class="hidden"
+                                               accept=".pdf,.png,.jpg,.jpeg"
+                                               (change)="onConstanciaSeleccionada($event)"
+                                               data-testid="input-csf" />
+                                        <button type="button"
+                                                mat-stroked-button
+                                                color="primary"
+                                                class="w-full sm:w-auto"
+                                                [disabled]="subiendoConstancia"
+                                                (click)="archivoCsf.click()"
+                                                data-testid="btn-subir-csf">
+                                            <mat-icon class="mr-1 icon-size-4">upload_file</mat-icon>
+                                            {{ constanciaFiscal ? 'Reemplazar constancia' : 'Subir constancia' }}
+                                        </button>
+                                    </ng-container>
+                                </div>
+                            </div>
+                        </div>
+
                         <mat-form-field appearance="outline" class="w-full md:col-span-3">
                             <mat-label>Observaciones generales</mat-label>
                             <textarea matInput formControlName="observaciones" rows="3" placeholder="Comentarios adicionales del cliente o del pedido..." data-testid="campo-observaciones"></textarea>

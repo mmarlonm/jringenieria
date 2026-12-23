@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { PedidoDetalleComponent } from './pedido-detalle.component';
 import { PedidosService } from '../pedidos.service';
@@ -2126,6 +2126,247 @@ describe('PedidoDetalleComponent (F3)', () => {
                 (o.textContent || '').trim()
             );
             expect(opciones).toContain('Constancia de situación fiscal (CSF)');
+        }));
+
+        const montarResumen = (extra: Partial<PedidoDetalle> = {}): HTMLElement => {
+            pedidosServiceSpy.obtenerCatalogos.and.returnValue(of(catalogosContrato()));
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    clienteNombre: 'Cliente Ficticio SA de CV',
+                    cotizacionFolioContpaq: '2450',
+                    usoCfdi: 'G03',
+                    usoCfdiNombre: 'Gastos en general',
+                    ...extra
+                })
+            );
+            component.ngOnInit();
+            tick();
+            component.selectedTabIndex = 0;
+            fixture.detectChanges();
+            flush();
+            return fixture.nativeElement as HTMLElement;
+        };
+
+        it('el Resumen ofrece el uso de CFDI con el catálogo del API', fakeAsync(() => {
+            const el = montarResumen();
+
+            const seccion = el.querySelector('[data-testid="seccion-datos-facturacion"]') as HTMLElement;
+            expect(seccion).not.toBeNull();
+            expect(seccion.textContent).toContain('Datos de facturación');
+
+            const select = seccion.querySelector('[data-testid="campo-usoCfdi"]') as HTMLElement;
+            expect(select).not.toBeNull();
+            select.click();
+            fixture.detectChanges();
+            flush();
+
+            const opciones = Array.from(document.querySelectorAll('mat-option')).map((o) =>
+                (o.textContent || '').trim()
+            );
+            expect(opciones).toContain('Sin definir');
+            expect(opciones).toContain('G01 · Adquisición de mercancías');
+            expect(opciones).toContain('G03 · Gastos en general');
+            expect(opciones).toContain('I08 · Otra maquinaria y equipo');
+        }));
+
+        it('el Resumen muestra el folio de CONTPAQi de la cotización', fakeAsync(() => {
+            const el = montarResumen({ cotizacionFolioContpaq: '2450' });
+
+            const folio = el.querySelector('[data-testid="folio-contpaq-resumen"]') as HTMLElement;
+            expect(folio).not.toBeNull();
+            expect(folio.textContent?.trim()).toBe('2450');
+
+            const btnCopiar = el.querySelector('[data-testid="btn-copiar-folio-contpaq"]') as HTMLButtonElement;
+            expect(btnCopiar).not.toBeNull();
+            const writeSpy = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+            spyOn(Swal, 'fire');
+            btnCopiar.click();
+            tick();
+            flush();
+            expect(writeSpy).toHaveBeenCalledOnceWith('2450');
+        }));
+
+        it('el Resumen muestra Sin folio cuando la cotización no lo tiene', fakeAsync(() => {
+            const el = montarResumen({ cotizacionFolioContpaq: null });
+
+            const folio = el.querySelector('[data-testid="folio-contpaq-resumen"]') as HTMLElement;
+            expect(folio).not.toBeNull();
+            expect(folio.textContent?.trim()).toBe('Sin folio');
+            expect(el.querySelector('[data-testid="btn-copiar-folio-contpaq"]')).toBeNull();
+        }));
+
+        it('el Resumen muestra la constancia vigente con Ver y Descargar', fakeAsync(() => {
+            const csf = csfArchivo();
+            const el = montarResumen({ archivos: [csf] });
+
+            const seccion = el.querySelector('[data-testid="seccion-datos-facturacion"]') as HTMLElement;
+            expect(seccion.textContent).toContain('CSF-ficticia.pdf');
+            expect(seccion.textContent).toContain('22/12/2026 13:08');
+
+            const btnVer = seccion.querySelector('[data-testid="btn-ver-csf-resumen"]') as HTMLButtonElement;
+            const btnDescargar = seccion.querySelector('[data-testid="btn-descargar-csf-resumen"]') as HTMLButtonElement;
+            expect(btnVer).not.toBeNull();
+            expect(btnDescargar).not.toBeNull();
+
+            const verSpy = spyOn(component, 'verArchivo');
+            const descSpy = spyOn(component, 'descargarArchivo');
+            btnVer.click();
+            btnDescargar.click();
+            expect(verSpy).toHaveBeenCalledOnceWith(csf);
+            expect(descSpy).toHaveBeenCalledOnceWith(csf);
+        }));
+
+        it('el Resumen ofrece Subir constancia cuando no hay ninguna y Reemplazar cuando ya hay una', fakeAsync(() => {
+            const el = montarResumen({ archivos: [] });
+            const btn = () => el.querySelector('[data-testid="btn-subir-csf"]') as HTMLButtonElement;
+            expect(btn()).not.toBeNull();
+            expect(btn().textContent).toContain('Subir constancia');
+
+            component.pedido!.archivos = [csfArchivo()];
+            fixture.detectChanges();
+            flush();
+
+            expect(btn().textContent).toContain('Reemplazar constancia');
+        }));
+
+        it('subir una constancia llama al servicio con el tipo ConstanciaFiscal', fakeAsync(() => {
+            montarResumen({ archivos: [] });
+            const archivo = new File(['%PDF-1.4'], 'CSF-ficticia.pdf', { type: 'application/pdf' });
+            pedidosServiceSpy.subirArchivo.and.returnValue(of(csfArchivo()));
+            const swalSpy = spyOn(Swal, 'fire');
+            const input = { files: [archivo], value: 'C:\\fakepath\\CSF-ficticia.pdf' } as any;
+
+            component.onConstanciaSeleccionada({ target: input } as any);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.subirArchivo).toHaveBeenCalledOnceWith(10, archivo, 'ConstanciaFiscal', '');
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({ icon: 'success', title: 'Constancia subida' })
+            );
+            expect(input.value).toBe('');
+        }));
+
+        it('subir una constancia la agrega a los archivos del pedido', fakeAsync(() => {
+            montarResumen({ archivos: [] });
+            const archivo = new File(['%PDF-1.4'], 'CSF-ficticia.pdf', { type: 'application/pdf' });
+            const respuesta = csfArchivo();
+            pedidosServiceSpy.subirArchivo.and.returnValue(of(respuesta));
+            spyOn(Swal, 'fire');
+
+            component.onConstanciaSeleccionada({ target: { files: [archivo], value: '' } } as any);
+            tick();
+            flush();
+
+            expect(component.pedido!.archivos.length).toBe(1);
+            expect(component.pedido!.archivos[0]).toEqual(respuesta);
+            expect(component.constanciaFiscal).toEqual(respuesta);
+        }));
+
+        it('una constancia con extensión no permitida no llama al servicio', fakeAsync(() => {
+            montarResumen({ archivos: [] });
+            const archivoInvalido = new File(['hola'], 'CSF-ficticia.docx', {
+                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            });
+            const swalSpy = spyOn(Swal, 'fire');
+
+            component.onConstanciaSeleccionada({ target: { files: [archivoInvalido], value: 'a' } } as any);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.subirArchivo).not.toHaveBeenCalled();
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({
+                    icon: 'error',
+                    text: 'La constancia debe ser PDF o imagen (JPG o PNG) y pesar máximo 10 MB.'
+                })
+            );
+        }));
+
+        it('una constancia de más de 10 MB no llama al servicio', fakeAsync(() => {
+            montarResumen({ archivos: [] });
+            const archivoGrande = new File(['x'], 'CSF-ficticia.pdf', { type: 'application/pdf' });
+            Object.defineProperty(archivoGrande, 'size', { value: 10 * 1024 * 1024 + 1 });
+            const swalSpy = spyOn(Swal, 'fire');
+
+            component.onConstanciaSeleccionada({ target: { files: [archivoGrande], value: 'a' } } as any);
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.subirArchivo).not.toHaveBeenCalled();
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({
+                    icon: 'error',
+                    text: 'La constancia debe ser PDF o imagen (JPG o PNG) y pesar máximo 10 MB.'
+                })
+            );
+        }));
+
+        it('un error del API al subir la constancia muestra el mensaje y no agrega el archivo', fakeAsync(() => {
+            montarResumen({ archivos: [] });
+            const archivo = new File(['%PDF-1.4'], 'CSF-ficticia.pdf', { type: 'application/pdf' });
+            pedidosServiceSpy.subirArchivo.and.returnValue(
+                throwError(() => ({ status: 400, error: { mensaje: 'El archivo de constancia está dañado.' } }))
+            );
+            const swalSpy = spyOn(Swal, 'fire');
+
+            component.onConstanciaSeleccionada({ target: { files: [archivo], value: '' } } as any);
+            tick();
+            flush();
+
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({
+                    icon: 'error',
+                    text: 'El archivo de constancia está dañado.'
+                })
+            );
+            expect(component.pedido!.archivos.length).toBe(0);
+            expect(component.subiendoConstancia).toBeFalse();
+        }));
+
+        it('la sección de datos de facturación es de solo lectura en un pedido cerrado', fakeAsync(() => {
+            const el = montarResumen({
+                estatus: 'Cerrado',
+                archivos: [csfArchivo()],
+                permisos: { ...mockPedido.permisos, puedeEditar: false }
+            });
+
+            const seccion = el.querySelector('[data-testid="seccion-datos-facturacion"]') as HTMLElement;
+            expect(seccion).not.toBeNull();
+            expect(component.resumenForm.get('usoCfdi')?.disabled).toBeTrue();
+            expect(seccion.querySelector('[data-testid="btn-subir-csf"]')).toBeNull();
+            expect(seccion.querySelector('[data-testid="input-csf"]')).toBeNull();
+            expect(seccion.querySelector('[data-testid="btn-ver-csf-resumen"]')).not.toBeNull();
+            expect(seccion.querySelector('[data-testid="btn-descargar-csf-resumen"]')).not.toBeNull();
+        }));
+
+        it('el botón de subir constancia se deshabilita mientras envía', fakeAsync(() => {
+            const el = montarResumen({ archivos: [] });
+            const pendiente = new Subject<PedidoArchivoItem>();
+            pedidosServiceSpy.subirArchivo.and.returnValue(pendiente.asObservable());
+            spyOn(Swal, 'fire');
+
+            const archivo = new File(['%PDF-1.4'], 'CSF-ficticia.pdf', { type: 'application/pdf' });
+            component.onConstanciaSeleccionada({ target: { files: [archivo], value: '' } } as any);
+            fixture.detectChanges();
+
+            const btn = el.querySelector('[data-testid="btn-subir-csf"]') as HTMLButtonElement;
+            expect(component.subiendoConstancia).toBeTrue();
+            expect(btn.disabled).toBeTrue();
+
+            // Un segundo disparo mientras envía se ignora
+            component.onConstanciaSeleccionada({ target: { files: [archivo], value: '' } } as any);
+            expect(pedidosServiceSpy.subirArchivo).toHaveBeenCalledTimes(1);
+
+            pendiente.next(csfArchivo());
+            pendiente.complete();
+            tick();
+            fixture.detectChanges();
+            flush();
+
+            expect(component.subiendoConstancia).toBeFalse();
+            expect(btn.disabled).toBeFalse();
         }));
     });
 });

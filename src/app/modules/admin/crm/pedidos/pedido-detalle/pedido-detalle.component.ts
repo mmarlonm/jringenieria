@@ -89,6 +89,7 @@ export class PedidoDetalleComponent implements OnInit {
     tipoArchivoSeleccionado = 'OrdenCompra';
     comentarioArchivo = '';
     subiendoArchivo = false;
+    subiendoConstancia = false;
     columnasArchivos: string[] = ['tipo', 'nombre', 'tamano', 'subidoPor', 'fecha', 'comentario', 'acciones'];
     columnasCotizacionArchivos: string[] = ['version', 'nombre', 'fecha', 'acciones'];
 
@@ -775,6 +776,52 @@ export class PedidoDetalleComponent implements OnInit {
                 timer: 1500,
                 showConfirmButton: false
             });
+        });
+    }
+
+    /** Valida y sube de inmediato la constancia de situación fiscal desde el Resumen. */
+    onConstanciaSeleccionada(event: Event): void {
+        const input = event.target as HTMLInputElement | null;
+        const archivo = input?.files?.[0];
+        if (input) input.value = '';
+        if (!archivo || this.subiendoConstancia) return;
+
+        const tamanoMaximoBytes = 10 * 1024 * 1024;
+        const extensionValida = /\.(pdf|jpe?g|png)$/i.test(archivo.name);
+        if (!extensionValida || archivo.size > tamanoMaximoBytes) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Archivo no válido',
+                text: 'La constancia debe ser PDF o imagen (JPG o PNG) y pesar máximo 10 MB.'
+            });
+            return;
+        }
+
+        this.subiendoConstancia = true;
+        this._pedidosService.subirArchivo(this.pedidoId, archivo, 'ConstanciaFiscal', '').subscribe({
+            next: (nuevoArchivo) => {
+                this.subiendoConstancia = false;
+                if (this.pedido) {
+                    this.pedido.archivos = [...(this.pedido.archivos || []), nuevoArchivo];
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Constancia subida',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+                this._cdr.markForCheck();
+            },
+            error: (err) => {
+                this.subiendoConstancia = false;
+                const msg = err?.error?.mensaje || 'No se pudo subir la constancia.';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error al subir constancia',
+                    text: msg
+                });
+                this._cdr.markForCheck();
+            }
         });
     }
 
