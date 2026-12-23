@@ -74,6 +74,10 @@ export interface Candidato {
     promedioPractica?: number | null;
     notas?: string | null;
     cvTexto?: string | null;
+    /** Datos del archivo de CV guardado (nunca la ruta): null/undefined si no hay archivo. */
+    cvArchivoNombre?: string | null;
+    cvArchivoTamano?: number | null;
+    cvArchivoFecha?: string | null;
     consentimientoIa?: boolean;
     fechaConsentimientoIa?: string | null;
     puntajeIa?: number | null;
@@ -81,6 +85,22 @@ export interface Candidato {
     creadoEn: string;
     entrevistas: Entrevista[];
     evaluaciones: Evaluacion[];
+}
+
+/** Texto leído de un archivo de CV, para que RRHH lo revise antes de guardarlo. */
+export interface TextoCvExtraido {
+    texto: string;
+    caracteres: number;
+    /** Se recortó a 12,000 caracteres o a las primeras 30 páginas. */
+    truncado: boolean;
+    /** El archivo no trae texto legible (por ejemplo, un PDF escaneado). */
+    sinTexto: boolean;
+}
+
+export interface CvArchivo {
+    nombre: string;
+    tamano: number;
+    fecha: string;
 }
 
 export interface CrearCandidatoDto {

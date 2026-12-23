@@ -8,8 +8,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { DomSanitizer } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
+import { PreviewDocumentoDialogComponent } from '../../expediente/preview-documento-dialog.component';
+import { formatearTamano } from '../cv-archivo.utils';
 import { AVISO_RESPONSABILIDAD_IA, TEXTO_CONSENTIMIENTO_IA } from '../reclutamiento.constants';
 import { ReclutamientoService } from '../reclutamiento.service';
 import { Candidato } from '../reclutamiento.types';
@@ -213,6 +216,30 @@ import { DialogoEvaluacionComponent } from './dialogo-evaluacion.component';
 
                     <!-- Entrada de CV y Consentimiento -->
                     <div class="flex flex-col gap-3">
+                        <div *ngIf="candidato.cvArchivoNombre"
+                             class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-white dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <mat-icon class="icon-size-5 text-gray-500 shrink-0" svgIcon="heroicons_outline:document-text"></mat-icon>
+                                <div class="min-w-0">
+                                    <span class="text-sm font-medium text-gray-800 dark:text-gray-100 block truncate">{{ candidato.cvArchivoNombre }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                                        <span *ngIf="candidato.cvArchivoTamano">{{ tamanoLegible(candidato.cvArchivoTamano) }}</span>
+                                        <span *ngIf="candidato.cvArchivoFecha"> · subido el {{ candidato.cvArchivoFecha | date:'dd/MM/yyyy' }}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button mat-stroked-button type="button" (click)="verCv()" [disabled]="abriendoCv">
+                                    <mat-icon svgIcon="heroicons_outline:eye"></mat-icon>
+                                    <span class="ml-1">Ver CV</span>
+                                </button>
+                                <button mat-stroked-button type="button" (click)="descargarCv()" [disabled]="abriendoCv">
+                                    <mat-icon svgIcon="heroicons_outline:arrow-down-tray"></mat-icon>
+                                    <span class="ml-1">Descargar</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <mat-form-field appearance="outline" class="w-full">
                             <mat-label>Texto del Currículum Vitae (CV)</mat-label>
                             <textarea matInput [(ngModel)]="cvTextoEdicion" rows="4" maxlength="12000"
@@ -407,7 +434,9 @@ import { DialogoEvaluacionComponent } from './dialogo-evaluacion.component';
 export class DialogoCandidatoFichaComponent implements OnInit {
     private readonly _dialog = inject(MatDialog);
     private readonly _service = inject(ReclutamientoService);
+    private readonly _sanitizer = inject(DomSanitizer);
 
+    readonly tamanoLegible = formatearTamano;
     readonly textoConsentimientoIa = TEXTO_CONSENTIMIENTO_IA;
     readonly avisoResponsabilidadIa = AVISO_RESPONSABILIDAD_IA;
 
@@ -416,6 +445,7 @@ export class DialogoCandidatoFichaComponent implements OnInit {
     consentimientoIaEdicion = false;
     guardandoCv = false;
     analizandoIa = false;
+    abriendoCv = false;
 
     constructor(
         @Inject(MAT_DIALOG_DATA) public data: { candidatoId: number },
@@ -466,6 +496,76 @@ export class DialogoCandidatoFichaComponent implements OnInit {
                 alert(err?.error?.mensaje || 'Error al guardar el CV y consentimiento');
             }
         });
+    }
+
+    /** Un PDF se ve dentro de la app; un Word no tiene vista previa y se descarga. */
+    verCv(): void {
+        const nombre = this.candidato?.cvArchivoNombre;
+        if (!nombre) return;
+        if (!nombre.toLowerCase().endsWith('.pdf')) {
+            this.descargarCv();
+            return;
+        }
+        this.obtenerCv((blob) => {
+            const url = URL.createObjectURL(blob);
+            this._dialog
+                .open(PreviewDocumentoDialogComponent, {
+                    width: '900px',
+                    maxWidth: '95vw',
+                    data: { nombre, tipo: 'pdf', url: this._sanitizer.bypassSecurityTrustResourceUrl(url) }
+                })
+                .afterClosed()
+                .subscribe(() => URL.revokeObjectURL(url));
+        });
+    }
+
+    descargarCv(): void {
+        const nombre = this.candidato?.cvArchivoNombre;
+        if (!nombre) return;
+        this.obtenerCv((blob) => {
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = nombre;
+            enlace.click();
+            // sin esperar, Firefox puede cancelar la descarga: la URL se libera después
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+    }
+
+    /** El CV se pide con sesión (blob): nunca se enlaza por URL, porque ahí no viaja el token. */
+    private obtenerCv(alRecibir: (blob: Blob) => void): void {
+        if (!this.candidato) return;
+        this.abriendoCv = true;
+        this._service.descargarCv(this.candidato.candidatoId).subscribe({
+            next: (blob) => {
+                this.abriendoCv = false;
+                alRecibir(blob);
+            },
+            error: (err) => {
+                this.abriendoCv = false;
+                this.avisarErrorCv(err);
+            }
+        });
+    }
+
+    /** Con responseType blob, el cuerpo del error también llega como Blob: hay que leerlo para ver el mensaje. */
+    private avisarErrorCv(err: any): void {
+        const mostrar = (mensaje?: string | null) => alert(mensaje || 'No se pudo abrir el CV.');
+        if (err?.error instanceof Blob) {
+            err.error.text().then(
+                (texto: string) => {
+                    try {
+                        mostrar(JSON.parse(texto)?.mensaje);
+                    } catch {
+                        mostrar();
+                    }
+                },
+                () => mostrar()
+            );
+        } else {
+            mostrar(err?.error?.mensaje);
+        }
     }
 
     analizarConIa(): void {

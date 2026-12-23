@@ -9,6 +9,7 @@ import {
     CatalogosReclutamiento,
     CrearCandidatoDto,
     CrearRequisicionDto,
+    CvArchivo,
     Entrevista,
     Evaluacion,
     PreseleccionIa,
@@ -17,7 +18,8 @@ import {
     RegistrarEvaluacionDto,
     RequisicionDetalle,
     RequisicionResumen,
-    ResumenAnalisisRequisicionIa
+    ResumenAnalisisRequisicionIa,
+    TextoCvExtraido
 } from './reclutamiento.types';
 
 @Injectable({ providedIn: 'root' })
@@ -111,6 +113,29 @@ export class ReclutamientoService {
 
     obtenerPreseleccionIa(candidatoId: number): Observable<PreseleccionIa> {
         return this._http.get<PreseleccionIa>(`${this._api}/candidatos/${candidatoId}/preseleccion-ia`);
+    }
+
+    // CV como archivo (siempre con sesión: la descarga es un blob, nunca una URL directa)
+    extraerTextoCv(archivo: File): Observable<TextoCvExtraido> {
+        return this._http.post<TextoCvExtraido>(`${this._api}/candidatos/cv/extraer-texto`, this.formulario(archivo));
+    }
+
+    subirCv(candidatoId: number, archivo: File): Observable<CvArchivo> {
+        return this._http.post<CvArchivo>(`${this._api}/candidatos/${candidatoId}/cv`, this.formulario(archivo));
+    }
+
+    descargarCv(candidatoId: number): Observable<Blob> {
+        return this._http.get(`${this._api}/candidatos/${candidatoId}/cv`, { responseType: 'blob' });
+    }
+
+    eliminarCv(candidatoId: number): Observable<void> {
+        return this._http.delete<void>(`${this._api}/candidatos/${candidatoId}/cv`);
+    }
+
+    private formulario(archivo: File): FormData {
+        const datos = new FormData();
+        datos.append('archivo', archivo, archivo.name);
+        return datos;
     }
 
     // Catálogos
