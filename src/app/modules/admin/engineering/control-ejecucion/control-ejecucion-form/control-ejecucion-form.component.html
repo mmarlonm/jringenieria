@@ -3,15 +3,16 @@
   <!-- Back Header / Breadcrumbs -->
   <div
     class="flex-none flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 dark:border-slate-800 shadow-sm z-10">
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-4 min-w-0">
       <a mat-stroked-button [routerLink]="['/engineering/control-ejecucion']"
-        class="!rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+        class="!rounded-xl text-slate-600 hover:bg-slate-100 transition-colors shrink-0">
         <mat-icon class="mr-1 icon-size-5">arrow_back</mat-icon>
         Volver
       </a>
-      <div class="h-6 w-[1px] bg-slate-200 dark:bg-slate-700"></div>
+      <div class="h-6 w-[1px] bg-slate-200 dark:bg-slate-700 shrink-0"></div>
       <div class="flex flex-col min-w-0">
-        <h1 class="text-xl font-extrabold text-slate-800 truncate" *ngIf="ejecucion">
+        <h1 class="text-xl font-extrabold text-slate-800 truncate" *ngIf="ejecucion"
+          [title]="ejecucion.actividad + (ejecucion.tituloProyecto ? ' (' + ejecucion.tituloProyecto + ')' : '')">
           {{ ejecucion.actividad }}
           <span *ngIf="ejecucion.tituloProyecto" class="text-indigo-600 font-bold ml-1">({{ ejecucion.tituloProyecto }})</span>
         </h1>
@@ -20,17 +21,6 @@
           <span *ngIf="ejecucion.tipo" class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{{ ejecucion.tipo }}</span>
         </p>
       </div>
-    </div>
-
-    <!-- Botones de Acción (Header) -->
-    <div class="flex items-center gap-3">
-      <a mat-raised-button color="warn" [routerLink]="['/engineering/control-ejecucion']" class="!rounded-xl">
-        <mat-icon class="icon-size-5">close</mat-icon>
-      </a>
-      <button mat-raised-button color="primary" [disabled]="form.invalid || isSaving" (click)="saveGeneralInfo()" class="!rounded-xl">
-        <mat-icon class="icon-size-5" *ngIf="!isSaving">check_circle</mat-icon>
-        <mat-icon class="icon-size-5 animate-spin" *ngIf="isSaving">sync</mat-icon>
-      </button>
     </div>
   </div>
 
@@ -53,7 +43,7 @@
 
       <!-- TAB 1: INFORMACIÓN GENERAL -->
       <mat-tab label="Información General">
-        <div class="p-6 md:p-8 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
+        <div class="p-6 md:p-8 !pb-28 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
           <div class="max-w-7xl mx-auto w-full">
             <form [formGroup]="form" (ngSubmit)="saveGeneralInfo()" class="space-y-6">
 
@@ -896,7 +886,7 @@
 
       <!-- TAB 3: ARCHIVOS Y EVIDENCIAS -->
       <mat-tab label="Archivos y Evidencias">
-        <div class="p-4 md:p-6 xl:p-8 w-full">
+        <div class="p-4 md:p-6 xl:p-8 !pb-28 w-full">
           <div class="w-full">
             
             <!-- Dynamic Categories Header & Config Button -->
@@ -1147,7 +1137,7 @@
 
       <!-- TAB 4: ESTADO FINANCIERO Y COMPRAS -->
       <mat-tab label="Finanzas">
-        <div class="p-6 md:p-8 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
+        <div class="p-6 md:p-8 !pb-28 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
           <div class="max-w-7xl mx-auto w-full space-y-6">
 
             <!-- Header / Resumen del Estado Financiero -->
@@ -1433,14 +1423,14 @@
 
       <!-- TAB 5: MATERIALES, SERVICIOS Y TRAZABILIDAD -->
       <mat-tab label="Materiales y Trazabilidad">
-        <div class="p-6 md:p-8 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
+        <div class="p-6 md:p-8 !pb-28 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
           <app-materiales-trazabilidad [idSeguimiento]="idSeguimiento" [usuarios]="userList"></app-materiales-trazabilidad>
         </div>
       </mat-tab>
 
       <!-- TAB 6: SALIDAS DE ALMACÉN -->
       <mat-tab label="Salidas de Almacén">
-        <div class="p-6 md:p-8 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
+        <div class="p-6 md:p-8 !pb-28 overflow-y-auto h-full max-h-[calc(100vh-140px)] custom-scrollbar">
           <div class="max-w-7xl mx-auto space-y-6">
 
             <!-- Card Superior: Formulario de Registro / Ingreso Manual -->
@@ -1608,5 +1598,20 @@
     </mat-tab-group>
   </div>
 
+  <!-- Acciones flotantes: siempre visibles abajo a la derecha, sin importar el largo del nombre -->
+  <div class="fixed bottom-6 right-4 lg:right-24 z-[999] flex items-center gap-3" data-testid="acciones-flotantes">
+    <a mat-flat-button [routerLink]="['/engineering/control-ejecucion']" data-testid="btn-cancelar"
+      class="!rounded-full !px-6 !h-12 shadow-lg bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 transition-all">
+      <mat-icon class="mr-2 icon-size-5">close</mat-icon>
+      Cancelar
+    </a>
+    <button mat-flat-button color="primary" type="button" [disabled]="form.invalid || isSaving" (click)="saveGeneralInfo()"
+      data-testid="btn-guardar" class="!rounded-full !px-8 !h-12 shadow-lg transition-all">
+      <mat-icon class="mr-2 icon-size-5" *ngIf="!isSaving">check_circle</mat-icon>
+      <mat-icon class="mr-2 icon-size-5 animate-spin" *ngIf="isSaving">sync</mat-icon>
+      <span *ngIf="!isSaving">Guardar</span>
+      <span *ngIf="isSaving">Guardando...</span>
+    </button>
+  </div>
 
 </div>
