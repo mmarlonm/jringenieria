@@ -1776,6 +1776,31 @@ describe('PedidoDetalleComponent (F3)', () => {
     }));
 
     describe('Datos de facturación (CSF, folio y uso de CFDI)', () => {
+        const catalogosContrato = () => ({
+            estatus: [],
+            tipos: [],
+            tiposServicio: [],
+            prioridades: [],
+            tiposArchivo: [
+                { codigo: 'OrdenCompra', nombre: 'Orden de compra del cliente' },
+                { codigo: 'ComprobantePago', nombre: 'Comprobante de pago o anticipo' },
+                { codigo: 'Contrato', nombre: 'Contrato' },
+                { codigo: 'ConstanciaFiscal', nombre: 'Constancia de situación fiscal (CSF)' },
+                { codigo: 'CorreoAceptacion', nombre: 'Correo de aceptación' },
+                { codigo: 'AnexoTecnico', nombre: 'Anexo técnico' },
+                { codigo: 'Otro', nombre: 'Otro documento' }
+            ],
+            usosCfdi: [
+                { codigo: 'G01', nombre: 'Adquisición de mercancías' },
+                { codigo: 'G03', nombre: 'Gastos en general' },
+                { codigo: 'I08', nombre: 'Otra maquinaria y equipo' }
+            ],
+            areasValidacion: [],
+            puntosVerificacion: [],
+            estatusFacturacion: [],
+            tiposBitacora: []
+        });
+
         const csfArchivo = (extra: Partial<PedidoArchivoItem> = {}): PedidoArchivoItem => ({
             id: 41,
             tipo: 'ConstanciaFiscal',
@@ -1949,6 +1974,158 @@ describe('PedidoDetalleComponent (F3)', () => {
 
             expect(component.resumenForm.get('tipoServicio')?.disabled).toBeTrue();
             expect(component.resumenForm.get('usoCfdi')?.enabled).toBeTrue();
+        }));
+
+        it('la cabecera muestra el folio de CONTPAQi de la cotización', fakeAsync(() => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    cotizacionFolioContpaq: '2450'
+                })
+            );
+
+            component.ngOnInit();
+            tick();
+            fixture.detectChanges();
+            flush();
+
+            const el = fixture.nativeElement as HTMLElement;
+            const chip = el.querySelector('[data-testid="chip-folio-contpaq"]');
+            expect(chip).not.toBeNull();
+            expect(chip?.textContent?.trim()).toBe('CONTPAQ 2450');
+            expect(el.querySelector('[data-testid="sin-folio-contpaq"]')).toBeNull();
+        }));
+
+        it('la cabecera avisa cuando la cotización no tiene folio de CONTPAQi', fakeAsync(() => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    cotizacionFolioContpaq: null
+                })
+            );
+
+            component.ngOnInit();
+            tick();
+            fixture.detectChanges();
+            flush();
+
+            const el = fixture.nativeElement as HTMLElement;
+            expect(el.querySelector('[data-testid="chip-folio-contpaq"]')).toBeNull();
+            const aviso = el.querySelector('[data-testid="sin-folio-contpaq"]');
+            expect(aviso).not.toBeNull();
+            expect(aviso?.textContent).toContain('Sin folio de CONTPAQi');
+        }));
+
+        it('el expediente muestra la tarjeta de constancia fiscal como opcional', fakeAsync(() => {
+            montarValidado([]);
+
+            const el = fixture.nativeElement as HTMLElement;
+            const panel = el.querySelector('[data-testid="panel-campos-destacados"]') as HTMLElement;
+            expect(panel).not.toBeNull();
+            const campo = panel.querySelector('[data-testid="campo-csf-destacado"]');
+            expect(campo).not.toBeNull();
+            const tarjeta = campo!.closest('.rounded-xl') as HTMLElement;
+            expect(tarjeta.textContent).toContain('Constancia de situación fiscal');
+            expect(tarjeta.textContent).toContain('Opcional');
+        }));
+
+        it('la tarjeta de constancia fiscal muestra el nombre del archivo vigente', fakeAsync(() => {
+            montarValidado([
+                csfArchivo({ id: 40, nombreOriginal: 'CSF-vieja.pdf', fechaSubida: '2026-12-20T10:00:00Z' }),
+                csfArchivo({ id: 41, nombreOriginal: 'CSF-ficticia.pdf', fechaSubida: '2026-12-22T19:08:00Z' })
+            ]);
+
+            const el = fixture.nativeElement as HTMLElement;
+            const campo = el.querySelector('[data-testid="campo-csf-destacado"]') as HTMLElement;
+            expect(campo.textContent?.trim()).toBe('CSF-ficticia.pdf');
+            const tarjeta = campo.closest('.rounded-xl') as HTMLElement;
+            expect(tarjeta.textContent).toContain('Estado: Constancia cargada');
+        }));
+
+        it('la tarjeta de constancia fiscal dice Sin adjunto cuando no hay constancia', fakeAsync(() => {
+            montarValidado([]);
+
+            const el = fixture.nativeElement as HTMLElement;
+            const campo = el.querySelector('[data-testid="campo-csf-destacado"]') as HTMLElement;
+            expect(campo.textContent?.trim()).toBe('Sin constancia');
+            const tarjeta = campo.closest('.rounded-xl') as HTMLElement;
+            expect(tarjeta.textContent).toContain('Estado: Sin adjunto');
+        }));
+
+        it('la barra Para facturar muestra folio, uso de CFDI y RFC', fakeAsync(() => {
+            montarValidado([], {
+                cotizacionFolioContpaq: '2450',
+                usoCfdi: 'G03',
+                usoCfdiNombre: 'Gastos en general',
+                rfc: 'CFI010101AAA'
+            });
+
+            const el = fixture.nativeElement as HTMLElement;
+            const barra = el.querySelector('[data-testid="barra-para-facturar"]') as HTMLElement;
+            expect(barra).not.toBeNull();
+            expect(barra.textContent).toContain('2450');
+            expect(barra.textContent).toContain('G03 · Gastos en general');
+            expect(barra.textContent).toContain('CFI010101AAA');
+            expect(barra.querySelector('[data-testid="btn-copiar-folio-contpaq-expediente"]')).not.toBeNull();
+        }));
+
+        it('la barra Para facturar no ofrece copiar si no hay folio', fakeAsync(() => {
+            montarValidado([], {
+                cotizacionFolioContpaq: null,
+                usoCfdi: null,
+                usoCfdiNombre: null,
+                rfc: null
+            });
+
+            const el = fixture.nativeElement as HTMLElement;
+            const barra = el.querySelector('[data-testid="barra-para-facturar"]') as HTMLElement;
+            expect(barra).not.toBeNull();
+            expect(barra.textContent).toContain('Sin folio');
+            expect(barra.textContent).toContain('Sin definir');
+            expect(barra.textContent).toContain('Sin RFC');
+            expect(barra.textContent).not.toContain('XAXX010101000');
+            expect(barra.querySelector('[data-testid="btn-copiar-folio-contpaq-expediente"]')).toBeNull();
+        }));
+
+        it('copiar el folio lo escribe en el portapapeles', fakeAsync(() => {
+            montarValidado([], { cotizacionFolioContpaq: '2450' });
+            const writeSpy = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+            const swalSpy = spyOn(Swal, 'fire');
+
+            const btn = (fixture.nativeElement as HTMLElement).querySelector(
+                '[data-testid="btn-copiar-folio-contpaq-expediente"]'
+            ) as HTMLButtonElement;
+            expect(btn).not.toBeNull();
+            btn.click();
+            tick();
+            flush();
+
+            expect(writeSpy).toHaveBeenCalledOnceWith('2450');
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({
+                    toast: true,
+                    title: 'Folio copiado',
+                    timer: 1500
+                })
+            );
+        }));
+
+        it('el selector de tipo de archivo del expediente incluye la constancia fiscal', fakeAsync(() => {
+            pedidosServiceSpy.obtenerCatalogos.and.returnValue(of(catalogosContrato()));
+            montarValidado([]);
+
+            const select = (fixture.nativeElement as HTMLElement).querySelector(
+                '[data-testid="select-tipo-archivo"]'
+            ) as HTMLElement;
+            expect(select).not.toBeNull();
+            select.click();
+            fixture.detectChanges();
+            flush();
+
+            const opciones = Array.from(document.querySelectorAll('mat-option')).map((o) =>
+                (o.textContent || '').trim()
+            );
+            expect(opciones).toContain('Constancia de situación fiscal (CSF)');
         }));
     });
 });

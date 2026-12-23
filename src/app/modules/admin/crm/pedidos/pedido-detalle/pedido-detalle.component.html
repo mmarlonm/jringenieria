@@ -34,6 +34,14 @@
                     <a [routerLink]="['/dashboards/quote-products', pedido.cotizacionProductosId]" class="text-primary font-medium hover:underline" data-testid="link-cot">
                         {{ pedido.cotizacionFolio }}
                     </a>
+                    <span *ngIf="pedido.cotizacionFolioContpaq; else sinFolioContpaq"
+                          class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                          data-testid="chip-folio-contpaq">
+                        CONTPAQ {{ pedido.cotizacionFolioContpaq }}
+                    </span>
+                    <ng-template #sinFolioContpaq>
+                        <span data-testid="sin-folio-contpaq" class="text-amber-600 text-xs font-medium">Sin folio de CONTPAQi ⚠</span>
+                    </ng-template>
                     <span class="text-gray-400">→</span>
                     <span class="font-bold text-gray-800 dark:text-gray-100" data-testid="link-ped">{{ pedido.folio }}</span>
                 </div>
@@ -396,8 +404,8 @@
         <!-- PESTAÑA 4: EXPEDIENTE DOCUMENTAL -->
         <mat-tab label="Expediente documental (7.5)">
             <div class="mt-6 flex flex-col gap-6" data-testid="panel-expediente">
-                <!-- 3 Campos Opcionales Destacados (OC, Comprobante de pago, Contrato) -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-testid="panel-campos-destacados">
+                <!-- 4 Campos Opcionales Destacados (OC, Comprobante de pago, Contrato, Constancia fiscal) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" data-testid="panel-campos-destacados">
                     <!-- OC -->
                     <div class="p-4 rounded-xl border bg-gray-50 dark:bg-gray-800/60">
                         <div class="flex items-center justify-between mb-2">
@@ -444,6 +452,50 @@
                         <div class="text-xs text-secondary mt-1">
                             Estado: {{ cumpleContrato ? 'Documento cargado' : 'Sin adjunto' }}
                         </div>
+                    </div>
+
+                    <!-- Constancia de situación fiscal -->
+                    <div class="p-4 rounded-xl border bg-gray-50 dark:bg-gray-800/60">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs uppercase font-bold text-gray-500">Constancia de situación fiscal</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300">Opcional</span>
+                        </div>
+                        <div class="font-bold text-base truncate" [title]="constanciaFiscal?.nombreOriginal || ''" data-testid="campo-csf-destacado">
+                            {{ constanciaFiscal ? constanciaFiscal.nombreOriginal : 'Sin constancia' }}
+                        </div>
+                        <div class="text-xs text-secondary mt-1">
+                            Estado: {{ constanciaFiscal ? 'Constancia cargada' : 'Sin adjunto' }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra «Para facturar» -->
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-6 p-4 rounded-xl border bg-slate-50 dark:bg-slate-800/50 text-sm"
+                     data-testid="barra-para-facturar">
+                    <span class="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wide">Para facturar</span>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs text-secondary">Folio CONTPAQi de la cotización:</span>
+                        <span class="font-mono font-semibold">{{ pedido.cotizacionFolioContpaq || 'Sin folio' }}</span>
+                        <button *ngIf="pedido.cotizacionFolioContpaq"
+                                type="button"
+                                mat-icon-button
+                                class="!w-8 !h-8 !leading-8"
+                                matTooltip="Copiar folio de CONTPAQi"
+                                (click)="copiarFolioContpaq()"
+                                data-testid="btn-copiar-folio-contpaq-expediente">
+                            <mat-icon class="icon-size-4">content_copy</mat-icon>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs text-secondary">Uso de CFDI:</span>
+                        <span class="font-medium">{{ textoUsoCfdi }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs text-secondary">RFC:</span>
+                        <span class="font-mono font-medium">{{ pedido.rfc || 'Sin RFC' }}</span>
                     </div>
                 </div>
 

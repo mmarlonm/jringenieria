@@ -751,6 +751,33 @@ export class PedidoDetalleComponent implements OnInit {
         });
     }
 
+    /** Texto legible del uso de CFDI para barras y resúmenes. */
+    get textoUsoCfdi(): string {
+        const codigo = this.pedido?.usoCfdi?.trim();
+        if (!codigo) return 'Sin definir';
+        const nombre =
+            this.pedido?.usoCfdiNombre?.trim() ||
+            (this.catalogos?.usosCfdi || []).find((u) => u.codigo === codigo)?.nombre ||
+            '';
+        return nombre ? `${codigo} · ${nombre}` : codigo;
+    }
+
+    /** Copia al portapapeles el folio de CONTPAQi de la cotización de origen. */
+    copiarFolioContpaq(): void {
+        const folio = this.pedido?.cotizacionFolioContpaq?.trim();
+        if (!folio) return;
+        Promise.resolve(navigator.clipboard?.writeText(folio)).then(() => {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Folio copiado',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        });
+    }
+
     // Reglas de respaldo documental (D7)
     /** Cualquier documento activo respalda el pedido, salvo la constancia fiscal (CSF), que no acredita aceptación del pedido. */
     get tieneRespaldoDocumental(): boolean {
