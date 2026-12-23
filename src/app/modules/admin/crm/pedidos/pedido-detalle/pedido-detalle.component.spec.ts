@@ -1851,6 +1851,19 @@ describe('PedidoDetalleComponent (F3)', () => {
             });
         }));
 
+        it('al liberar con solo una constancia el aviso aclara que la constancia no cuenta como respaldo', fakeAsync(() => {
+            montarValidado([csfArchivo()]);
+            const fire = spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isDismissed: true } as any));
+
+            component.liberarOperacion();
+            tick();
+            flush();
+
+            expect(fire.calls.argsFor(0)[0]).toEqual(
+                jasmine.objectContaining({ inputLabel: jasmine.stringMatching(/constancia.*no cuenta/i) })
+            );
+        }));
+
         it('constanciaFiscal devuelve la activa más reciente', fakeAsync(() => {
             const antigua = csfArchivo({
                 id: 40,
@@ -2085,6 +2098,45 @@ describe('PedidoDetalleComponent (F3)', () => {
             expect(barra.textContent).toContain('Sin RFC');
             expect(barra.textContent).not.toContain('XAXX010101000');
             expect(barra.querySelector('[data-testid="btn-copiar-folio-contpaq-expediente"]')).toBeNull();
+        }));
+
+        it('si el portapapeles rechaza la copia no avisa que se copió y muestra el folio para copiarlo a mano', fakeAsync(() => {
+            montarValidado([], { cotizacionFolioContpaq: '2450' });
+            spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.reject(new Error('denegado')));
+            const swalSpy = spyOn(Swal, 'fire');
+
+            const btn = (fixture.nativeElement as HTMLElement).querySelector(
+                '[data-testid="btn-copiar-folio-contpaq-expediente"]'
+            ) as HTMLButtonElement;
+            btn.click();
+            tick();
+            flush();
+
+            expect(swalSpy).not.toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Folio copiado' }));
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({ icon: 'info', title: 'No se pudo copiar', text: jasmine.stringContaining('2450') })
+            );
+        }));
+
+        it('si el navegador no tiene portapapeles muestra el folio para copiarlo a mano', fakeAsync(() => {
+            montarValidado([], { cotizacionFolioContpaq: '2450' });
+            const swalSpy = spyOn(Swal, 'fire');
+            Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+            try {
+                const btn = (fixture.nativeElement as HTMLElement).querySelector(
+                    '[data-testid="btn-copiar-folio-contpaq-expediente"]'
+                ) as HTMLButtonElement;
+                btn.click();
+                tick();
+                flush();
+            } finally {
+                delete (navigator as any).clipboard;
+            }
+
+            expect(swalSpy).not.toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Folio copiado' }));
+            expect(swalSpy).toHaveBeenCalledWith(
+                jasmine.objectContaining({ icon: 'info', title: 'No se pudo copiar', text: jasmine.stringContaining('2450') })
+            );
         }));
 
         it('copiar el folio lo escribe en el portapapeles', fakeAsync(() => {

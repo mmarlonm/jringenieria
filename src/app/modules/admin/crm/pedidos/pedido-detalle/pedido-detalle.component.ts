@@ -767,16 +767,30 @@ export class PedidoDetalleComponent implements OnInit {
     copiarFolioContpaq(): void {
         const folio = this.pedido?.cotizacionFolioContpaq?.trim();
         if (!folio) return;
-        Promise.resolve(navigator.clipboard?.writeText(folio)).then(() => {
+        const avisarSinCopiar = (): void => {
             Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: 'success',
-                title: 'Folio copiado',
-                timer: 1500,
-                showConfirmButton: false
+                icon: 'info',
+                title: 'No se pudo copiar',
+                text: `Copie el folio a mano: ${folio}`
             });
-        });
+        };
+        if (!navigator.clipboard?.writeText) {
+            avisarSinCopiar();
+            return;
+        }
+        navigator.clipboard.writeText(folio).then(
+            () => {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Folio copiado',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            },
+            avisarSinCopiar
+        );
     }
 
     /** Valida y sube de inmediato la constancia de situación fiscal desde el Resumen. */
@@ -897,7 +911,7 @@ export class PedidoDetalleComponent implements OnInit {
                 const { value } = await Swal.fire({
                     title: 'Liberar pedido sin respaldo documental',
                     input: 'textarea',
-                    inputLabel: 'El pedido no tiene ningún documento activo. Justifica por qué se libera (mín. 10 caracteres)',
+                    inputLabel: 'El pedido no tiene ningún documento de respaldo activo (la constancia fiscal no cuenta como respaldo). Justifica por qué se libera (mín. 10 caracteres)',
                     inputPlaceholder: 'Ej. El cliente confirmó por teléfono y la orden de compra llega el viernes...',
                     inputAttributes: { maxlength: '1000' },
                     inputValidator: (val) => {
