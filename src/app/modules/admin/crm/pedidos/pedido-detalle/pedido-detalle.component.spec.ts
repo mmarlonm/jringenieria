@@ -1774,4 +1774,181 @@ describe('PedidoDetalleComponent (F3)', () => {
         const lineaBitacora = el.querySelector('[data-testid="panel-linea-tiempo-bitacora"]');
         expect(lineaBitacora?.textContent).toContain('27/11/2026 10:00');
     }));
+
+    describe('Datos de facturación (CSF, folio y uso de CFDI)', () => {
+        const csfArchivo = (extra: Partial<PedidoArchivoItem> = {}): PedidoArchivoItem => ({
+            id: 41,
+            tipo: 'ConstanciaFiscal',
+            tipoNombre: 'Constancia de situación fiscal (CSF)',
+            nombreOriginal: 'CSF-ficticia.pdf',
+            tamanoBytes: 175104,
+            contentType: 'application/pdf',
+            comentario: null,
+            subidoPorNombre: 'Usuario Ficticio',
+            fechaSubida: '2026-12-22T19:08:00Z',
+            activo: true,
+            modificacionId: null,
+            facturacionId: null,
+            ...extra
+        });
+
+        it('tieneRespaldoDocumental es falso cuando solo hay una constancia fiscal activa', fakeAsync(() => {
+            montarValidado([csfArchivo()]);
+
+            expect(component.tieneRespaldoDocumental).toBeFalse();
+        }));
+
+        it('tieneRespaldoDocumental es verdadero con una constancia fiscal y una orden de compra activas', fakeAsync(() => {
+            montarValidado([csfArchivo(), archivoDe('OrdenCompra')]);
+
+            expect(component.tieneRespaldoDocumental).toBeTrue();
+        }));
+
+        it('liberar con solo una constancia fiscal pide la justificación de liberar sin respaldo', fakeAsync(() => {
+            montarValidado([csfArchivo()]);
+            const fire = spyOn(Swal, 'fire').and.returnValues(
+                Promise.resolve({ value: 'El cliente confirmó por teléfono y la OC llega el viernes.' } as any),
+                Promise.resolve({ value: 'Iniciar el suministro de inmediato' } as any),
+                Promise.resolve({} as any)
+            );
+            pedidosServiceSpy.liberar.and.returnValue(of({}));
+
+            component.liberarOperacion();
+            tick();
+            flush();
+
+            expect(fire.calls.argsFor(0)[0]).toEqual(
+                jasmine.objectContaining({ input: 'textarea', title: jasmine.stringContaining('sin respaldo') })
+            );
+            expect(pedidosServiceSpy.liberar).toHaveBeenCalledOnceWith(10, {
+                instruccionInicio: 'Iniciar el suministro de inmediato',
+                justificacionSinRespaldo: 'El cliente confirmó por teléfono y la OC llega el viernes.'
+            });
+        }));
+
+        it('constanciaFiscal devuelve la activa más reciente', fakeAsync(() => {
+            const antigua = csfArchivo({
+                id: 40,
+                nombreOriginal: 'CSF-anterior.pdf',
+                fechaSubida: '2026-12-20T10:00:00Z',
+                activo: true
+            });
+            const vigente = csfArchivo({
+                id: 41,
+                nombreOriginal: 'CSF-ficticia.pdf',
+                fechaSubida: '2026-12-22T19:08:00Z',
+                activo: true
+            });
+            const dadaDeBajaMasNueva = csfArchivo({
+                id: 42,
+                nombreOriginal: 'CSF-baja.pdf',
+                fechaSubida: '2026-12-23T12:00:00Z',
+                activo: false
+            });
+            montarValidado([antigua, dadaDeBajaMasNueva, vigente]);
+
+            expect(component.constanciaFiscal?.id).toBe(41);
+            expect(component.constanciaFiscal?.nombreOriginal).toBe('CSF-ficticia.pdf');
+        }));
+
+        it('constanciaFiscal devuelve null si todas están dadas de baja o no hay ninguna', fakeAsync(() => {
+            montarValidado([]);
+            expect(component.constanciaFiscal).toBeNull();
+
+            component.pedido!.archivos = [csfArchivo({ activo: false }), archivoDe('OrdenCompra')];
+            expect(component.constanciaFiscal).toBeNull();
+        }));
+
+        it('poblarDatos carga el uso de CFDI en el formulario', fakeAsync(() => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    cotizacionFolioContpaq: '2450',
+                    usoCfdi: 'G03',
+                    usoCfdiNombre: 'Gastos en general'
+                })
+            );
+
+            component.ngOnInit();
+            tick();
+            flush();
+
+            expect(component.resumenForm.get('usoCfdi')?.value).toBe('G03');
+        }));
+
+        it('guardarResumen envía el código de uso de CFDI elegido', fakeAsync(() => {
+            component.ngOnInit();
+            tick();
+            flush();
+
+            component.resumenForm.patchValue({ usoCfdi: 'G01' });
+            pedidosServiceSpy.actualizar.and.returnValue(
+                of({
+                    ...component.pedido!,
+                    usoCfdi: 'G01',
+                    usoCfdiNombre: 'Adquisición de mercancías'
+                })
+            );
+            spyOn(Swal, 'fire');
+
+            component.guardarResumen();
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.actualizar).toHaveBeenCalledWith(
+                10,
+                jasmine.objectContaining({ usoCfdi: 'G01' })
+            );
+        }));
+
+        it('guardarResumen envía cadena vacía cuando se borra el uso de CFDI', fakeAsync(() => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    usoCfdi: 'G03',
+                    usoCfdiNombre: 'Gastos en general'
+                })
+            );
+            component.ngOnInit();
+            tick();
+            flush();
+
+            component.resumenForm.patchValue({ usoCfdi: '' });
+            pedidosServiceSpy.actualizar.and.returnValue(
+                of({
+                    ...component.pedido!,
+                    usoCfdi: null,
+                    usoCfdiNombre: null
+                })
+            );
+            spyOn(Swal, 'fire');
+
+            component.guardarResumen();
+            tick();
+            flush();
+
+            expect(pedidosServiceSpy.actualizar).toHaveBeenCalledWith(
+                10,
+                jasmine.objectContaining({ usoCfdi: '' })
+            );
+        }));
+
+        it('el uso de CFDI sigue editable cuando el pedido ya no está en Recibido', fakeAsync(() => {
+            pedidosServiceSpy.obtenerPorId.and.returnValue(
+                of({
+                    ...JSON.parse(JSON.stringify(mockPedido)),
+                    estatus: 'Liberado',
+                    usoCfdi: 'G03',
+                    permisos: { ...mockPedido.permisos, puedeEditar: true }
+                })
+            );
+
+            component.ngOnInit();
+            tick();
+            flush();
+
+            expect(component.resumenForm.get('tipoServicio')?.disabled).toBeTrue();
+            expect(component.resumenForm.get('usoCfdi')?.enabled).toBeTrue();
+        }));
+    });
 });

@@ -188,6 +188,7 @@ export class PedidoDetalleComponent implements OnInit {
             anticipoMonto: [null],
             tieneContrato: [false],
             responsableUsuarioId: [null],
+            usoCfdi: [''],
             observaciones: ['']
         });
     }
@@ -232,6 +233,7 @@ export class PedidoDetalleComponent implements OnInit {
             anticipoMonto: p.anticipoMonto,
             tieneContrato: p.tieneContrato === true,
             responsableUsuarioId: p.responsableUsuarioId,
+            usoCfdi: p.usoCfdi || '',
             observaciones: p.observaciones || ''
         });
 
@@ -269,6 +271,7 @@ export class PedidoDetalleComponent implements OnInit {
             anticipoMonto: formVal.requiereAnticipo ? formVal.anticipoMonto : null,
             tieneContrato: formVal.tieneContrato,
             responsableUsuarioId: formVal.responsableUsuarioId ? Number(formVal.responsableUsuarioId) : null,
+            usoCfdi: formVal.usoCfdi || '',
             observaciones: formVal.observaciones || null
         };
 
@@ -732,10 +735,26 @@ export class PedidoDetalleComponent implements OnInit {
         });
     }
 
+    /** Constancia de situación fiscal activa más reciente del expediente (o null si no hay). */
+    get constanciaFiscal(): PedidoArchivoItem | null {
+        const vigentes = (this.pedido?.archivos || []).filter(
+            (a) => a.activo !== false && a.tipo === 'ConstanciaFiscal'
+        );
+        if (vigentes.length === 0) return null;
+        return vigentes.reduce((masReciente, actual) => {
+            const tActual = Date.parse(actual.fechaSubida || '') || 0;
+            const tReciente = Date.parse(masReciente.fechaSubida || '') || 0;
+            if (tActual !== tReciente) {
+                return tActual > tReciente ? actual : masReciente;
+            }
+            return actual.id > masReciente.id ? actual : masReciente;
+        });
+    }
+
     // Reglas de respaldo documental (D7)
-    /** Cualquier documento activo respalda el pedido, sea del tipo que sea (OC, contrato, correo, comprobante, anexo u otro). */
+    /** Cualquier documento activo respalda el pedido, salvo la constancia fiscal (CSF), que no acredita aceptación del pedido. */
     get tieneRespaldoDocumental(): boolean {
-        return (this.pedido?.archivos || []).some((a) => a.activo !== false);
+        return (this.pedido?.archivos || []).some((a) => a.activo !== false && a.tipo !== 'ConstanciaFiscal');
     }
 
     get cumpleAnticipo(): boolean {

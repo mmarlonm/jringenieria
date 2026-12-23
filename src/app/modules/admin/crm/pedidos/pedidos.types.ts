@@ -18,6 +18,7 @@ export interface PedidoCatalogos {
     estatusFacturacion: CatalogoItem[];
     tiposBitacora: CatalogoItem[];
     motivosCancelacion?: CatalogoItem[];
+    usosCfdi?: CatalogoItem[];
 }
 
 export interface ImportePorMoneda {
@@ -286,6 +287,8 @@ export interface PedidoDetalle extends PedidoResumen {
     contactoTelefono?: string | null;
     rfc?: string | null;
     direccionFiscal?: string | null;
+    usoCfdi?: string | null;
+    usoCfdiNombre?: string | null;
     condicionesPago?: string | null;
     metodoPago?: string | null;
     cuentaDeposito?: string | null;
@@ -327,6 +330,7 @@ export interface ActualizarPedidoDto {
     anticipoMonto?: number | null;
     tieneContrato?: boolean | null;
     responsableUsuarioId?: number | null;
+    usoCfdi?: string | null;
     observaciones?: string | null;
 }
 
