@@ -48,7 +48,7 @@ describe('OrdenesListaComponent', () => {
         almacenes: Almacen[] = [],
         errorCatalogo?: HttpErrorResponse
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
-        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'catalogoAlmacenes', 'obtenerAlertas', 'misPermisos']);
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarOrdenes', 'sucursalesAlmacen', 'obtenerAlertas', 'misPermisos']);
         servicio.misPermisos.and.returnValue(
             of({
                 registrar: true,
@@ -82,9 +82,9 @@ describe('OrdenesListaComponent', () => {
             servicio.listarOrdenes.and.returnValue(of(respuesta));
         }
         if (errorCatalogo) {
-            servicio.catalogoAlmacenes.and.returnValue(throwError(() => errorCatalogo));
+            servicio.sucursalesAlmacen.and.returnValue(throwError(() => errorCatalogo));
         } else {
-            servicio.catalogoAlmacenes.and.returnValue(of(almacenes));
+            servicio.sucursalesAlmacen.and.returnValue(of(almacenes.flatMap((a) => (a.sucursal ? [a.sucursal] : []))));
         }
 
         await TestBed.configureTestingModule({
@@ -279,7 +279,7 @@ describe('OrdenesListaComponent', () => {
         ];
         const fixture = await montar(pagina(items), undefined, almacenes);
 
-        expect(servicio.catalogoAlmacenes).toHaveBeenCalledWith(true);
+        expect(servicio.sucursalesAlmacen).toHaveBeenCalled();
         const selectSucursal = fixture.nativeElement.querySelector('[data-testid="filtro-sucursal"]');
         expect(selectSucursal).not.toBeNull();
         expect(selectSucursal.tagName.toLowerCase()).toBe('mat-select');

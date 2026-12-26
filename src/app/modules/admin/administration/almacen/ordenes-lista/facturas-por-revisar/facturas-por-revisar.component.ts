@@ -200,13 +200,13 @@ export class FacturasPorRevisarComponent implements OnInit {
 
     private _cargarSucursales(): void {
         this._service
-            .catalogoAlmacenes(true)
+            .sucursalesAlmacen()
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
-                next: (almacenes) => {
+                next: (sucursales) => {
                     const mapa = new Map<string, string>();
-                    for (const a of almacenes) {
-                        const limpia = a.sucursal?.trim();
+                    for (const sucursal of sucursales) {
+                        const limpia = sucursal?.trim();
                         if (!limpia) {
                             continue;
                         }
@@ -220,7 +220,7 @@ export class FacturasPorRevisarComponent implements OnInit {
                     );
                 },
                 error: () => {
-                    // Si el catálogo falla, la lista de facturas sigue operando.
+                    // Si fallan las sucursales, la lista de facturas sigue operando.
                 }
             });
     }

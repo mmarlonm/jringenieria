@@ -45,12 +45,14 @@ describe('FacturasPorRevisarComponent (F2)', () => {
     ): Promise<ComponentFixture<FacturasPorRevisarComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
             'listarFacturas',
-            'catalogoAlmacenes',
+            'sucursalesAlmacen',
             'misPermisos'
         ]);
         servicio.listarFacturas.and.returnValue(opciones.error ? throwError(() => opciones.error) : of(respuesta));
-        servicio.catalogoAlmacenes.and.returnValue(
-            opciones.errorCatalogo ? throwError(() => opciones.errorCatalogo) : of(opciones.almacenes ?? ALMACENES)
+        servicio.sucursalesAlmacen.and.returnValue(
+            opciones.errorCatalogo
+                ? throwError(() => opciones.errorCatalogo)
+                : of((opciones.almacenes ?? ALMACENES).flatMap((a) => (a.sucursal ? [a.sucursal] : [])))
         );
         servicio.misPermisos.and.returnValue(opciones.permisos ?? of(PERMISOS));
 

@@ -90,12 +90,12 @@ export class BackOrdersComponent implements OnInit {
     ngOnInit(): void {
         this._leerFiltrosDeLaUrl();
         this._service
-            .catalogoAlmacenes(true)
+            .sucursalesAlmacen()
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
-                next: (almacenes) => this._registrarSucursales(almacenes.map((a) => a.sucursal)),
+                next: (sucursales) => this._registrarSucursales(sucursales),
                 error: () => {
-                    // Sin catálogo se usan las sucursales de las filas cargadas.
+                    // Sin ellas se usan las sucursales de las filas cargadas.
                 }
             });
         this.cargar();

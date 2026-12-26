@@ -69,12 +69,12 @@ describe('OrdenesListaComponent · importar OC de CONTPAQi', () => {
     ): Promise<ComponentFixture<OrdenesListaComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
             'listarOrdenes',
-            'catalogoAlmacenes',
+            'sucursalesAlmacen',
             'obtenerAlertas',
             'misPermisos'
         ]);
         servicio.listarOrdenes.and.returnValue(of({ total: items.length, pagina: 1, tam: 25, items }));
-        servicio.catalogoAlmacenes.and.returnValue(of([]));
+        servicio.sucursalesAlmacen.and.returnValue(of([]));
         servicio.obtenerAlertas.and.returnValue(of(ALERTAS));
         servicio.misPermisos.and.returnValue(permisos instanceof HttpErrorResponse ? throwError(() => permisos) : of(permisos));
 

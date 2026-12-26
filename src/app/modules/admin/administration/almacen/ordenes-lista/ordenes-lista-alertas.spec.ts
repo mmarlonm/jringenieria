@@ -38,7 +38,7 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
     async function montar(alertas: AlertasAlmacen | HttpErrorResponse = ALERTAS): Promise<ComponentFixture<OrdenesListaComponent>> {
         servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', [
             'listarOrdenes',
-            'catalogoAlmacenes',
+            'sucursalesAlmacen',
             'obtenerAlertas',
             'misPermisos',
             'listarDevoluciones',
@@ -46,7 +46,7 @@ describe('OrdenesListaComponent · alertas y pestañas (G6)', () => {
             'listarFacturas'
         ]);
         servicio.listarOrdenes.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));
-        servicio.catalogoAlmacenes.and.returnValue(of([]));
+        servicio.sucursalesAlmacen.and.returnValue(of([]));
         servicio.obtenerAlertas.and.returnValue(alertas instanceof HttpErrorResponse ? throwError(() => alertas) : of(alertas));
         servicio.misPermisos.and.returnValue(of(PERMISOS));
         servicio.listarDevoluciones.and.returnValue(of({ total: 0, pagina: 1, tam: 25, items: [] }));

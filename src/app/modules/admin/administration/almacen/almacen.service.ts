@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
-import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, from, map, of, switchMap, throwError } from 'rxjs';
 import {
     ActualizarAlmacenRequest,
     AlertasAlmacen,
@@ -206,6 +206,21 @@ export class AlmacenService {
         return this._http.get<Almacen[]>(`${this._api}/catalogo`, {
             params: new HttpParams().set('soloActivos', String(soloActivos))
         });
+    }
+
+    /**
+     * Sucursales para los filtros: las del catálogo y las de TODAS las OC de Almacén (no solo las de la página que se ve:
+     * una sucursal con OC viejas quedaba fuera del filtro). Si un origen falla (o el API aún no trae la ruta) sigue con el otro.
+     */
+    sucursalesAlmacen(): Observable<string[]> {
+        const delCatalogo = this.catalogoAlmacenes(true).pipe(
+            map((almacenes) => almacenes.flatMap((a) => (a.sucursal ? [a.sucursal] : []))),
+            catchError(() => of([] as string[]))
+        );
+        const deLasOrdenes = this._http
+            .get<string[]>(`${this._api}/ordenes/sucursales`)
+            .pipe(catchError(() => of([] as string[])));
+        return forkJoin([delCatalogo, deLasOrdenes]).pipe(map(([catalogo, ordenes]) => [...catalogo, ...ordenes]));
     }
 
     crearAlmacen(cuerpo: CrearAlmacenRequest): Observable<Almacen> {

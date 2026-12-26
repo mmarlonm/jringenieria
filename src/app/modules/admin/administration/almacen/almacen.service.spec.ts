@@ -448,6 +448,59 @@ describe('AlmacenService', () => {
         req2.flush(almacenes);
     });
 
+    describe('sucursalesAlmacen (filtros de sucursal con la información completa)', () => {
+        const ALMACENES: Almacen[] = [
+            { idAlmacen: 3, codigoContpaq: 3, nombre: 'El Carmen', sucursal: 'Puebla', activo: true },
+            { idAlmacen: 2, codigoContpaq: 2, nombre: 'Santa Julia', sucursal: null, activo: true }
+        ];
+
+        it('junta_las_del_catalogo_con_las_de_todas_las_OC_aunque_no_esten_en_la_pagina_actual', () => {
+            let recibido: string[] | undefined;
+            service.sucursalesAlmacen().subscribe((res) => (recibido = res));
+
+            const catalogo = httpMock.expectOne((r) => r.url === `${API}/catalogo`);
+            expect(catalogo.request.params.get('soloActivos')).toBe('true');
+            catalogo.flush(ALMACENES);
+            const ordenes = httpMock.expectOne(`${API}/ordenes/sucursales`);
+            expect(ordenes.request.method).toBe('GET');
+            ordenes.flush(['Hidalgo', 'Querétaro']);
+
+            expect(recibido).toEqual(['Puebla', 'Hidalgo', 'Querétaro']);
+        });
+
+        it('si_falla_el_catalogo_sigue_con_las_de_las_OC', () => {
+            let recibido: string[] | undefined;
+            service.sucursalesAlmacen().subscribe((res) => (recibido = res));
+
+            httpMock.expectOne((r) => r.url === `${API}/catalogo`).flush('x', { status: 500, statusText: 'Error' });
+            httpMock.expectOne(`${API}/ordenes/sucursales`).flush(['Querétaro']);
+
+            expect(recibido).toEqual(['Querétaro']);
+        });
+
+        it('con_un_API_viejo_sin_la_ruta_sigue_con_las_del_catalogo', () => {
+            let recibido: string[] | undefined;
+            service.sucursalesAlmacen().subscribe((res) => (recibido = res));
+
+            httpMock.expectOne((r) => r.url === `${API}/catalogo`).flush(ALMACENES);
+            httpMock.expectOne(`${API}/ordenes/sucursales`).flush('no existe', { status: 404, statusText: 'Not Found' });
+
+            expect(recibido).toEqual(['Puebla']);
+        });
+
+        it('si_fallan_las_dos_entrega_una_lista_vacia_y_no_error', () => {
+            let recibido: string[] | undefined;
+            let fallo = false;
+            service.sucursalesAlmacen().subscribe({ next: (res) => (recibido = res), error: () => (fallo = true) });
+
+            httpMock.expectOne((r) => r.url === `${API}/catalogo`).flush('x', { status: 500, statusText: 'Error' });
+            httpMock.expectOne(`${API}/ordenes/sucursales`).flush('x', { status: 500, statusText: 'Error' });
+
+            expect(fallo).toBeFalse();
+            expect(recibido).toEqual([]);
+        });
+    });
+
     describe('devoluciones (contrato §6)', () => {
         const DEVOLUCION: Devolucion = {
             idDevolucion: 7,

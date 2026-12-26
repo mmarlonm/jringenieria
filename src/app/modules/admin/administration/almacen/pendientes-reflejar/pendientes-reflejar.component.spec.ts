@@ -52,12 +52,14 @@ describe('PendientesReflejarComponent', () => {
             'listarPendientesReflejar',
             'marcarReflejado',
             'misPermisos',
-            'catalogoAlmacenes'
+            'sucursalesAlmacen'
         ]);
         servicio.listarPendientesReflejar.and.returnValue(opciones.error ? throwError(() => opciones.error) : of(filas));
         servicio.misPermisos.and.returnValue(of(opciones.permisos ?? PERMISOS));
-        servicio.catalogoAlmacenes.and.returnValue(
-            opciones.catalogoFalla ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(ALMACENES)
+        servicio.sucursalesAlmacen.and.returnValue(
+            opciones.catalogoFalla
+                ? throwError(() => new HttpErrorResponse({ status: 500 }))
+                : of(ALMACENES.flatMap((a) => (a.sucursal ? [a.sucursal] : [])))
         );
 
         await TestBed.configureTestingModule({

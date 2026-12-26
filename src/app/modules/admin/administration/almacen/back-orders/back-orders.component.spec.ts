@@ -54,11 +54,11 @@ describe('BackOrdersComponent (G4)', () => {
         fixture: ComponentFixture<BackOrdersComponent>;
         cmp: BackOrdersComponent;
     }> {
-        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarBackOrders', 'catalogoAlmacenes']);
+        servicio = jasmine.createSpyObj<AlmacenService>('AlmacenService', ['listarBackOrders', 'sucursalesAlmacen']);
         servicio.listarBackOrders.and.returnValue(
             inicial instanceof HttpErrorResponse ? throwError(() => inicial) : of(inicial)
         );
-        servicio.catalogoAlmacenes.and.returnValue(catalogoFalla ? throwError(() => new HttpErrorResponse({ status: 500 })) : of([]));
+        servicio.sucursalesAlmacen.and.returnValue(catalogoFalla ? throwError(() => new HttpErrorResponse({ status: 500 })) : of([]));
         excel = jasmine.createSpyObj<BackOrdersExcelService>('BackOrdersExcelService', ['exportar']);
         excel.exportar.and.resolveTo();
 

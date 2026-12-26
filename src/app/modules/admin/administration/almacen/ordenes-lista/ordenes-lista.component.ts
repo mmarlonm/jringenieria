@@ -298,14 +298,12 @@ export class OrdenesListaComponent implements OnInit {
 
     private _cargarSucursalesCatalogo(): void {
         this._service
-            .catalogoAlmacenes(true)
+            .sucursalesAlmacen()
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
-                next: (almacenes) => {
-                    this._registrarSucursales(almacenes.map((a) => a.sucursal));
-                },
+                next: (sucursales) => this._registrarSucursales(sucursales),
                 error: () => {
-                    // Si el catálogo falla, no bloquear la lista; se usan las sucursales de las OC cargadas.
+                    // Si falla, no bloquear la lista; se usan las sucursales de las OC cargadas.
                 }
             });
     }
